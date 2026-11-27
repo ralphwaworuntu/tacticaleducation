@@ -31,6 +31,9 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            {import.meta.env.TAI_LOCAL_ONLY && (
+              <li><Link to="/demo/kantor-ai" className="transition hover:text-brand-600">Demo Virtual AI Office</Link></li>
+            )}
           </ul>
         </div>
         <div>

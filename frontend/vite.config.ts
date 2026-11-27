@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { readdirSync } from 'node:fs';
 import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
+import { publicDemo } from './safety/public-demo.mts';
 import { localNetwork, checkEnvFiles, checkBind, filterRedirect } from './safety/local-network.mts';
 
 export default defineConfig(({command, isPreview}) => {
@@ -15,15 +16,16 @@ export default defineConfig(({command, isPreview}) => {
       server.on('proxyRes', res => filterRedirect(res, net.backend));
     },
   };
+  const demo = !net.staging && process.env.TAI_PUBLIC_DEMO === '1';
   const local = {
     host: '127.0.0.1', port: net.port, strictPort: true,
     headers: { 'Content-Security-Policy': net.csp },
-    proxy: { '/api': proxy, '/uploads': proxy, '/socket.io': { ...proxy, ws: true } },
+    proxy: demo ? undefined : { '/api': proxy, '/uploads': proxy, '/socket.io': { ...proxy, ws: true } },
   };
   return {
     root, envDir: false, envPrefix: [],
     define: { 'import.meta.env.TAI_LOCAL_ONLY': true, 'import.meta.env.VITE_API_URL': JSON.stringify(net.staging ? net.backend + '/api/v1' : '') },
-    plugins: [react(), {
+    plugins: [react(), demo && publicDemo(), {
       name: 'tai-local-network',
       configResolved(config) {
         for (const options of [config.server, config.preview]) {
