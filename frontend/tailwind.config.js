@@ -3,7 +3,7 @@ import tailwindcssAnimate from 'tailwindcss-animate';
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./index.html', './preview-gambar-hilang.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {

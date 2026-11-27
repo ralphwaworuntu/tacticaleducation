@@ -33,7 +33,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const { data: contact } = useContactConfig();
   const whatsappNumber = contact?.whatsappConsult ?? contact?.whatsappPrimary ?? '6281234567890';
-  const whatsappHref = `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`;
+  const whatsappHref = import.meta.env.TAI_LOCAL_ONLY ? undefined : `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`;
 
   const mutation = useMutation({
     mutationFn: (values: LoginValues) => apiPost<{ user: AuthUser; accessToken: string; refreshToken: string }>('/auth/login', values),
@@ -110,7 +110,7 @@ export function LoginPage() {
               Admin akan mengirimkan password baru kamu. Setelah itu, silahkan ubah password di pengaturan akun bagian kanan atas dashboard.
             </p>
             <a href={whatsappHref} target="_blank" rel="noreferrer" className="mt-3 inline-flex font-semibold text-brand-900 underline">
-              Hubungi Admin via WhatsApp
+              {import.meta.env.TAI_LOCAL_ONLY ? 'WhatsApp nonaktif di lingkungan lokal' : 'Hubungi Admin via WhatsApp'}
             </a>
           </div>
         )}

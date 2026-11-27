@@ -33,7 +33,7 @@ export function ContactPage() {
   const whatsappNumber = contact?.whatsappConsult ?? contact?.whatsappPrimary ?? '6281234567890';
   const companyAddress = contact?.companyAddress ?? 'Alamat belum diatur';
   const formattedWhatsApp = whatsappNumber.startsWith('+') ? whatsappNumber : `+${whatsappNumber}`;
-  const whatsappHref = `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`;
+  const whatsappHref = import.meta.env.TAI_LOCAL_ONLY ? undefined : `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`;
 
   return (
     <section className="grid gap-8 md:grid-cols-2">

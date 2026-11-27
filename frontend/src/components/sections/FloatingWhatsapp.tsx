@@ -2,6 +2,7 @@ import { useContactConfig } from '@/hooks/useContactConfig';
 
 export function FloatingWhatsapp() {
   const { data: contact } = useContactConfig();
+  if (import.meta.env.TAI_LOCAL_ONLY) return null;
   const whatsappNumber = contact?.whatsappConsult ?? contact?.whatsappPrimary ?? '6281234567890';
   const whatsappLink = (contact?.whatsappConsult || contact?.whatsappPrimary)
     ? `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`

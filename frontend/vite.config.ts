@@ -2,22 +2,17 @@ import { fileURLToPath, URL } from 'node:url';
 import { readdirSync } from 'node:fs';
 import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
-import { localNetwork, allowedLocation } from './safety/local-network.mts';
+import { localNetwork, checkEnvFiles, checkBind, filterRedirect } from './safety/local-network.mts';
 
 export default defineConfig(({command, isPreview}) => {
   const net = localNetwork(process.env.TAI_APP_ENV, Object.keys(process.env));
   const root = fileURLToPath(new URL('.', import.meta.url));
-  if (readdirSync(root).some(name => /^\.env(?:$|\.)/i.test(name) && name !== '.env.example')) throw Error('E_REPO_ENV');
+  checkEnvFiles(readdirSync(root));
   if (net.staging !== (command === 'build' || !!isPreview)) throw Error('E_CMD_PROFILE');
   const proxy: ProxyOptions = {
     target: net.backend, followRedirects: false, changeOrigin: true,
     configure(server) {
-      server.on('proxyRes', res => {
-        if (res.headers.location && !allowedLocation(res.headers.location, net.backend)) {
-          delete res.headers.location;
-          res.statusCode = 502;
-        }
-      });
+      server.on('proxyRes', res => filterRedirect(res, net.backend));
     },
   };
   const local = {
@@ -27,12 +22,12 @@ export default defineConfig(({command, isPreview}) => {
   };
   return {
     root, envDir: false, envPrefix: [],
-    define: { 'import.meta.env.VITE_API_URL': JSON.stringify(net.staging ? net.backend + '/api/v1' : '') },
+    define: { 'import.meta.env.TAI_LOCAL_ONLY': true, 'import.meta.env.VITE_API_URL': JSON.stringify(net.staging ? net.backend + '/api/v1' : '') },
     plugins: [react(), {
       name: 'tai-local-network',
       configResolved(config) {
         for (const options of [config.server, config.preview]) {
-          if (options.host !== local.host || options.port !== net.port || !options.strictPort) throw Error('E_BIND');
+          checkBind(options.host, options.port, options.strictPort, net.port);
         }
       },
       transformIndexHtml() {
@@ -40,6 +35,9 @@ export default defineConfig(({command, isPreview}) => {
       },
     }],
     resolve: {alias: {'@':fileURLToPath(new URL('./src', import.meta.url))}},
-    server: local, preview: local, build:{chunkSizeWarningLimit:750},
+    server: local, preview: local, build:{
+      chunkSizeWarningLimit:750,
+      rollupOptions:{input:['index.html','preview-gambar-hilang.html'].map(name => fileURLToPath(new URL(name,import.meta.url)))},
+    },
   };
 });

@@ -12,7 +12,7 @@ export function verifyText(text) {
     if(!allowed.has(origin)) throw Error('E_DIST_URL');
   }
 }
-function verifyDirectory(dir) {
+export function verifyDirectory(dir) {
   for(const item of readdirSync(dir,{withFileTypes:true})) {
     const file=join(dir,item.name);
     if(item.isSymbolicLink()) throw Error('E_DIST_LINK');
