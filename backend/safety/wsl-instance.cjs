@@ -15,6 +15,8 @@ function checkPin(pin){
 }
 function checkObservation(pin,o){
   checkPin(pin);
+  if(!Number.isSafeInteger(o.mysqlUid)||o.mysqlUid<=0||o.dataUid!==o.mysqlUid||
+    !Array.isArray(o.processUids)||o.processUids.length!==4||!o.processUids.every(uid=>uid===o.mysqlUid))throw Error('E_SERVICE_UID');
   if(o.machineId!==pin.machineId || o.fsType!=='ext4' || o.dataDir!==dataDir || o.executable!==executable || o.unit!=='tai-mysql.service' || o.user!=='mysql' || o.sameNet!==true || !Number.isSafeInteger(o.servicePid) || o.servicePid<=1 || !/^\S*WSL2\S*$/i.test(o.kernel.trim()))throw Error('E_LISTENER_OWNER');
   const tcp=o.listeners.trim().split('\n').filter(Boolean).map(l=>l.trim().split(/\s+/));
   const owned=row=>row.slice(5).join(' ').includes('"mysqld",pid='+o.servicePid+',');
@@ -28,7 +30,11 @@ function observe(){
   const prop=k=>cmd('/usr/bin/systemctl',['show','tai-mysql.service','--property='+k,'--value']);
   const pid=Number(prop('MainPID'));
   if(!Number.isSafeInteger(pid)||pid<=1||prop('ActiveState')!=='active')throw Error('E_LISTENER_OWNER');
+  const status=fs.readFileSync('/proc/'+pid+'/status','utf8');
+  const uidFields=/^Uid:[ \t]+(\d+[ \t]+\d+[ \t]+\d+[ \t]+\d+)$/m.exec(status);
+  if(!uidFields)throw Error('E_SERVICE_UID');
   return {machineId:fs.readFileSync('/etc/machine-id','utf8').trim(),kernel:fs.readFileSync('/proc/sys/kernel/osrelease','utf8'),servicePid:pid,
+    mysqlUid:Number(cmd('/usr/bin/id',['-u','mysql'])),dataUid:fs.statSync(dataDir).uid,processUids:uidFields[1].split(/\s+/).map(Number),
     unit:prop('Id'),user:prop('User'),executable:fs.readlinkSync('/proc/'+pid+'/exe'),sameNet:fs.readlinkSync('/proc/self/ns/net')===fs.readlinkSync('/proc/'+pid+'/ns/net'),
     dataDir:fs.realpathSync(dataDir),fsType:cmd('/usr/bin/findmnt',['-n','-o','FSTYPE','-T',dataDir]),listeners:cmd('/usr/bin/ss',['-H','-lntp'])};
 }

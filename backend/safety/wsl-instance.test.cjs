@@ -5,7 +5,11 @@ const {template}=require('./operator-profile.cjs');
 const {checkOwnership}=require('../../tools/tai/wsl-operator.cjs');
 const pin={platform:'wsl2',machineId:'a'.repeat(32),uuid:'12345678-1234-4321-a123-123456789abc',dataDir:w.dataDir,executable:w.executable,accountHost:'127.0.0.1'};
 const sock='LISTEN 0 128 127.0.0.1:3316 0.0.0.0:* users:(("mysqld",pid=510,fd=5))';
-const obs={...pin,fsType:'ext4',kernel:'6.6-microsoft-standard-WSL2',servicePid:510,unit:'tai-mysql.service',user:'mysql',sameNet:true,listeners:sock};
+const obs={...pin,fsType:'ext4',kernel:'6.6-microsoft-standard-WSL2',servicePid:510,unit:'tai-mysql.service',user:'mysql',mysqlUid:105,dataUid:105,processUids:[105,105,105,105],sameNet:true,listeners:sock};
+test('WSL service requires actual unprivileged process and datadir ownership',()=>{
+  for(const changed of [{mysqlUid:0},{dataUid:0},{processUids:[105,0,105,105]},{processUids:[105]},{processUids:undefined}])
+    assert.throws(()=>w.checkObservation(pin,{...obs,...changed}),/E_SERVICE_UID/);
+});
 const settings={casing:0,charset:'utf8mb4',clientCharset:'utf8mb4',resultCharset:'utf8mb4',connectionCharset:'utf8mb4',dbCollation:'utf8mb4_unicode_ci',serverCollation:'utf8mb4_0900_ai_ci',connectionCollation:'utf8mb4_general_ci',sessionMode:w.sqlMode,globalMode:w.sqlMode};
 test('WSL observer rejects wrong guest, mounts, PID and additional daemon listeners',()=>{
   assert.equal(w.checkObservation(pin,obs),510);
