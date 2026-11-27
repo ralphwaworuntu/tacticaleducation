@@ -51,11 +51,27 @@ Assert-AccessDenied 'synthetic operator directory' {
     $entries = [IO.Directory]::EnumerateFileSystemEntries([IO.Path]::GetDirectoryName($OperatorFixture)).GetEnumerator()
     try { [void]$entries.MoveNext() } finally { $entries.Dispose() }
 }
-Assert-AccessDenied 'administrative write handle' {
-    $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion', $true)
-    if (!$key) { throw 'Missing registry probe key' }
-    $key.Dispose()
+$registryPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion'
+$readKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($registryPath, $false)
+if (!$readKey) { throw 'Missing registry probe key' }
+$readKey.Dispose()
+# The writable overload can report SecurityException on .NET Framework.
+# Accept this only at the open operation, after confirming read access.
+$writeDenied = $false
+try {
+    $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($registryPath, $true)
+} catch {
+    $cause = $_.Exception.GetBaseException()
+    if ($cause -isnot [Security.SecurityException] -and
+        ($cause -isnot [UnauthorizedAccessException] -or ($cause.HResult -band 0xffff) -ne 5)) { throw }
+    $writeDenied = $true
 }
+if (!$writeDenied) {
+    if (!$key) { throw 'Inconclusive writable registry lookup' }
+    $key.Dispose()
+    throw 'Unexpected administrative write handle'
+}
+'PASS administrative write handle denied'
 $variables = foreach ($scope in 'Process','User','Machine') {
     [Environment]::GetEnvironmentVariables($scope).Keys
 }
