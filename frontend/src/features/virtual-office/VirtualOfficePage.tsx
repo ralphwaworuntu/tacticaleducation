@@ -97,6 +97,8 @@ export function VirtualOfficePage() {
 
   return (
     <div className="relative h-full min-h-[420px] overflow-hidden bg-[#06101f]">
+      {/* Wadah ini membentuk konteks tumpukan sendiri agar label 3D tidak menimpa panel dan toolbar. */}
+      <div className="absolute inset-0 z-0">
       <SceneBoundary onError={() => fallback('Tampilan 3D gagal dimuat, sehingga tampilan 2D dipakai.')}>
         <Suspense fallback={<div role="status" className="absolute inset-0 grid place-items-center text-sm text-slate-300">Memuat Virtual AI Office 3D…</div>}>
           <OfficeScene quality={QUALITY[mode]} reduced={reduced} paused={hidden} focus={focus} staff={staff}
@@ -104,6 +106,7 @@ export function VirtualOfficePage() {
             onContextLost={() => fallback('Konteks grafis terputus, sehingga tampilan 2D dipakai.')} />
         </Suspense>
       </SceneBoundary>
+      </div>
 
       <Toolbar mode={mode} onMode={changeMode} notice={snapshot.data?.notice} camera={focus.level} onCamera={selectCamera} />
 
@@ -117,7 +120,7 @@ export function VirtualOfficePage() {
       </nav>
 
       <aside aria-label="Detail kantor"
-        className="absolute inset-x-0 bottom-0 z-10 max-h-[46%] overflow-y-auto rounded-t-2xl border-t border-[#d4af37]/40 bg-[#06101f]/92 p-4 backdrop-blur lg:inset-x-auto lg:bottom-4 lg:right-4 lg:top-16 lg:max-h-none lg:w-80 lg:rounded-2xl lg:border">
+        className="absolute inset-x-0 bottom-0 z-10 max-h-[46%] overflow-y-auto rounded-t-2xl border-t border-[#d4af37]/40 bg-[#06101f]/[0.95] p-4 backdrop-blur lg:inset-x-auto lg:bottom-4 lg:right-4 lg:top-16 lg:max-h-none lg:w-80 lg:rounded-2xl lg:border">
         <button type="button" onClick={() => setSheet(value => !value)} aria-expanded={sheet} className="mb-2 flex w-full items-center justify-center text-slate-400 lg:hidden">
           {sheet ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}<span className="ml-1 text-[11px]">{sheet ? 'Sembunyikan detail' : 'Tampilkan detail'}</span>
         </button>

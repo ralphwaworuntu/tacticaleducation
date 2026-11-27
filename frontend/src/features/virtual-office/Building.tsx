@@ -8,10 +8,10 @@ import {
 } from './officeConfig';
 import { Character, type Spots } from './Character';
 import { B, Cyl, Near, P, Plant, Workstation } from './Furniture';
-import { Interior, ROOM_FLOOR } from './Interiors';
+import { Interior } from './Interiors';
 import { G, mat } from './shared';
 import { labelTexture } from './labels';
-import { floorMaterial, skyWindowMaterial, wallMaterial, brandTexture, useLogoTexture, LOGO_ASPECT } from './textures';
+import { ROOM_FLOOR, floorMaterial, skyWindowMaterial, wallMaterial, brandTexture, useLogoTexture, LOGO_ASPECT } from './textures';
 import type { StaffSnapshot } from '../director/api';
 
 export type Focus =

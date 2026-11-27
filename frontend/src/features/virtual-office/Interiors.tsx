@@ -1,20 +1,10 @@
 import { MEETING, type FloorLevel, type QualityProfile } from './officeConfig';
-import type { FloorKind } from './textures';
 import {
   AcousticPanel, B, Ball, Bookshelf, Cabinet, CameraRig3D, Chair, CoffeeTable, ConferenceTable, Cyl, Hologram, Lamp, LogoPlaque, Near, Neon, P,
   Plant, PodcastTable, Printer, ReceptionDesk, Rug, ServerRack, Sofa, SoftBox, WallScreen, Whiteboard, Armchair, Workstation,
 } from './Furniture';
 import { mat } from './shared';
 import { labelTexture } from './labels';
-
-/** Jenis lantai per ruangan: setiap ruangan memiliki material berbeda sesuai fungsinya. */
-export const ROOM_FLOOR: Record<string, FloorKind> = {
-  'r5-dir': 'walnut', 'r5-exec': 'marble', 'r5-meet': 'carpet',
-  'r4-materi': 'oak', 'r4-soal': 'tile', 'r4-eval': 'carpet', 'r4-meet': 'oak',
-  'r3-design': 'studio', 'r3-mkt': 'carpet', 'r3-meet': 'studio',
-  'r2-fin': 'marble', 'r2-dev': 'tile', 'r2-meet': 'carpet',
-  'r1-sek': 'oak', 'r1-adm': 'tile', 'r1-lap': 'oak', 'r1-meet': 'marble',
-};
 
 type IProps = { quality: QualityProfile; props: boolean };
 const WALL_Z = -4.43;
@@ -244,13 +234,35 @@ function Floor1({ props }: IProps) {
   );
 }
 
+/** Koridor depan: karpet runner navy berbingkai emas, bangku tunggu dan tanaman agar lantai tidak terasa kosong. */
+function Corridor({ props }: { props: boolean }) {
+  return (
+    <group>
+      <Rug p={[0, 0, 3.35]} s={[13.6, 1.3]} tone="navy" />
+      <B p={[0, 0.014, 3.35 - 0.68]} s={[13.6, 0.01, 0.04]} m={P.gold} cast={false} />
+      <B p={[0, 0.014, 3.35 + 0.68]} s={[13.6, 0.01, 0.04]} m={P.gold} cast={false} />
+      {props && (
+        <>
+          <Sofa p={[-3.2, 0, 3.9]} ry={Math.PI} len={1.6} tone="grey" />
+          <Sofa p={[3.6, 0, 3.9]} ry={Math.PI} len={1.6} tone="grey" />
+          <Plant x={0.2} z={4.1} tall />
+          <Plant x={-6.9} z={4.0} />
+        </>
+      )}
+    </group>
+  );
+}
+
 export function Interior({ level, quality }: { level: FloorLevel; quality: QualityProfile }) {
   const props = quality.props;
-  switch (level) {
-    case 5: return <Floor5 quality={quality} props={props} />;
-    case 4: return <Floor4 quality={quality} props={props} />;
-    case 3: return <Floor3 quality={quality} props={props} />;
-    case 2: return <Floor2 quality={quality} props={props} />;
-    case 1: return <Floor1 quality={quality} props={props} />;
-  }
+  const floor = (() => {
+    switch (level) {
+      case 5: return <Floor5 quality={quality} props={props} />;
+      case 4: return <Floor4 quality={quality} props={props} />;
+      case 3: return <Floor3 quality={quality} props={props} />;
+      case 2: return <Floor2 quality={quality} props={props} />;
+      case 1: return <Floor1 quality={quality} props={props} />;
+    }
+  })();
+  return <>{floor}{level !== 5 && <Corridor props={props} />}</>;
 }

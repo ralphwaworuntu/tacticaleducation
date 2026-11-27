@@ -380,7 +380,7 @@ export function Character({ code, look, status, spots, quality, active, selected
       </group>
       {chip !== 'none' && (
         <Html position={[0, 2.42, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="whitespace-nowrap rounded-md border border-[#d4af37]/70 bg-[#06101f]/85 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-white shadow">
+          <div className="whitespace-nowrap rounded-md border border-[#d4af37]/70 bg-[#06101f]/[0.85] px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-white shadow">
             <span className="text-[#f1d98f]">{code}</span>
             {chip === 'full' && <span className="ml-1" style={{ color: visual.color }}>{status}</span>}
           </div>

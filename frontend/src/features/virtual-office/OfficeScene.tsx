@@ -50,26 +50,26 @@ function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Pos
       case 'building':
         target = [1.2, 9.9, 0]; distance = fitDistance(23, 25.5, fov, aspect) * 1.08; break;
       case 'floor':
-        target = [1.2, floorBase(focus.floor) + 1.3, -0.3]; distance = fitDistance(24, 12, fov, aspect); elevation = 0.62; break;
+        target = [1.2, floorBase(focus.floor) + 1.3, -0.3]; distance = fitDistance(26, 12.5, fov, aspect); elevation = 0.62; break;
       case 'room': {
         const room = roomsOf(focus.floor).find(item => item.id === focus.roomId);
         const cx = room ? (room.x0 + room.x1) / 2 : 0;
         const width = room ? room.x1 - room.x0 : 6;
-        target = [cx, floorBase(focus.floor) + 1.1, -1.0]; distance = fitDistance(width + 2.5, 5.2, fov, aspect); elevation = 0.5; break;
+        target = [cx, floorBase(focus.floor) + 1.5, -1.0]; distance = fitDistance(width + 2.5, 5.2, fov, aspect); elevation = 0.5; break;
       }
       case 'staff': {
         const station = stationOf(focus.code);
         const at = positions.get(focus.code);
         const x = at?.x ?? station?.desk[0] ?? 0;
         const z = at?.z ?? (station ? station.desk[1] - 0.55 : 0);
-        target = [x, floorBase(station?.floor ?? 1) + 0.95, z]; distance = portrait ? 6.8 : 5.4; elevation = 0.32; azimuth = 0.55; break;
+        target = [x, floorBase(station?.floor ?? 1) + 1.1, z]; distance = portrait ? 8.2 : 6.6; elevation = 0.5; azimuth = 0.75; break;
       }
     }
     const [px, py, pz] = isoPosition(target, distance, azimuth, elevation);
     void c.setLookAt(px, py, pz, target[0], target[1], target[2], !first.current && !reduced);
     // Di layar potret, panel bawah menutup sebagian bawah kanvas: geser bidikan agar gedung tetap di bagian atas.
     // Di layar lebar, panel kanan menutup sisi kanan: geser bidikan ke kiri agar objek tidak tertutup.
-    const sideShift = portrait ? 0 : focus.level === 'building' ? distance * 0.05 : focus.level === 'staff' ? distance * 0.07 : distance * 0.045;
+    const sideShift = portrait ? 0 : focus.level === 'building' ? distance * 0.05 : focus.level === 'staff' ? distance * 0.07 : distance * 0.03;
     void c.setFocalOffset(sideShift, portrait ? distance * 0.16 : 0, 0, !first.current && !reduced);
     first.current = false;
   }, [focus, fov, aspect, portrait, positions, reduced]);
@@ -82,7 +82,7 @@ function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Pos
     const at = positions.get(focus.code);
     const station = stationOf(focus.code);
     if (!at || !station) return;
-    void c.moveTo(at.x, floorBase(station.floor) + 0.95, at.z, !reduced);
+    void c.moveTo(at.x, floorBase(station.floor) + 1.1, at.z, !reduced);
   });
 
   return (

@@ -17,6 +17,15 @@ function rng(seed: number) {
 
 export type FloorKind = 'marble' | 'walnut' | 'oak' | 'carpet' | 'tile' | 'concrete' | 'studio';
 
+/** Jenis lantai per ruangan: setiap ruangan memiliki material berbeda sesuai fungsinya. */
+export const ROOM_FLOOR: Record<string, FloorKind> = {
+  'r5-dir': 'walnut', 'r5-exec': 'marble', 'r5-meet': 'carpet',
+  'r4-materi': 'oak', 'r4-soal': 'tile', 'r4-eval': 'carpet', 'r4-meet': 'oak',
+  'r3-design': 'studio', 'r3-mkt': 'carpet', 'r3-meet': 'studio',
+  'r2-fin': 'marble', 'r2-dev': 'tile', 'r2-meet': 'carpet',
+  'r1-sek': 'oak', 'r1-adm': 'tile', 'r1-lap': 'oak', 'r1-meet': 'marble',
+};
+
 function drawFloor(kind: FloorKind, ctx: CanvasRenderingContext2D, w: number, h: number) {
   const r = rng(kind.length * 977 + w);
   switch (kind) {
@@ -63,9 +72,9 @@ function drawFloor(kind: FloorKind, ctx: CanvasRenderingContext2D, w: number, h:
       break;
     }
     case 'studio': {
-      ctx.fillStyle = '#1d2230'; ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 1600; i += 1) { ctx.fillStyle = `rgba(255,255,255,${r() * 0.05})`; ctx.fillRect(r() * w, r() * h, 3, 3); }
-      ctx.strokeStyle = 'rgba(167,139,250,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, w, h);
+      ctx.fillStyle = '#586079'; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1600; i += 1) { ctx.fillStyle = `rgba(255,255,255,${r() * 0.07})`; ctx.fillRect(r() * w, r() * h, 3, 3); }
+      ctx.strokeStyle = 'rgba(190,170,255,0.55)'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, w, h);
       break;
     }
     default: {

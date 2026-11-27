@@ -117,7 +117,7 @@ function Brand({ compact = false, collapsed = false }: { compact?: boolean; coll
       {!collapsed && (
         <span className="min-w-0">
           <span className="block text-sm font-bold tracking-[0.2em] text-[#e7c978]">TACTICAL AI OFFICE</span>
-          {!compact && <span className="mt-1 block text-[10px] leading-snug tracking-[0.14em] text-slate-300">INTELLIGENT • INTEGRATED • EFFICIENT</span>}
+          {!compact && <span className="mt-1 block text-[9px] leading-snug tracking-[0.08em] text-slate-300">INTELLIGENT • INTEGRATED • EFFICIENT</span>}
         </span>
       )}
     </Link>
