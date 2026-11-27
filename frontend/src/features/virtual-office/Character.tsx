@@ -1,19 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { Color, MathUtils, MeshStandardMaterial, type Group } from 'three';
+import { Color, MathUtils, MeshStandardMaterial, SphereGeometry, type Group } from 'three';
 import { CORRIDOR_Z, MEETING, THEME, type Appearance, type QualityProfile } from './officeConfig';
 import { G, mat } from './shared';
+import { labelTexture } from './labels';
+import { FACE_CAP, expressionFor, faceTexture } from './faces';
+import { lod } from './lod';
 import { statusTexture, visualFor, type SpotKind } from './statusVisuals';
 
 /**
- * Karakter prosedural dengan rig bersama (pinggul, torso, kepala, dua lengan, dua kaki).
+ * Karakter manusia prosedural semi-realistik dengan rig bersama (pinggul, torso, kepala, dua lengan, dua kaki).
  * Titik penggantian aset: ganti isi komponen ini dengan model GLB berrig yang sama tanpa mengubah Station/Scene.
  */
 
-const HIP_STAND = 0.93;
-const HIP_SIT = 0.5;
+const HIP_STAND = 0.96;
+const HIP_SIT = 0.58;
+const BODY_SCALE = 0.93;
 const WALK_SPEED = 1.7;
+
+const HAIR_CAP = new SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, 1.55);
+const HAND = new SphereGeometry(1, 12, 10);
+const FACE_GEO = new SphereGeometry(1, 28, 16, FACE_CAP.phiStart, FACE_CAP.phiLength, FACE_CAP.thetaStart, FACE_CAP.thetaLength);
 
 type Pose = {
   hipY: number; torsoX: number; headX: number; headY: number; headZ: number;
@@ -34,7 +42,7 @@ function statusPose(p: Pose, status: string, kind: SpotKind, t: number) {
   const s = Math.sin;
   switch (status) {
     case 'Standby':
-      Object.assign(p, { aX: -0.45, aZ: 0.1, aE: -1.0, bX: -0.45, bZ: 0.1, bE: -1.0, headY: s(t * 0.5) * 0.25, torsoX: s(t * 1.3) * 0.012 }); break;
+      Object.assign(p, { aX: -0.45, aZ: 0.1, aE: -1.0, bX: -0.45, bZ: 0.1, bE: -1.0, headY: s(t * 0.5) * 0.25, torsoX: -0.12 + s(t * 1.3) * 0.012 }); break;
     case 'Menerima tugas':
       Object.assign(p, { aX: -0.45, aZ: 0.1, aE: -1.0, bX: -1.7 - s(t * 2) * 0.15, bZ: 0.3, bE: -0.7, headX: 0.12 + s(t * 3.2) * 0.12 }); break;
     case 'Menunggu antrean':
@@ -43,7 +51,7 @@ function statusPose(p: Pose, status: string, kind: SpotKind, t: number) {
     case 'Berkoordinasi':
       Object.assign(p, { aX: -1.2 + s(t * 2.2) * 0.3, aZ: 0.3, aE: -0.9 + s(t * 2.6) * 0.3, bX: -0.5, bZ: 0.1, bE: -1.1, headY: s(t * 0.9) * 0.5 }); break;
     case 'Sedang bekerja':
-      Object.assign(p, { aX: -0.6 + s(t * 14) * 0.07, aZ: 0.1, aE: -0.95 + s(t * 17) * 0.1, bX: -0.6 + s(t * 14 + 2) * 0.07, bZ: 0.1, bE: -0.95 + s(t * 15) * 0.1, headX: 0.1 + s(t * 0.8) * 0.03 }); break;
+      Object.assign(p, { aX: -0.6 + s(t * 14) * 0.05, aZ: 0.1, aE: -0.95 + s(t * 17) * 0.08, bX: -0.6 + s(t * 14 + 2) * 0.05, bZ: 0.1, bE: -0.95 + s(t * 15) * 0.08, headX: 0.12 + s(t * 0.8) * 0.03, torsoX: 0.06 }); break;
     case 'Melakukan analisis':
       Object.assign(p, { aX: -1.6, aZ: 0.1, aE: -2.3, bX: -0.6 + s(t * 6) * 0.05, bZ: 0.1, bE: -0.95, headZ: 0.14, headX: 0.1 + s(t * 0.9) * 0.05 }); break;
     case 'Melakukan rapat':
@@ -90,8 +98,10 @@ function route(from: SpotKind, to: SpotKind, s: Spots): Spot[] {
 }
 
 const GREY = new Color('#5b6577');
-function tinted(color: string, inactive: boolean) {
-  return inactive ? new Color(color).lerp(GREY, 0.72) : new Color(color);
+function tinted(color: string, inactive: boolean, scale = 1) {
+  const c = new Color(color);
+  if (scale !== 1) c.multiplyScalar(scale);
+  return inactive ? c.lerp(GREY, 0.72) : c;
 }
 
 type Props = {
@@ -115,6 +125,8 @@ export function Character({ code, look, status, spots, quality, active, selected
   const legB = useRef<Group>(null);
   const kneeB = useRef<Group>(null);
   const icon = useRef<Group>(null);
+  const fine = useRef<Group>(null);
+  const lids = useRef<Group>(null);
   const [hover, setHover] = useState(false);
   const phase = useMemo(() => (code.charCodeAt(code.length - 1) % 7) * 0.9, [code]);
 
@@ -135,19 +147,26 @@ export function Character({ code, look, status, spots, quality, active, selected
     m.kind = spotKind;
   }, [spotKind, spots, reduced]);
 
-  const colors = useMemo(() => ({
-    skin: tinted(look.skin, inactive), hair: tinted(look.hair, inactive), jacket: tinted(look.jacket, inactive),
-    pants: tinted('#141b2b', inactive), tie: tinted(look.accent, inactive), shirt: tinted('#f2f4f8', inactive),
-  }), [look, inactive]);
-  const mats = useMemo(() => ({
-    skin: new MeshStandardMaterial({ color: colors.skin, roughness: 0.62 }),
-    hair: new MeshStandardMaterial({ color: colors.hair, roughness: 0.8 }),
-    jacket: new MeshStandardMaterial({ color: colors.jacket, roughness: 0.55, metalness: 0.08 }),
-    pants: new MeshStandardMaterial({ color: colors.pants, roughness: 0.65 }),
-    tie: new MeshStandardMaterial({ color: colors.tie, roughness: 0.4, metalness: 0.3 }),
-    shirt: new MeshStandardMaterial({ color: colors.shirt, roughness: 0.7 }),
-  }), [colors]);
+  const mats = useMemo(() => {
+    const suit = look.outfit === 'suit' || look.outfit === 'blazer';
+    const make = (color: Color, roughness: number, metalness = 0.05) => new MeshStandardMaterial({ color, roughness, metalness });
+    return {
+      skin: make(tinted(look.skin, inactive), 0.58),
+      hair: make(tinted(look.hair, inactive), 0.55, 0.12),
+      jacket: make(tinted(look.jacket, inactive), 0.62, 0.06),
+      lapel: make(tinted(look.jacket, inactive, 1.35), 0.5, 0.1),
+      pants: make(tinted(look.jacket, inactive, suit ? 0.8 : 0.6), 0.7),
+      shirt: make(tinted(look.shirt, inactive), 0.7),
+      accent: make(tinted(look.accent, inactive), 0.35, 0.55),
+      shoe: make(tinted('#0d0f14', inactive), 0.35, 0.2),
+      face: new MeshStandardMaterial({ transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, color: inactive ? '#8b95a7' : '#ffffff' }),
+    };
+  }, [look, inactive]);
   useEffect(() => () => { Object.values(mats).forEach(material => material.dispose()); }, [mats]);
+
+  const expression = expressionFor(status);
+  useEffect(() => { mats.face.map = faceTexture(code, look, expression); mats.face.needsUpdate = true; }, [mats, code, look, expression]);
+  const badge = useMemo(() => labelTexture(code, { width: 192, height: 96, bg: '#f5f7fa', fg: '#0b1f45', border: '#d4af37' }), [code]);
 
   useFrame((state, delta) => {
     const group = root.current;
@@ -175,7 +194,6 @@ export function Character({ code, look, status, spots, quality, active, selected
     const target = tmp.current;
     Object.assign(target, BLANK);
     if (m.moving) walkPose(target, state.clock.elapsedTime + phase); else statusPose(target, status, m.kind, t);
-    // Pada status animasi, kedip kecil pada kepala tidak diperlukan; seluruh sendi diredam agar transisi halus.
     const cur = pose.current;
     const k = 9;
     (Object.keys(target) as Array<keyof Pose>).forEach(key => { cur[key] = MathUtils.damp(cur[key], target[key], k, dt); });
@@ -190,16 +208,24 @@ export function Character({ code, look, status, spots, quality, active, selected
     if (legB.current) legB.current.rotation.x = cur.rT;
     if (kneeA.current) kneeA.current.rotation.x = cur.lK;
     if (kneeB.current) kneeB.current.rotation.x = cur.rK;
-    if (icon.current) icon.current.position.y = 2.02 + (reduced ? 0 : Math.sin(state.clock.elapsedTime * 2 + phase) * 0.04);
+    if (icon.current) icon.current.position.y = 2.06 + (reduced ? 0 : Math.sin(state.clock.elapsedTime * 2 + phase) * 0.04);
+    // Detail halus (wajah, kedip, lencana) hanya saat kamera dekat.
+    if (fine.current && fine.current.visible !== lod.near) fine.current.visible = lod.near;
+    if (lids.current && lod.near) {
+      const cycle = (state.clock.elapsedTime * 0.37 + phase) % 1;
+      lids.current.scale.y = !reduced && !inactive && cycle < 0.035 ? 1 : 0.001;
+      if (inactive) lids.current.scale.y = 1;
+    }
   });
 
   const cast = quality.shadows;
   const low = quality.id === 'lite';
   const sphere = low ? G.sphereLow : G.sphere;
-  const capsule = low ? G.capsuleLow : G.capsule;
   const b = look.build;
+  const female = look.gender === 'f';
   const doc = status === 'Menunggu persetujuan' || status === 'Melakukan pemeriksaan' || status === 'Melakukan revisi';
   const lens = status === 'Melakukan pemeriksaan';
+  const style = look.hairStyle;
 
   const handle = (event: ThreeEvent<MouseEvent>) => {
     if (event.delta > 6) return;
@@ -215,76 +241,145 @@ export function Character({ code, look, status, spots, quality, active, selected
       {(selected || hover) && (
         <mesh geometry={G.torus} material={mat(THEME.gold, { emissive: THEME.gold, emissiveIntensity: 0.8 })} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} scale={[1.7, 1.7, 3]} />
       )}
-      <group ref={hips} position={[0, HIP_STAND, 0]}>
-        <mesh geometry={G.box} material={mats.pants} scale={[0.32 * b, 0.16, 0.2]} position={[0, 0.02, 0]} castShadow={cast} />
-        <group ref={torso}>
-          <mesh geometry={capsule} material={mats.jacket} scale={[0.34 * b, 0.28, 0.2 * b]} position={[0, 0.28, 0]} castShadow={cast} />
-          <mesh geometry={G.box} material={mats.shirt} scale={[0.1, 0.2, 0.012]} position={[0, 0.4, 0.095 * b]} />
-          <mesh geometry={G.box} material={mats.tie} scale={[0.036, 0.24, 0.012]} position={[0, 0.34, 0.1 * b]} />
-          <group ref={head} position={[0, 0.58, 0]}>
-            <mesh geometry={G.cylinder} material={mats.skin} scale={[0.07, 0.1, 0.07]} position={[0, 0.02, 0]} />
-            <mesh geometry={sphere} material={mats.skin} scale={[0.105, 0.125, 0.115]} position={[0, 0.16, 0.005]} castShadow={cast} />
-            <mesh geometry={G.sphereLow} material={mat('#0b0d12')} scale={0.013} position={[-0.04, 0.175, 0.108]} />
-            <mesh geometry={G.sphereLow} material={mat('#0b0d12')} scale={0.013} position={[0.04, 0.175, 0.108]} />
-            {look.hairStyle !== 'bald' && (
-              <mesh geometry={sphere} material={mats.hair} scale={[0.112, 0.115, 0.122]} position={[0, 0.185, -0.016]} />
+      <group scale={BODY_SCALE * look.height}>
+        <group ref={hips} position={[0, HIP_STAND, 0]}>
+          <mesh geometry={sphere} material={mats.pants} scale={[0.2 * b, 0.12, 0.13]} position={[0, 0.0, 0]} castShadow={cast} />
+          <mesh geometry={G.box} material={mats.jacket} scale={[0.36 * b, 0.13, 0.25]} position={[0, 0.07, 0]} castShadow={cast} />
+          <group ref={torso}>
+            <mesh geometry={G.taper} material={mats.jacket} scale={[(female ? 0.37 : 0.42) * b, 0.6, female ? 0.23 : 0.26]} position={[0, 0.32, 0]} castShadow={cast} />
+            <mesh geometry={sphere} material={mats.jacket} scale={[0.07, 0.07, 0.07]} position={[0.215 * b, 0.56, 0]} />
+            <mesh geometry={sphere} material={mats.jacket} scale={[0.07, 0.07, 0.07]} position={[-0.215 * b, 0.56, 0]} />
+            {/* Kemeja, lapel, dasi atau scarf */}
+            <mesh geometry={G.box} material={mats.shirt} scale={[female ? 0.13 : 0.1, 0.22, 0.006]} position={[0, 0.5, 0.128]} />
+            <mesh geometry={G.box} material={mats.lapel} scale={[0.065, 0.26, 0.012]} position={[0.075, 0.45, 0.128]} rotation={[0, 0, -0.3]} />
+            <mesh geometry={G.box} material={mats.lapel} scale={[0.065, 0.26, 0.012]} position={[-0.075, 0.45, 0.128]} rotation={[0, 0, 0.3]} />
+            {look.outfit === 'suit' && (
+              <>
+                <mesh geometry={G.box} material={mats.accent} scale={[0.034, 0.27, 0.008]} position={[0, 0.4, 0.135]} />
+                <mesh geometry={G.box} material={mats.accent} scale={[0.044, 0.04, 0.012]} position={[0, 0.53, 0.134]} />
+              </>
             )}
-            {look.hairStyle === 'long' && (
-              <mesh geometry={capsule} material={mats.hair} scale={[0.2, 0.17, 0.07]} position={[0, 0.04, -0.085]} />
-            )}
-            {look.hairStyle === 'bun' && (
-              <mesh geometry={sphere} material={mats.hair} scale={0.05} position={[0, 0.3, -0.075]} />
-            )}
-          </group>
-          <group ref={armA} position={[0.22 * b, 0.5, 0]}>
-            <mesh geometry={G.sphereLow} material={mats.jacket} scale={0.065} />
-            <mesh geometry={capsule} material={mats.jacket} scale={[0.09, 0.15, 0.09]} position={[0, -0.15, 0]} castShadow={cast} />
-            <group ref={elbowA} position={[0, -0.3, 0]}>
-              <mesh geometry={capsule} material={mats.jacket} scale={[0.08, 0.14, 0.08]} position={[0, -0.14, 0]} />
-              <mesh geometry={sphereLow(low)} material={mats.skin} scale={0.045} position={[0, -0.3, 0]} />
-              {doc && (
-                <mesh geometry={G.box} material={mat('#f8fafc')} scale={[0.22, 0.3, 0.012]} position={[0.02, -0.34, 0.1]} rotation={[-0.2, 0, 0]} />
+            {look.outfit === 'blazer' && <mesh geometry={G.torus} material={mats.accent} scale={[0.17, 0.15, 0.7]} position={[0, 0.55, 0.075]} rotation={[0.5, 0, 0]} />}
+            <mesh geometry={sphere} material={mats.accent} scale={0.011} position={[-0.1, 0.48, 0.14]} />
+            {[0.3, 0.19].map(y => <mesh key={y} geometry={sphere} material={mats.accent} scale={0.009} position={[0, y, 0.133]} />)}
+            <mesh geometry={G.cylinder} material={mats.skin} scale={[0.07, 0.1, 0.07]} position={[0, 0.66, 0]} />
+            <mesh geometry={G.cylinder} material={mats.shirt} scale={[0.092, 0.035, 0.092]} position={[0, 0.625, 0]} />
+
+            <group ref={fine}>
+              <mesh geometry={G.box} material={mats.accent} scale={[0.016, 0.24, 0.006]} position={[0.035, 0.46, 0.132]} rotation={[0, 0, 0.12]} />
+              <mesh position={[0.07, 0.31, 0.135]}><planeGeometry args={[0.1, 0.05]} /><meshBasicMaterial map={badge} toneMapped={false} /></mesh>
+            </group>
+
+            <group ref={head} position={[0, 0.7, 0]}>
+              <mesh geometry={sphere} material={mats.skin} scale={[0.092, 0.12, 0.1]} position={[0, 0.14, 0]} castShadow={cast} />
+              <mesh geometry={sphere} material={mats.skin} scale={[0.08, 0.06, 0.08]} position={[0, 0.045, 0.01]} />
+              <mesh geometry={sphere} material={mats.skin} scale={[0.017, 0.032, 0.013]} position={[0.092, 0.14, 0]} />
+              <mesh geometry={sphere} material={mats.skin} scale={[0.017, 0.032, 0.013]} position={[-0.092, 0.14, 0]} />
+              {!low && (
+                <mesh geometry={FACE_GEO} material={mats.face} position={[0, 0.14, 0]} scale={[0.0925, 0.1207, 0.1005]} />
+              )}
+              <group ref={lids}>
+                {[-1, 1].map(sx => <mesh key={sx} geometry={G.sphereLow} material={mats.skin} scale={[0.02, 0.0125, 0.006]} position={[sx * 0.035, 0.1425, 0.0925]} />)}
+              </group>
+              {/* Rambut */}
+              <mesh geometry={HAIR_CAP} material={mats.hair} scale={[0.099, 0.112, 0.108]} position={[0, 0.14, -0.012]} rotation={[-0.38, 0, 0]} castShadow={cast} />
+              {(style === 'short' || style === 'side') && (
+                <>
+                  <mesh geometry={G.box} material={mats.hair} scale={[0.014, 0.05, 0.03]} position={[0.092, 0.145, 0.015]} />
+                  <mesh geometry={G.box} material={mats.hair} scale={[0.014, 0.05, 0.03]} position={[-0.092, 0.145, 0.015]} />
+                </>
+              )}
+              {style === 'side' && <mesh geometry={sphere} material={mats.hair} scale={[0.075, 0.03, 0.05]} position={[0.025, 0.248, 0.062]} rotation={[0.3, 0, -0.25]} />}
+              {style === 'long' && (
+                <>
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.106, 0.2, 0.07]} position={[0, 0.03, -0.07]} />
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.024, 0.11, 0.045]} position={[0.1, 0.1, -0.005]} />
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.024, 0.11, 0.045]} position={[-0.1, 0.1, -0.005]} />
+                </>
+              )}
+              {style === 'bob' && (
+                <>
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.108, 0.105, 0.085]} position={[0, 0.095, -0.045]} />
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.03, 0.08, 0.06]} position={[0.098, 0.1, 0]} />
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.03, 0.08, 0.06]} position={[-0.098, 0.1, 0]} />
+                </>
+              )}
+              {style === 'bun' && (
+                <>
+                  <mesh geometry={sphere} material={mats.hair} scale={0.05} position={[0, 0.27, -0.082]} />
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.02, 0.07, 0.04]} position={[0.095, 0.115, 0]} />
+                  <mesh geometry={sphere} material={mats.hair} scale={[0.02, 0.07, 0.04]} position={[-0.095, 0.115, 0]} />
+                </>
+              )}
+              {style === 'ponytail' && (
+                <>
+                  <mesh geometry={G.capsuleLow} material={mats.hair} scale={[0.05, 0.2, 0.05]} position={[0, 0.09, -0.15]} rotation={[0.55, 0, 0]} />
+                  <mesh geometry={sphere} material={mats.accent} scale={0.02} position={[0, 0.2, -0.105]} />
+                </>
+              )}
+              {look.headset && (
+                <>
+                  <mesh geometry={G.torus} material={mats.accent} scale={[0.2, 0.235, 0.5]} position={[0, 0.14, 0]} />
+                  <mesh geometry={sphere} material={mats.pants} scale={[0.026, 0.04, 0.04]} position={[0.105, 0.14, 0]} />
+                  <mesh geometry={sphere} material={mats.pants} scale={[0.026, 0.04, 0.04]} position={[-0.105, 0.14, 0]} />
+                  <mesh geometry={G.box} material={mats.pants} scale={[0.01, 0.01, 0.1]} position={[0.09, 0.08, 0.06]} rotation={[0, -0.5, 0]} />
+                </>
               )}
             </group>
-          </group>
-          <group ref={armB} position={[-0.22 * b, 0.5, 0]}>
-            <mesh geometry={G.sphereLow} material={mats.jacket} scale={0.065} />
-            <mesh geometry={capsule} material={mats.jacket} scale={[0.09, 0.15, 0.09]} position={[0, -0.15, 0]} castShadow={cast} />
-            <group ref={elbowB} position={[0, -0.3, 0]}>
-              <mesh geometry={capsule} material={mats.jacket} scale={[0.08, 0.14, 0.08]} position={[0, -0.14, 0]} />
-              <mesh geometry={sphereLow(low)} material={mats.skin} scale={0.045} position={[0, -0.3, 0]} />
-              {lens && (
-                <group position={[0, -0.36, 0.1]}>
-                  <mesh geometry={G.torus} material={mat(THEME.goldLight, { metalness: 0.7 })} scale={[0.36, 0.36, 1]} rotation={[0, 0, 0]} />
-                  <mesh geometry={G.cylinder} material={mat(THEME.goldLight)} scale={[0.02, 0.2, 0.02]} position={[0, -0.26, 0]} />
-                </group>
-              )}
+
+            <group ref={armA} position={[0.225 * b, 0.55, 0]}>
+              <mesh geometry={G.taper} material={mats.jacket} scale={[0.1, 0.29, 0.1]} position={[0, -0.145, 0]} castShadow={cast} />
+              <group ref={elbowA} position={[0, -0.29, 0]}>
+                <mesh geometry={sphere} material={mats.jacket} scale={0.046} />
+                <mesh geometry={G.taper} material={mats.jacket} scale={[0.088, 0.27, 0.088]} position={[0, -0.135, 0]} />
+                <mesh geometry={G.cylinder} material={mats.shirt} scale={[0.068, 0.025, 0.068]} position={[0, -0.262, 0]} />
+                <mesh geometry={HAND} material={mats.skin} scale={[0.042, 0.062, 0.03]} position={[0, -0.315, 0.004]} />
+                {doc && <mesh geometry={G.box} material={mat('#f8fafc')} scale={[0.22, 0.3, 0.012]} position={[0.02, -0.34, 0.1]} rotation={[-0.2, 0, 0]} />}
+              </group>
+            </group>
+            <group ref={armB} position={[-0.225 * b, 0.55, 0]}>
+              <mesh geometry={G.taper} material={mats.jacket} scale={[0.1, 0.29, 0.1]} position={[0, -0.145, 0]} castShadow={cast} />
+              <group ref={elbowB} position={[0, -0.29, 0]}>
+                <mesh geometry={sphere} material={mats.jacket} scale={0.046} />
+                <mesh geometry={G.taper} material={mats.jacket} scale={[0.088, 0.27, 0.088]} position={[0, -0.135, 0]} />
+                <mesh geometry={G.cylinder} material={mats.shirt} scale={[0.068, 0.025, 0.068]} position={[0, -0.262, 0]} />
+                <mesh geometry={HAND} material={mats.skin} scale={[0.042, 0.062, 0.03]} position={[0, -0.315, 0.004]} />
+                {lens && (
+                  <group position={[0, -0.36, 0.1]}>
+                    <mesh geometry={G.torus} material={mat(THEME.goldLight, { metalness: 0.7 })} scale={[0.36, 0.36, 1]} />
+                    <mesh geometry={G.cylinder} material={mat(THEME.goldLight)} scale={[0.02, 0.2, 0.02]} position={[0, -0.26, 0]} />
+                  </group>
+                )}
+              </group>
             </group>
           </group>
-        </group>
-        <group ref={legA} position={[0.1 * b, -0.02, 0]}>
-          <mesh geometry={capsule} material={mats.pants} scale={[0.14, 0.235, 0.14]} position={[0, -0.235, 0]} castShadow={cast} />
-          <group ref={kneeA} position={[0, -0.47, 0]}>
-            <mesh geometry={capsule} material={mats.pants} scale={[0.11, 0.23, 0.11]} position={[0, -0.23, 0]} />
-            <mesh geometry={G.box} material={mat('#0b0d12')} scale={[0.1, 0.06, 0.22]} position={[0, -0.47, 0.05]} />
+
+          <group ref={legA} position={[0.095 * b, -0.02, 0]}>
+            <mesh geometry={G.taper} material={mats.pants} scale={[0.175, 0.46, 0.175]} position={[0, -0.225, 0]} castShadow={cast} />
+            <group ref={kneeA} position={[0, -0.45, 0]}>
+              <mesh geometry={sphere} material={mats.pants} scale={0.068} />
+              <mesh geometry={G.taper} material={mats.pants} scale={[0.13, 0.43, 0.13]} position={[0, -0.215, 0]} />
+              <mesh geometry={G.box} material={mats.shoe} scale={[0.1, 0.07, 0.26]} position={[0, -0.455, 0.06]} />
+            </group>
           </group>
-        </group>
-        <group ref={legB} position={[-0.1 * b, -0.02, 0]}>
-          <mesh geometry={capsule} material={mats.pants} scale={[0.14, 0.235, 0.14]} position={[0, -0.235, 0]} castShadow={cast} />
-          <group ref={kneeB} position={[0, -0.47, 0]}>
-            <mesh geometry={capsule} material={mats.pants} scale={[0.11, 0.23, 0.11]} position={[0, -0.23, 0]} />
-            <mesh geometry={G.box} material={mat('#0b0d12')} scale={[0.1, 0.06, 0.22]} position={[0, -0.47, 0.05]} />
+          <group ref={legB} position={[-0.095 * b, -0.02, 0]}>
+            <mesh geometry={G.taper} material={mats.pants} scale={[0.175, 0.46, 0.175]} position={[0, -0.225, 0]} castShadow={cast} />
+            <group ref={kneeB} position={[0, -0.45, 0]}>
+              <mesh geometry={sphere} material={mats.pants} scale={0.068} />
+              <mesh geometry={G.taper} material={mats.pants} scale={[0.13, 0.43, 0.13]} position={[0, -0.215, 0]} />
+              <mesh geometry={G.box} material={mats.shoe} scale={[0.1, 0.07, 0.26]} position={[0, -0.455, 0.06]} />
+            </group>
           </group>
         </group>
       </group>
 
-      <group ref={icon} position={[0, 2.02, 0]}>
+      <group ref={icon} position={[0, 2.06, 0]}>
         <sprite scale={[0.46, 0.46, 1]}>
           <spriteMaterial map={statusTexture(status)} transparent depthWrite={false} />
         </sprite>
       </group>
       {chip !== 'none' && (
-        <Html position={[0, 2.38, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 2.42, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
           <div className="whitespace-nowrap rounded-md border border-[#d4af37]/70 bg-[#06101f]/85 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-white shadow">
             <span className="text-[#f1d98f]">{code}</span>
             {chip === 'full' && <span className="ml-1" style={{ color: visual.color }}>{status}</span>}
@@ -295,5 +390,4 @@ export function Character({ code, look, status, spots, quality, active, selected
   );
 }
 
-function sphereLow(low: boolean) { return low ? G.sphereLow : G.sphere; }
 function wrapAngle(a: number) { return MathUtils.euclideanModulo(a + Math.PI, Math.PI * 2) - Math.PI; }

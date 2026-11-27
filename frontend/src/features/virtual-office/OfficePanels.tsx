@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, FlaskConical } from 'lucide-react';
 import type { DirectorMenu, OfficeSnapshot, StaffSnapshot } from '../director/api';
@@ -40,15 +41,42 @@ export function StatusLegend() {
 
 const rowClass = 'flex w-full items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-left hover:border-[#d4af37]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
 
+const roomNameOf = (code: string) => ROOMS.find(room => room.id === stationOf(code)?.roomId)?.name ?? '-';
+
 function StaffRow({ person, onPick }: { person: StaffSnapshot; onPick: (code: string) => void }) {
   return (
-    <button type="button" className={rowClass} onClick={() => onPick(person.code)}>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[11px] text-[#e7c978]">{person.code}</span>
-        <span className="block truncate text-sm font-medium text-white">{person.name}</span>
+    <button type="button" className={`${rowClass} flex-col items-stretch gap-1`} onClick={() => onPick(person.code)}
+      aria-label={`${person.code} ${person.persona}, ${person.name}, ${person.status}. Lihat detail`}>
+      <span className="flex items-center justify-between gap-2">
+        <span className="min-w-0">
+          <span className="block text-[11px] text-[#e7c978]">{person.code} · {person.persona}</span>
+          <span className="block truncate text-sm font-medium text-white">{person.name}</span>
+        </span>
+        <StatusChip status={person.status} />
       </span>
-      <StatusChip status={person.status} />
+      <span className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span className="min-w-0 truncate">{roomNameOf(person.code)} · {person.taskCount.aktif} aktif / {person.taskCount.antre} antre</span>
+        <span className="shrink-0 font-semibold text-[#e7c978]">Lihat detail ›</span>
+      </span>
     </button>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return <div><dt className="text-[11px] uppercase tracking-wider text-slate-400">{label}</dt><dd className="text-slate-200">{children}</dd></div>;
+}
+
+function TaskCounts({ person }: { person: StaffSnapshot }) {
+  const cells: Array<[string, number]> = [['Aktif', person.taskCount.aktif], ['Antre', person.taskCount.antre], ['Selesai', person.taskCount.selesai]];
+  return (
+    <ul className="grid grid-cols-3 gap-2">
+      {cells.map(([label, value]) => (
+        <li key={label} className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-center">
+          <span className="block text-lg font-bold text-[#f1d98f]">{value}</span>
+          <span className="block text-[10px] uppercase tracking-wider text-slate-400">{label}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -65,12 +93,24 @@ type PanelProps = {
 export function OfficePanel({ snapshot, menus, focus, onFloor, onRoom, onStaff, onBack }: PanelProps) {
   const staff = snapshot?.staff ?? [];
   const floors = snapshot?.floors ?? [];
+  const latest = staff
+    .flatMap(person => person.history.slice(0, 1).map(item => ({ code: person.code, ...item })))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, 4);
   if (!snapshot) return <p className="text-sm text-slate-400" role="status">Memuat snapshot kantor…</p>;
 
   if (focus.level === 'building') {
     return (
       <div className="space-y-3">
-        <Heading kicker="Gedung" title="Tactical AI Office" note="5 lantai · 13 personel AI · Kantor Direktur di Lantai 5" />
+        <Heading kicker="Gedung" title="Tactical AI Office" note={`${floors.length} lantai · ${staff.length} personel AI · Kantor Direktur di Lantai 5`} />
+        <dl className="grid grid-cols-3 gap-2 text-center">
+          {([['Tugas aktif', staff.reduce((sum, person) => sum + person.taskCount.aktif, 0)], ['Antre', staff.reduce((sum, person) => sum + person.taskCount.antre, 0)], ['Selesai', staff.reduce((sum, person) => sum + person.taskCount.selesai, 0)]] as Array<[string, number]>).map(([label, value]) => (
+            <div key={label} className="rounded-lg border border-white/10 bg-white/[0.03] p-2">
+              <dd className="text-lg font-bold text-[#f1d98f]">{value}</dd>
+              <dt className="text-[10px] uppercase tracking-wider text-slate-400">{label}</dt>
+            </div>
+          ))}
+        </dl>
         <ul className="space-y-2">
           {floors.map(floor => {
             const people = staff.filter(person => person.floor === floor.level);
@@ -80,13 +120,24 @@ export function OfficePanel({ snapshot, menus, focus, onFloor, onRoom, onStaff, 
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#d4af37]/15 text-sm font-bold text-[#f1d98f]">{floor.level}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-white">{floor.name}</span>
-                    <span className="block text-[11px] text-slate-400">{people.length} personel AI</span>
+                    <span className="block text-[11px] text-slate-400">{people.length} personel AI · {people.reduce((sum, person) => sum + person.taskCount.aktif, 0)} tugas aktif</span>
                   </span>
                   <ChevronRight className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 </button>
               </li>
             );
           })}
+        </ul>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Personel AI ({staff.length})</h3>
+        <div className="space-y-2">{staff.map(person => <StaffRow key={person.code} person={person} onPick={onStaff} />)}</div>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Aktivitas terbaru</h3>
+        <ul className="space-y-1.5">
+          {latest.map(item => (
+            <li key={`${item.code}-${item.at}`} className="text-[11px] leading-snug text-slate-300">
+              <span className="text-[#e7c978]">{item.code}</span> · {item.status} <span className="text-slate-500">· {sinceLabel(item.at)}</span>
+              <span className="block text-slate-500">{item.note}</span>
+            </li>
+          ))}
         </ul>
         <p className="text-[11px] leading-relaxed text-slate-500">Ketuk lantai, ruangan atau karakter pada gedung, atau pilih dari daftar ini. Geser untuk memutar, cubit atau gulir untuk zoom.</p>
       </div>
@@ -130,13 +181,27 @@ export function OfficePanel({ snapshot, menus, focus, onFloor, onRoom, onStaff, 
   const related = menus.filter(menu => person.menus.includes(menu.no));
   return (
     <div className="space-y-3">
-      <Heading kicker={person.code} title={person.name} onBack={onBack} backLabel={`Lantai ${person.floor}`} />
+      <Heading kicker={`${person.code} · ${person.name}`} title={person.persona} onBack={onBack} backLabel={`Lantai ${person.floor}`} />
       <StatusChip status={person.status} />
       <dl className="space-y-2 text-sm">
-        <div><dt className="text-[11px] uppercase tracking-wider text-slate-400">Tugas utama</dt><dd className="text-slate-200">{person.duty}</dd></div>
-        <div><dt className="text-[11px] uppercase tracking-wider text-slate-400">Aktivitas saat ini</dt><dd className="text-slate-200">{person.task}</dd></div>
-        <div><dt className="text-[11px] uppercase tracking-wider text-slate-400">Status sejak</dt><dd className="text-slate-200">{sinceLabel(person.statusSince)}</dd></div>
+        <Fact label="Posisi">{person.name}</Fact>
+        <Fact label="Lokasi ruangan">Lantai {person.floor} · {roomNameOf(person.code)}</Fact>
+        <Fact label="Tugas utama">{person.duty}</Fact>
+        <Fact label="Tugas aktif">{person.task}</Fact>
+        <Fact label="Status sejak">{sinceLabel(person.statusSince)}</Fact>
       </dl>
+      <TaskCounts person={person} />
+      <div>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Riwayat aktivitas</h3>
+        <ol className="mt-1 space-y-1.5 border-l border-[#d4af37]/40 pl-3">
+          {[...person.history].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(item => (
+            <li key={item.at} className="text-[11px] leading-snug text-slate-300">
+              <span className="font-medium text-white">{item.status}</span> <span className="text-slate-500">· {sinceLabel(item.at)}</span>
+              <span className="block text-slate-400">{item.note}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
       {related.length > 0 && (
         <div>
           <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu terkait</h3>

@@ -4,7 +4,7 @@ import { useDirectorMenus, useOfficeSnapshot, type StaffSnapshot } from '../dire
 import type { Focus } from './Building';
 import { OfficeFallback2D } from './OfficeFallback2D';
 import { OfficePanel, SimulationBadge, StatusLegend } from './OfficePanels';
-import { FLOOR_LEVELS, QUALITY, stationOf, type RoomDef } from './officeConfig';
+import { FLOOR_LEVELS, QUALITY, roomsOf, STATIONS, stationOf, type RoomDef } from './officeConfig';
 import { autoMode, detectWebGL, rememberMode, usePageHidden, usePrefersReducedMotion, type ViewMode } from './signals';
 
 const OfficeScene = lazy(() => import('./OfficeScene'));
@@ -53,6 +53,21 @@ export function VirtualOfficePage() {
     setFocus(current => (current.level === 'building' ? { level: 'floor', floor: room.floor } : { level: 'room', floor: room.floor, roomId: room.id }));
   }, []);
   const pickStaff = useCallback((code: string) => setFocus({ level: 'staff', code }), []);
+  const selectCamera = useCallback((level: Focus['level']) => {
+    setFocus(current => {
+      const at = floorOfFocus(current) ?? 5;
+      if (level === 'building') return { level: 'building' };
+      if (level === 'floor') return { level: 'floor', floor: at };
+      if (level === 'room') {
+        if (current.level === 'room') return current;
+        const first = roomsOf(at)[0];
+        return first ? { level: 'room', floor: at, roomId: first.id } : { level: 'floor', floor: at };
+      }
+      if (current.level === 'staff') return current;
+      const person = STATIONS.find(station => station.floor === at);
+      return person ? { level: 'staff', code: person.code } : { level: 'floor', floor: at };
+    });
+  }, []);
   const changeMode = (next: ViewMode) => { rememberMode(next); setMode(next); if (next !== '2d') setReason(null); };
   const fallback = useCallback((why: string) => { setMode('2d'); setReason(why); }, []);
 
@@ -90,7 +105,7 @@ export function VirtualOfficePage() {
         </Suspense>
       </SceneBoundary>
 
-      <Toolbar mode={mode} onMode={changeMode} notice={snapshot.data?.notice} />
+      <Toolbar mode={mode} onMode={changeMode} notice={snapshot.data?.notice} camera={focus.level} onCamera={selectCamera} />
 
       <nav aria-label="Pilih lantai" className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1.5">
         <button type="button" aria-label="Tampilan gedung" onClick={() => setFocus({ level: 'building' })}
@@ -116,13 +131,27 @@ export function VirtualOfficePage() {
   );
 }
 
-function Toolbar({ mode, onMode, notice }: { mode: ViewMode; onMode: (mode: ViewMode) => void; notice?: string }) {
+const CAMERA_MODES: Array<{ id: Focus['level']; label: string }> = [
+  { id: 'building', label: 'Building View' }, { id: 'floor', label: 'Floor View' }, { id: 'room', label: 'Room View' }, { id: 'staff', label: 'Staff View' },
+];
+
+function Toolbar({ mode, onMode, notice, camera, onCamera }: {
+  mode: ViewMode; onMode: (mode: ViewMode) => void; notice?: string; camera?: Focus['level']; onCamera?: (level: Focus['level']) => void;
+}) {
   return (
     <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-[#06101f]/90 to-transparent px-3 py-2">
       <div className="flex items-center gap-2">
         <h1 className="text-sm font-bold tracking-[0.16em] text-[#e7c978]">VIRTUAL AI OFFICE</h1>
         <SimulationBadge notice={notice} />
       </div>
+      {camera && onCamera && (
+        <div role="group" aria-label="Mode kamera" className="order-last flex w-full overflow-hidden rounded-lg border border-white/20 bg-[#06101f]/80 text-[11px] sm:order-none sm:w-auto">
+          {CAMERA_MODES.map(item => (
+            <button key={item.id} type="button" aria-pressed={camera === item.id} onClick={() => onCamera(item.id)}
+              className={`flex-1 whitespace-nowrap px-2.5 py-1.5 sm:flex-none ${camera === item.id ? 'bg-[#d4af37] font-semibold text-[#06101f]' : 'text-slate-200 hover:bg-white/10'}`}>{item.label}</button>
+          ))}
+        </div>
+      )}
       <div role="group" aria-label="Mode tampilan" className="flex overflow-hidden rounded-lg border border-white/20 bg-[#06101f]/80 text-[11px]">
         {MODES.map(item => (
           <button key={item.id} type="button" aria-pressed={mode === item.id} onClick={() => onMode(item.id)}

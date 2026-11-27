@@ -73,6 +73,8 @@ export type AiStatus = (typeof AI_STATUSES)[number];
 export type AiPersonnel = {
   code: string;
   name: string;
+  /** Nama karakter fiktif untuk tampilan; bukan data orang nyata. */
+  persona: string;
   floor: 1 | 2 | 3 | 4 | 5;
   duty: string;
   menus: readonly number[];
@@ -80,31 +82,31 @@ export type AiPersonnel = {
 
 /** 13 personel AI (Direktur manusia berada di luar hitungan). */
 export const AI_PERSONNEL: readonly AiPersonnel[] = [
-  { code: 'TAI-01', name: 'AI Manager', floor: 5, menus: [2, 3, 4],
+  { code: 'TAI-01', name: 'AI Manager', persona: 'Arga Pradipta', floor: 5, menus: [2, 3, 4],
     duty: 'Perencanaan, delegasi ke 11 personel, prioritas, biaya dan ketergantungan tugas.' },
-  { code: 'TAI-12', name: 'AI Quality Control', floor: 5, menus: [20, 21],
+  { code: 'TAI-12', name: 'AI Quality Control', persona: 'Laras Wibisono', floor: 5, menus: [20, 21],
     duty: 'Validasi deterministik dan substantif: kebenaran, format, akurasi dan hak akses.' },
-  { code: 'TAI-13', name: 'AI Operational Analyst', floor: 5, menus: [22, 23],
+  { code: 'TAI-13', name: 'AI Operational Analyst', persona: 'Maya Kusuma', floor: 5, menus: [22, 23],
     duty: 'Pengawasan independen kinerja, biaya, mutu dan kepatuhan; melapor langsung ke Direktur.' },
-  { code: 'TAI-05', name: 'AI Pengembangan Materi', floor: 4, menus: [12, 19, 20],
+  { code: 'TAI-05', name: 'AI Pengembangan Materi', persona: 'Bima Santoso', floor: 4, menus: [12, 19, 20],
     duty: 'Modul, rangkuman, presentasi dan persiapan materi website.' },
-  { code: 'TAI-06', name: 'AI Bank Soal & Standardisasi Dokumen', floor: 4, menus: [13, 14, 19, 20],
+  { code: 'TAI-06', name: 'AI Bank Soal & Standardisasi Dokumen', persona: 'Nadia Prameswari', floor: 4, menus: [13, 14, 19, 20],
     duty: 'Soal, opsi, kunci, pembahasan, cek duplikasi, serta format Word/CSV/tryout/quiz.' },
-  { code: 'TAI-07', name: 'AI Evaluasi Siswa', floor: 4, menus: [15],
+  { code: 'TAI-07', name: 'AI Evaluasi Siswa', persona: 'Rendra Mahendra', floor: 4, menus: [15],
     duty: 'Analisis akademik, jasmani, kecermatan, Live Quiz dan absensi.' },
-  { code: 'TAI-09', name: 'AI Creative Designer & Video Editor', floor: 3, menus: [17, 26],
+  { code: 'TAI-09', name: 'AI Creative Designer & Video Editor', persona: 'Kirana Anggraini', floor: 3, menus: [17, 26],
     duty: 'Desain, storyboard, timeline, editing, rendering dan kolase.' },
-  { code: 'TAI-10', name: 'AI Marketing', floor: 3, menus: [18],
+  { code: 'TAI-10', name: 'AI Marketing', persona: 'Dewi Lestari', floor: 3, menus: [18],
     duty: 'Kalender konten, strategi, caption, hashtag dan analisis statistik.' },
-  { code: 'TAI-08', name: 'AI Finance', floor: 2, menus: [16],
+  { code: 'TAI-08', name: 'AI Finance', persona: 'Fajar Nugraha', floor: 2, menus: [16],
     duty: 'Read-only: rekap, proyeksi, honor dan tunggakan. Tidak mencatat transaksi.' },
-  { code: 'TAI-11', name: 'AI Developer', floor: 2, menus: [24, 25, 28],
+  { code: 'TAI-11', name: 'AI Developer', persona: 'Satria Wijaya', floor: 2, menus: [24, 25, 28],
     duty: 'Monitoring, analisis insiden, usulan teknis dan prompt Cursor. Bukan coding mandiri.' },
-  { code: 'TAI-02', name: 'AI Sekretaris', floor: 1, menus: [8, 27],
+  { code: 'TAI-02', name: 'AI Sekretaris', persona: 'Citra Maharani', floor: 1, menus: [8, 27],
     duty: 'Jadwal, agenda, konflik tutor/waktu/tempat dan klon jadwal sebelumnya.' },
-  { code: 'TAI-03', name: 'AI Administrasi', floor: 1, menus: [5, 6, 9, 11],
+  { code: 'TAI-03', name: 'AI Administrasi', persona: 'Yudha Pratama', floor: 1, menus: [5, 6, 9, 11],
     duty: 'Biodata, daftar siswa, absensi, impor dan rekap.' },
-  { code: 'TAI-04', name: 'AI Pelaporan & Hubungan Orang Tua', floor: 1, menus: [10, 11],
+  { code: 'TAI-04', name: 'AI Pelaporan & Hubungan Orang Tua', persona: 'Sinta Rahayu', floor: 1, menus: [10, 11],
     duty: 'Laporan harian I-VI, koordinasi dokumentasi dan draf pesan wali.' },
 ];
 
@@ -121,6 +123,9 @@ export type SnapshotStaff = {
   status: AiStatus;
   statusSince: string;
   task: string;
+  /** Jumlah tugas sintetis; bukan antrean tugas nyata. */
+  taskCount: { aktif: number; antre: number; selesai: number };
+  history: Array<{ at: string; status: AiStatus; note: string }>;
 };
 
 export type OfficeSnapshot = {
@@ -168,6 +173,22 @@ export function simulatedStatus(index: number, nowMs: number): { status: AiStatu
   return { status, since: tick * STEP_MS };
 }
 
+/** Hitungan tugas sintetis deterministik. */
+export function simulatedTaskCount(index: number, status: AiStatus, nowMs: number) {
+  const tick = Math.floor(nowMs / STEP_MS);
+  const idle = status === 'Standby' || status === 'Nonaktif';
+  return { aktif: idle ? 0 : 1 + ((index + tick) % 3), antre: idle ? 0 : (index * 2 + tick) % 4, selesai: 3 + ((index * 5 + Math.floor(tick / 6)) % 9) };
+}
+
+/** Lima aktivitas terakhir sintetis (terbaru lebih dulu). */
+export function simulatedHistory(index: number, nowMs: number) {
+  return Array.from({ length: 5 }, (_, back) => {
+    const at = nowMs - back * STEP_MS;
+    const sim = simulatedStatus(index, at);
+    return { at: new Date(sim.since).toISOString(), status: sim.status, note: '[SIMULASI] ' + TASKS[sim.status] };
+  });
+}
+
 export function buildSimulatedSnapshot(nowMs: number = Date.now()): OfficeSnapshot {
   const staff = AI_PERSONNEL.map((person, index) => {
     const forcedInactive = person.code === 'TAI-11' && Math.floor(nowMs / STEP_MS) % 9 === 0;
@@ -177,6 +198,8 @@ export function buildSimulatedSnapshot(nowMs: number = Date.now()): OfficeSnapsh
       status: sim.status,
       statusSince: new Date(sim.since).toISOString(),
       task: '[SIMULASI] ' + TASKS[sim.status],
+      taskCount: simulatedTaskCount(index, sim.status, nowMs),
+      history: simulatedHistory(index, nowMs),
     };
   });
   return {

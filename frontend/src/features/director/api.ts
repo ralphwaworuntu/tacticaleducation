@@ -16,12 +16,16 @@ export type MenuCatalog = { groups: MenuGroup[]; menus: DirectorMenu[] };
 export type StaffSnapshot = {
   code: string;
   name: string;
+  /** Nama karakter fiktif untuk tampilan. */
+  persona: string;
   floor: number;
   duty: string;
   menus: number[];
   status: string;
   statusSince: string;
   task: string;
+  taskCount: { aktif: number; antre: number; selesai: number };
+  history: Array<{ at: string; status: string; note: string }>;
 };
 export type OfficeSnapshot = {
   source: 'MOCK';

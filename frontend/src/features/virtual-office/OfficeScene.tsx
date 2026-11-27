@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { CameraControls } from '@react-three/drei';
+import { CameraControls, Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import type { PerspectiveCamera } from 'three';
 import { Building, type Focus } from './Building';
 import {
   ISO, THEME, floorBase, isoPosition, roomsOf, stationOf, type QualityProfile, type RoomDef,
 } from './officeConfig';
 import type { StaffSnapshot } from '../director/api';
+import { updateLod } from './lod';
+import { releaseGraphics } from './shared';
 
 type Positions = Map<string, { x: number; z: number }>;
 
-export function focusedFloorOf(focus: Focus): number | null {
+function focusedFloorOf(focus: Focus): number | null {
   switch (focus.level) {
     case 'building': return null;
     case 'floor': case 'room': return focus.floor;
@@ -46,9 +48,9 @@ function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Pos
     let azimuth = ISO.azimuth;
     switch (focus.level) {
       case 'building':
-        target = [1.2, 7.4, 0]; distance = fitDistance(23, 23, fov, aspect) * 1.02; break;
+        target = [1.2, 9.9, 0]; distance = fitDistance(23, 25.5, fov, aspect) * 1.08; break;
       case 'floor':
-        target = [1.2, floorBase(focus.floor) + 1.3, -0.3]; distance = fitDistance(18.5, 9.6, fov, aspect); elevation = 0.62; break;
+        target = [1.2, floorBase(focus.floor) + 1.3, -0.3]; distance = fitDistance(24, 12, fov, aspect); elevation = 0.62; break;
       case 'room': {
         const room = roomsOf(focus.floor).find(item => item.id === focus.roomId);
         const cx = room ? (room.x0 + room.x1) / 2 : 0;
@@ -66,13 +68,16 @@ function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Pos
     const [px, py, pz] = isoPosition(target, distance, azimuth, elevation);
     void c.setLookAt(px, py, pz, target[0], target[1], target[2], !first.current && !reduced);
     // Di layar potret, panel bawah menutup sebagian bawah kanvas: geser bidikan agar gedung tetap di bagian atas.
-    void c.setFocalOffset(0, portrait ? distance * 0.16 : 0, 0, !first.current && !reduced);
+    // Di layar lebar, panel kanan menutup sisi kanan: geser bidikan ke kiri agar objek tidak tertutup.
+    const sideShift = portrait ? 0 : focus.level === 'building' ? distance * 0.05 : focus.level === 'staff' ? distance * 0.07 : distance * 0.045;
+    void c.setFocalOffset(sideShift, portrait ? distance * 0.16 : 0, 0, !first.current && !reduced);
     first.current = false;
   }, [focus, fov, aspect, portrait, positions, reduced]);
 
   // Kamera mengikuti personel yang sedang difokuskan saat ia berjalan.
   useFrame(() => {
     const c = controls.current;
+    if (c) updateLod(c.distance);
     if (!c || focus.level !== 'staff') return;
     const at = positions.get(focus.code);
     const station = stationOf(focus.code);
@@ -99,32 +104,48 @@ export default function OfficeScene({ quality, reduced, paused, focus, staff, on
     if (entry) { entry.x = x; entry.z = z; } else positions.current.set(code, { x, z });
   }, []);
   const shadow = quality.shadowMap;
-  const start = isoPosition([1.2, 7.4, 0], 60);
+  const start = isoPosition([1.2, 9.9, 0], 66);
+  // Resolusi render adaptif: turun otomatis bila perangkat tidak mencapai frame rate yang sehat.
+  const [dprCap, setDprCap] = useState(quality.dpr[1]);
+  useEffect(() => { setDprCap(quality.dpr[1]); }, [quality]);
+  // Lepas memori grafis (tekstur, material) ketika tampilan 3D ditutup.
+  useEffect(() => () => releaseGraphics(), []);
+  // Penutupan Canvas oleh React memicu "context lost" pada kanvas lama; itu bukan kegagalan perangkat.
+  const alive = useRef(true);
+  useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   return (
     <Canvas
       frameloop={paused ? 'never' : 'always'}
-      dpr={quality.dpr}
-      shadows={quality.shadows}
+      dpr={[quality.dpr[0], Math.max(quality.dpr[0], dprCap)]}
+      shadows={quality.shadows ? 'soft' : false}
       gl={{ antialias: quality.antialias, powerPreference: 'high-performance' }}
       camera={{ fov: ISO.fov, near: 0.5, far: 320, position: start }}
       onCreated={({ gl }) => {
-        gl.domElement.addEventListener('webglcontextlost', event => { event.preventDefault(); onContextLost(); });
+        gl.domElement.addEventListener('webglcontextlost', event => { event.preventDefault(); if (alive.current) onContextLost(); });
       }}
       aria-label="Virtual AI Office 3D"
     >
+      <PerformanceMonitor onChange={({ factor }) => setDprCap(quality.dpr[0] + (quality.dpr[1] - quality.dpr[0]) * factor)} />
       <color attach="background" args={[THEME.navyDeep]} />
-      <fog attach="fog" args={[THEME.navyDeep, 90, 200]} />
-      <ambientLight intensity={0.9} />
-      <hemisphereLight args={['#dbe7ff', '#0b1f45', 1.1]} />
-      <directionalLight position={[22, 34, 26]} intensity={2.6} castShadow={quality.shadows}
-        shadow-mapSize={[shadow, shadow]} shadow-bias={-0.0005}
-        shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={30} shadow-camera-bottom={-6} shadow-camera-near={5} shadow-camera-far={110} />
-      <directionalLight position={[-18, 14, 12]} intensity={0.7} color="#ffe6a8" />
+      <fog attach="fog" args={[THEME.navyDeep, 100, 230]} />
+      <ambientLight intensity={quality.id === 'lite' ? 1.0 : 0.95} />
+      <hemisphereLight args={['#dbe7ff', '#0b1f45', quality.id === 'lite' ? 1.1 : 1.0]} />
+      <directionalLight position={[22, 34, 26]} intensity={2.4} color="#fff4e0" castShadow={quality.shadows}
+        shadow-mapSize={[shadow, shadow]} shadow-bias={-0.0004} shadow-normalBias={0.04}
+        shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={32} shadow-camera-bottom={-8} shadow-camera-near={5} shadow-camera-far={120} />
+      <directionalLight position={[-18, 14, 12]} intensity={0.8} color="#ffd9a0" />
+      <directionalLight position={[0, 10, -30]} intensity={0.5} color="#8fb4ff" />
+      {quality.id !== 'lite' && (
+        <Environment resolution={128} frames={1} environmentIntensity={0.55}>
+          <Lightformer form="rect" intensity={2.2} color="#fff1d6" position={[0, 12, 8]} scale={[26, 8, 1]} rotation-x={-Math.PI / 3} />
+          <Lightformer form="rect" intensity={1.4} color="#b8d4ff" position={[-14, 6, 0]} scale={[10, 12, 1]} rotation-y={Math.PI / 2} />
+          <Lightformer form="ring" intensity={1.6} color="#f1d98f" position={[12, 8, -10]} scale={8} />
+        </Environment>
+      )}
       <Building quality={quality} reduced={reduced} focus={focus} focusedFloor={focusedFloorOf(focus)} staff={staff}
         onPickFloor={onPickFloor} onPickRoom={onPickRoom} onPickStaff={onPickStaff} report={report} />
       <CameraRig focus={focus} positions={positions.current} reduced={reduced} />
     </Canvas>
   );
 }
-

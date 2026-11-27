@@ -15,10 +15,17 @@ export function DirectorHomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <header>
-        <p className="text-xs uppercase tracking-[0.2em] text-[#e7c978]">Director Command Center</p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Selamat datang, {user?.name ?? 'Direktur'}</h1>
-        <p className="mt-1 text-sm text-slate-300">Pusat kendali TACTICAL AI OFFICE. Menu yang belum dibangun ditandai jelas dan tidak berpura-pura aktif.</p>
+      <header className="flex flex-col gap-4 rounded-2xl border border-[#d9b45b]/40 bg-gradient-to-r from-[#0b1f45] via-[#0a1832] to-[#06101f] p-5 sm:flex-row sm:items-center sm:p-6">
+        <span className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-white p-2 shadow-[0_0_0_3px_rgba(212,175,55,0.75),0_0_28px_rgba(212,175,55,0.25)]">
+          <img src="/Logo_tactical.png" alt="Logo resmi Tactical Edukasi" width={80} height={80} className="h-full w-full object-contain" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#e7c978]">Director Command Center</p>
+          <p className="mt-1 bg-gradient-to-r from-[#f6e3a1] via-[#d4af37] to-[#f6e3a1] bg-clip-text text-xl font-extrabold tracking-[0.14em] text-transparent sm:text-2xl">TACTICAL AI OFFICE</p>
+          <p className="text-[11px] tracking-[0.2em] text-slate-300">INTELLIGENT • INTEGRATED • EFFICIENT</p>
+          <h1 className="mt-3 text-lg font-bold text-white sm:text-xl">Selamat datang, {user?.name ?? 'Direktur'}</h1>
+          <p className="mt-0.5 text-sm text-slate-300">Pusat kendali TACTICAL AI OFFICE. Menu yang belum dibangun ditandai jelas dan tidak berpura-pura aktif.</p>
+        </div>
       </header>
 
       <Link to="/direktur/kantor-ai"
@@ -66,7 +73,7 @@ export function DirectorHomePage() {
                     <li key={menu.slug}>
                       <Link to={`/direktur/${menu.slug}`} className="flex items-center gap-2 rounded px-1 py-1 text-sm text-slate-200 hover:bg-white/5">
                         <Icon className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                        <span className="flex-1 truncate">{menu.title}</span>
+                        <span className="flex-1">{menu.title}</span>
                         <span className={`text-[10px] uppercase ${menu.availability === 'ACTIVE' ? 'text-emerald-300' : 'text-slate-500'}`}>
                           {menu.availability === 'ACTIVE' ? 'Aktif' : `Tahap ${menu.stage}`}
                         </span>

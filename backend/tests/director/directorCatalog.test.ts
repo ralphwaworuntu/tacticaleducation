@@ -44,6 +44,10 @@ describe('snapshot simulasi', () => {
     for (const person of snapshot.staff) {
       expect(AI_STATUSES).toContain(person.status);
       expect(person.task.startsWith('[SIMULASI]')).toBe(true);
+      expect(person.persona.length).toBeGreaterThan(3);
+      expect(person.history).toHaveLength(5);
+      expect(person.history.every(item => item.note.startsWith('[SIMULASI]'))).toBe(true);
+      expect(person.taskCount.aktif).toBeGreaterThanOrEqual(0);
     }
   });
 
