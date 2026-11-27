@@ -11,6 +11,7 @@
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node safety/command.cjs unit",
     "prisma:generate": "node safety/command.cjs forbidden",
+    "types:generate": "node safety/generate-types.cjs",
     "prisma:migrate": "node safety/command.cjs forbidden",
     "prisma:deploy": "node safety/command.cjs forbidden",
     "seed": "node safety/command.cjs forbidden",
