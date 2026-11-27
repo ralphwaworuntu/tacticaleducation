@@ -1,0 +1,17 @@
+[mysqld]
+user=mysql
+basedir=/usr
+datadir=/var/lib/tactical-ai/mysql
+tmpdir=/var/lib/tactical-ai/tmp
+socket=/run/tai-mysql/mysql.sock
+pid-file=/run/tai-mysql/mysql.pid
+log-error=/var/log/tai-mysql/error.log
+bind-address=127.0.0.1
+port=3316
+mysqlx=OFF
+local_infile=OFF
+skip_name_resolve=ON
+lower_case_table_names=0
+character-set-server=utf8mb4
+collation-server=utf8mb4_0900_ai_ci
+sql_mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION

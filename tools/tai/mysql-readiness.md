@@ -1,5 +1,7 @@
 # TAI-04.03B/C/D.3B · Paket keputusan instalasi lokal
 
+Keputusan Direktur berikutnya menetapkan WSL2 Ubuntu 24.04 untuk MySQL dengan lower_case_table_names=0. Binary Windows di bawah tetap nonaktif. Gunakan [runbook WSL2](wsl-readiness.md) untuk tindakan berikutnya. Bagian persiapan Windows dipertahankan sebagai histori keputusan.
+
 Target kompatibilitas MySQL Community Server 8.0.46, Windows x64. Paket ZIP Oracle berukuran 248009349 byte telah diverifikasi dengan GnuPG terhadap fingerprint BCA43417C3B485DD128EC6D4B7B3B788A8D3785C. SHA-256 arsip adalah 28e9eda019d88eff4478d811ea2110b83f02a3966be157fe91cc55def3ab0d4d. Sumber [ZIP resmi](https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.46-winx64.zip), [signature](https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.46-winx64.zip.asc) dan [kunci Oracle](https://dev.mysql.com/doc/refman/8.0/en/checking-gpg-signature.html).
 
 ## Pilihan dan prasyarat
