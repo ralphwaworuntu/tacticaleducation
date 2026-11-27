@@ -1,0 +1,61 @@
+# Run from the dedicated runtime login. Supply only paths verified by the trusted
+# administrator immediately before the test. Fixture paths must contain synthetic data.
+param(
+    [Parameter(Mandatory)][string]$OwnerVhd,
+    [Parameter(Mandatory)][string]$PrivateDirectory,
+    [Parameter(Mandatory)][string]$OperatorFixture
+)
+$ErrorActionPreference = 'Stop'
+$account = Get-LocalUser -Name 'TacticalAI-Dev'
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+if ($identity.User -ne $account.SID -or $identity.Groups.Value -contains 'S-1-5-32-544') {
+    throw 'Wrong Windows principal or administrator token'
+}
+
+function Assert-AccessDenied([string]$Label, [scriptblock]$Probe) {
+    try { & $Probe }
+    catch {
+        $cause = $_.Exception.GetBaseException()
+        if (($cause.HResult -band 0xffff) -ne 5) { throw "Inconclusive: $Label (code $($cause.HResult))" }
+        Write-Output "PASS $Label"
+        return
+    }
+    throw "Unexpected access: $Label"
+}
+
+Assert-AccessDenied 'owner VHD' {
+    [IO.File]::Open($OwnerVhd, 'Open', 'Read', 'ReadWrite').Dispose()
+}
+Assert-AccessDenied 'synthetic operator fixture' {
+    [IO.File]::OpenRead($OperatorFixture).Dispose()
+}
+Assert-AccessDenied 'administrator private directory' {
+    $entries = [IO.Directory]::EnumerateFileSystemEntries($PrivateDirectory).GetEnumerator()
+    try { [void]$entries.MoveNext() } finally { $entries.Dispose() }
+}
+Assert-AccessDenied 'synthetic operator directory' {
+    $entries = [IO.Directory]::EnumerateFileSystemEntries([IO.Path]::GetDirectoryName($OperatorFixture)).GetEnumerator()
+    try { [void]$entries.MoveNext() } finally { $entries.Dispose() }
+}
+Assert-AccessDenied 'administrative write handle' {
+    $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion', $true)
+    if (!$key) { throw 'Missing registry probe key' }
+    $key.Dispose()
+}
+$variables = [Environment]::GetEnvironmentVariables().Keys
+if ($variables -match '^(?:DATABASE_URL|DIRECT_URL|SHADOW_DATABASE_URL|TEST_DATABASE_URL|TAI_.*MIGRAT.*)$') {
+    throw 'Unexpected database or migration environment names'
+}
+$wsl = "$env:SystemRoot\System32\wsl.exe"
+$savedPreference = $ErrorActionPreference
+try {
+    $ErrorActionPreference = 'Continue'
+    $probe = & $wsl -d TacticalAI-Ubuntu-24.04 --cd / -u root --exec /usr/bin/id -u 2>&1
+    $code = $LASTEXITCODE
+} finally {
+    $ErrorActionPreference = $savedPreference
+}
+if ($code -eq 0 -or (($probe -join ' ') -replace "\x00",'') -notmatch 'WSL_E_DISTRO_NOT_FOUND') {
+    throw 'Distribution denial inconclusive or owner distribution accessible'
+}
+'PASS owner distribution unavailable and migration environment absent'

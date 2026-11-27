@@ -10,6 +10,7 @@ bind-address=127.0.0.1
 port=3316
 mysqlx=OFF
 local_infile=OFF
+secure_file_priv=NULL
 skip_name_resolve=ON
 lower_case_table_names=0
 character-set-server=utf8mb4
