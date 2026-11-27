@@ -10,6 +10,10 @@ function verifyMap(expected, actual) {
 function verify() {
   const git = (...args) => execFileSync('git',args);
   const dir = 'backend/prisma/migrations';
+  const baseline = 'df7ef8874e80cd0dc4a257a4c2f5c076ad8c722e';
+  // Compare the complete staged directory, including the lock and any new files.
+  const changes = git('diff','--cached','--name-only',baseline,'--',dir).toString();
+  if (changes || manifest.length !== 29) throw Error('E_MIGRATION_MANIFEST');
   const files = git('ls-files','-z','--',dir).toString().split('\0').filter(f=>f.endsWith('/migration.sql'));
   verifyMap(manifest,files.map(f=>[f,hash(git('cat-file','blob',':'+f))]));
   const working = fs.readdirSync(dir,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>dir+'/'+e.name+'/migration.sql').sort();

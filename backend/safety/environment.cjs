@@ -53,14 +53,16 @@ function loadProfile() {
   const profile = checkProcess(process.env);
   if (profile === 'local-unit') throw Error('E_UNIT_NO_DATABASE');
   const root = fs.realpathSync(path.resolve(__dirname, '../..'));
+  const cwd = fs.realpathSync(process.cwd()).toLowerCase();
   if (root.toLowerCase() !== ROOT.toLowerCase() ||
-      ![root, path.join(root, 'backend')].includes(fs.realpathSync(process.cwd()))) throw Error('E_WORKTREE');
+      ![root, path.join(root, 'backend')].some(dir => dir.toLowerCase() === cwd)) throw Error('E_WORKTREE');
   // Reject repo dotenv files by name alone before any downstream package imports.
   for (const dir of [root, path.join(root,'backend'), path.join(root,'backend/prisma')]) {
     if (fs.readdirSync(dir).some(n => /^\.env(?:$|\.)/i.test(n) && n !== '.env.example')) throw Error('E_REPO_ENV');
   }
-  if (!process.env.LOCALAPPDATA) throw Error('E_PROFILE_PATH');
-  const file = path.join(process.env.LOCALAPPDATA, 'TacticalAI', 'profiles', profile + '.env');
+  const local = path.join(path.dirname(path.dirname(ROOT)), 'AppData', 'Local');
+  if (process.env.LOCALAPPDATA?.toLowerCase() !== local.toLowerCase()) throw Error('E_PROFILE_PATH');
+  const file = path.join(local, 'TacticalAI', 'profiles', profile + '.env');
   let fields;
   try {
     if (!path.isAbsolute(file) || fs.realpathSync(file).toLowerCase() !== file.toLowerCase() ||

@@ -26,7 +26,7 @@ export default defineConfig(({command, isPreview}) => {
     proxy: { '/api': proxy, '/uploads': proxy, '/socket.io': { ...proxy, ws: true } },
   };
   return {
-    root, envDir: false, envPrefix: 'TAI_UNUSED_PUBLIC_',
+    root, envDir: false, envPrefix: [],
     define: { 'import.meta.env.VITE_API_URL': JSON.stringify(net.staging ? net.backend + '/api/v1' : '') },
     plugins: [react(), {
       name: 'tai-local-network',

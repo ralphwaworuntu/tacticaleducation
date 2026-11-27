@@ -29,4 +29,16 @@ function validateDatabase(raw, profile, role = 'app') {
     seen.add(param[1]);
   }
 }
-module.exports = { validateDatabase };
+// Compare supplied profiles in memory. Never discover or open operator files.
+function checkSeparation(profiles) {
+  const passwords = new Set();
+  for (const name of targets.keys()) {
+    const fields = profiles[name];
+    const raw = name === 'local-test' ? fields?.TEST_DATABASE_URL : fields?.DATABASE_URL;
+    validateDatabase(raw, name);
+    const password = decodeURIComponent(new URL(raw).password);
+    if (passwords.has(password)) throw Error('E_DB_SHARED_CREDENTIAL');
+    passwords.add(password);
+  }
+}
+module.exports = { validateDatabase, checkSeparation };

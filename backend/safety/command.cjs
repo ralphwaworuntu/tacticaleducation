@@ -13,7 +13,12 @@ function childEnv(parent, profile) {
 function run(command, extra) {
   if (extra.length || !['unit','integration'].includes(command)) throw Error('E_CMD_FORBIDDEN');
   const profile = command === 'unit' ? 'local-unit' : 'local-test';
-  checkProcess({...process.env, TAI_APP_ENV:profile});
+  if (process.env.TAI_APP_ENV && process.env.TAI_APP_ENV !== profile) throw Error('E_CMD_PROFILE');
+  // Inspect inherited names without copying unrelated token values.
+  const snapshot = Object.fromEntries(Object.keys(process.env).map(key => [key, undefined]));
+  snapshot.TAI_APP_ENV = profile;
+  if (process.env.NODE_ENV !== undefined) snapshot.NODE_ENV = process.env.NODE_ENV;
+  checkProcess(snapshot);
   if (command === 'integration') throw Error('E_DB_PROVISIONING_PENDING');
   const cwd = path.resolve(__dirname,'..');
   const runner = path.join(cwd,'node_modules/vitest/vitest.mjs');
