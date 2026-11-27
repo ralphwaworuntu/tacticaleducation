@@ -21,5 +21,6 @@ AmbientCapabilities=
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
 ReadWritePaths=/var/lib/tactical-ai/mysql /var/lib/tactical-ai/tmp /var/log/tai-mysql /run/tai-mysql
 RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
