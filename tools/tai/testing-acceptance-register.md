@@ -1,5 +1,22 @@
 # TAI-TAR-V1 · Addendum operasional Tahap 04
 
+### Checkpoint 35 · restore aktual · 27 November 2026
+
+**Target dan batas kapasitas PASS.** Ubuntu WSL2, MySQL 8.0.46-0ubuntu0.24.04.5. UUID restore 499956fe-ea7f-11f1-8562-00155de702f6 dikonfirmasi melalui SQL dan auto.cnf. Sumber 6e8efdbd-ea7a-11f1-80d4-00155de70785 tetap berhenti; identitas bersumber dari auto.cnf dan bukti SQL checkpoint 34. Fingerprint relatif seluruh entri datadir sumber (path, tipe, inode, ukuran, mtime, ctime) identik sebelum/sesudah. Tidak ada login, restore atau aktivitas aplikasi pada instance sumber.
+
+Image /var/lib/tai-restore-cp35/restore.ext4 baru, root:root 0600, tepat 2147483648 byte, dengan loop device dibatasi pada ukuran yang sama. Filesystem ext4 nodev,nosuid,noexec menyediakan kapasitas 2040373248 byte, tersedia 2002075648 byte sebelum inisialisasi. Datadir, log, temporary files dan artefak restore ada dalam volume. Akhir uji df mencatat 188768256 byte digunakan dan 1813356544 byte tersedia. Akun OS tai-restore terkunci dan terpisah, UID aktual 988. Socket di volume/runtime mode direktori 0700, skip_networking=1, mysqlx=OFF, RestrictAddressFamilies=AF_UNIX. Namespace jaringan privat tanpa listener TCP, umask 0077, NoNewPrivs=1, capabilities efektif dan bounding nol, seccomp aktif. Kredensial bootstrap target dirotasi tersendiri.
+
+| Payload | Dekripsi | Restore SQL | Verifikasi | Bukti |
+|---|---:|---:|---:|---|
+| Backup tiga schema kosong checkpoint 34 | 0,58 ms | 14,08 ms | 294,36 ms | SHA-256 envelope dan plaintext cocok dengan register CP34, perubahan tag AES-GCM ditolak; tiga schema utf8mb4/utf8mb4_unicode_ci, tanpa tabel, indeks, atau constraint |
+| Fixture privat pada restore target | 0,65 ms | 115,09 ms | 499,21 ms | Dua tabel, dua row parent, tiga row child, nilai dan hasil JOIN/agregasi identik, nol orphan; PK, unique, indeks komposit, FK dan aturan referensial serta CHECK cocok |
+
+Temuan uji pertama: SHOW CREATE TABLE setelah restore menyertakan CHARACTER SET utf8mb4 secara eksplisit pada dua kolom string. Perbandingan byte DDL tidak identik. Pada pengulangan ke schema fixture baru di instance yang sama, verifikator membandingkan charset/collation efektif per kolom dan membatasi normalisasi DDL pada frasa redundan tersebut. Pelanggaran FK, CHECK dan unique menghasilkan kode 1452, 3819 dan 1062; snapshot data tetap sama. Waktu di tabel berasal dari payload uji lokal, tanpa waktu instalasi, startup atau pekerjaan manusia. Belum ada bukti pemulihan seluruh website/data produksi, akun, grants atau pencapaian RTO produksi.
+
+**Artefak.** private/restore-evidence.json, synthetic.enc dan kunci uji berada di dalam volume offline milik administrator. Envelope sintetis SHA-256 4eef5fcca54eb7b65a967e38dada36822f5cc1a4053aa497fd28d9b7977ef6be. Backup CP34 tetap privat di lokasi asal. Kedua unit inactive; unit restore dihentikan normal dan loop dilepas. Pertahankan image dan artefak; penghapusan memerlukan persetujuan terpisah.
+
+**NS-48 HOLD.** Dalam unit operator UID 997/GID 988, hanya FD 0/1/2 berupa pipe, CapEff/CapBnd/CapAmb nol dan NoNewPrivs=1. Mount namespace terpisah, namespace net/user/PID sama dengan PID 1 guest. /mnt/c tidak terpasang; akses /root dan datadir sumber ditolak, vault operator dapat dijangkau. Nama environment interop/DB yang diperiksa absen. /init executable; dua socket interop mode 0777 menerima connect dari operator tanpa pengiriman payload. Pada unit percobaan sementara dengan namespace jaringan privat, AF_UNIX dan /init serta /run/WSL dibuat inaccessible, operator tidak dapat mengeksekusi interpreter dan kedua connect ditolak EACCES. Handler kernel tetap enabled. Tidak ada perubahan guard, penerbitan kredensial migrasi, atau pembuatan tai_dev_mig/tai_stg_mig. D.3B lima akun tetap pada bukti CP34; D.7A mencatat restore lokal PASS dan tetap HOLD atas identitas/grants operator serta rekonsiliasi enam checksum. LAN independen/internet NOT TESTED.
+
 Checkpoint 26, 27 November 2026. Eksekutor Codex, target lokal TacticalAI-Ubuntu-24.04. Persetujuan dan risiko tercatat di risk-decision-register.md.
 
 | Kasus | Bukti dan syarat penerimaan | Status |

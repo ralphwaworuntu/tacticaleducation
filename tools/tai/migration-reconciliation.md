@@ -76,6 +76,10 @@ Ruang lingkup TAI-04.03B. Target MySQL 8.0.46 pada ext4 dan lower_case_table_nam
 
 ## Keputusan setelah perbandingan schema dan rehearsal
 
+Checkpoint 35 menguji mekanisme pada tabel TEMPORARY sintetis, hanya dalam instance restore. Dengan lower_case_table_names=0, pembacaan tabel menggunakan variasi huruf menghasilkan ERROR 1146. TEXT NOT NULL DEFAULT dengan literal string ditolak ERROR 1101, sedangkan default string berbentuk ekspresi dalam tanda kurung diterima dan menghasilkan nilai fixture yang diharapkan. Ini menguji perilaku engine, tanpa menjalankan enam migration historis.
+
+Saat metadata schema-only tersedia, prioritaskan pemetaan nama fisik per objek: periksa model NewsArticle, Transaction dan ExamControlConfig beserta atribut @map/@@map pada schema Prisma dari commit yang akan direhearsal. Cocokkan casing persis, tipe/default, ordinal indeks, endpoint FK dan aksi referensial dengan metadata. Untuk dua perubahan CermatSession, bedakan default literal, ekspresi, nullability dan nilai existing pada fixture. Ajukan pilihan replay/baseline dan manifest sebelum eksekusi; sesudah rehearsal yang disetujui, bandingkan metadata dan integritas relasi. Enam selisih ledger belum terselesaikan.
+
 1. Migrasi tambahan bersifat forward-only untuk objek existing yang perbedaannya terbukti. Jalur ini tidak dapat memperbaiki replay yang sudah gagal pada migrasi nomor dua. Bandingkan metadata sebelum/sesudah dan uji integritas fixture.
 2. Baseline schema baru untuk instalasi kosong dapat dipertimbangkan bila struktur kanonis tervalidasi. Verifikasi seluruh indeks, constraint, default, charset, collation, serta cara melanjutkan perubahan berikut tanpa memalsukan ledger.
 3. Bootstrap khusus target kosong dapat mengonstruksi schema kanonis secara terpisah dan kemudian diuji konvergensinya dengan metadata. Wajib menolak target berisi objek dan mendokumentasikan bagaimana deploy berikutnya mengenali baseline.
