@@ -1,0 +1,68 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { parseEnv } = require('node:util');
+
+const ROOT = String.raw`C:\Users\user\Documents\tactical-ai-office-dev`;
+const WORKTREE = 'tactical-ai-office-dev';
+const modes = new Map([
+  ['local-dev', 'development'], ['local-test', 'test'],
+  ['local-stg', 'production'], ['local-unit', 'test'],
+]);
+const profileKeys = new Set([
+  'TAI_WORKTREE_ID', 'NODE_ENV', 'PORT', 'DATABASE_URL', 'TEST_DATABASE_URL',
+  'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'ACCESS_TOKEN_TTL_MINUTES',
+  'REFRESH_TOKEN_TTL_DAYS', 'FRONTEND_URL', 'APP_URL',
+]);
+
+function checkProcess(env) {
+  const profile = env.TAI_APP_ENV;
+  if (!profile) throw Error('E_ENV_MISSING');
+  if (profile === 'production') throw Error('E_ENV_PROD_DISABLED');
+  if (!modes.has(profile)) throw Error('E_ENV_UNKNOWN');
+  for (const key of Object.keys(env)) {
+    const name = key.toUpperCase();
+    if (name === 'NODE_ENV') {
+      if (env[key] !== modes.get(profile)) throw Error('E_NODEENV_MISMATCH');
+    } else if (profileKeys.has(name) || /^(NODE_OPTIONS$|NODE_PATH$|PRISMA_|DOTENV_|SMTP_|OPENAI_|.*_PROXY$|API_URL$|VITE_|DEV_PROXY_TARGET$)/.test(name)) {
+      throw Error('E_OS_OVERRIDE');
+    }
+  }
+  return profile;
+}
+
+function checkProfile(profile, fields) {
+  if (!modes.has(profile) || fields.NODE_ENV !== modes.get(profile)) throw Error('E_NODEENV_MISMATCH');
+  if (fields.TAI_WORKTREE_ID !== WORKTREE) throw Error('E_WORKTREE_ID');
+  if (Object.keys(fields).some(key => !profileKeys.has(key))) throw Error('E_ENV_FORBIDDEN_KEY');
+  if (profile === 'local-unit') throw Error('E_UNIT_NO_DATABASE');
+  const test = profile === 'local-test';
+  const url = test ? fields.TEST_DATABASE_URL : fields.DATABASE_URL;
+  if (test && !url) throw Error('E_TEST_URL_REQUIRED');
+  if (test ? 'DATABASE_URL' in fields : 'TEST_DATABASE_URL' in fields) throw Error('E_ENV_FORBIDDEN_KEY');
+  if (!url) throw Error('E_DB_URL_EMPTY');
+  return { ...fields, DATABASE_URL: url };
+}
+
+function loadProfile() {
+  const profile = checkProcess(process.env);
+  if (profile === 'local-unit') throw Error('E_UNIT_NO_DATABASE');
+  const root = fs.realpathSync(path.resolve(__dirname, '../..'));
+  if (root.toLowerCase() !== ROOT.toLowerCase() ||
+      ![root, path.join(root, 'backend')].includes(fs.realpathSync(process.cwd()))) throw Error('E_WORKTREE');
+  // Reject repo dotenv files by name alone before any downstream package imports.
+  for (const dir of [root, path.join(root,'backend'), path.join(root,'backend/prisma')]) {
+    if (fs.readdirSync(dir).some(n => /^\.env(?:$|\.)/i.test(n) && n !== '.env.example')) throw Error('E_REPO_ENV');
+  }
+  if (!process.env.LOCALAPPDATA) throw Error('E_PROFILE_PATH');
+  const file = path.join(process.env.LOCALAPPDATA, 'TacticalAI', 'profiles', profile + '.env');
+  let fields;
+  try {
+    if (!path.isAbsolute(file) || fs.realpathSync(file).toLowerCase() !== file.toLowerCase() ||
+        file.toLowerCase().startsWith(root.toLowerCase() + path.sep)) throw Error();
+    fields = parseEnv(fs.readFileSync(file, 'utf8'));
+  } catch { throw Error('E_PROFILE_READ'); }
+  return checkProfile(profile, fields);
+}
+
+module.exports = { checkProcess, checkProfile, loadProfile };

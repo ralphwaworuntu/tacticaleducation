@@ -1,7 +1,7 @@
-import { config } from 'dotenv';
 import { z } from 'zod';
 
-config();
+const { loadProfile } = require('../../safety/environment.cjs');
+const localFields = loadProfile();
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -22,7 +22,7 @@ const envSchema = z.object({
   SMTP_FROM_EMAIL: z.string().optional().default(''),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema.safeParse(localFields);
 
 if (!parsed.success) {
   console.error('❌ Invalid environment variables:', parsed.error.flatten().fieldErrors);
