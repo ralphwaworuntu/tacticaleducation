@@ -1,0 +1,25 @@
+[Unit]
+Description=Tactical AI Office local MySQL rehearsal
+After=local-fs.target
+RequiresMountsFor=/var/lib/tactical-ai/mysql
+ConditionPathIsDirectory=/var/lib/tactical-ai/mysql/mysql
+ConditionPathExists=/etc/tactical-ai/mysql.cnf
+
+[Service]
+Type=simple
+User=mysql
+Group=mysql
+UMask=0077
+RuntimeDirectory=tai-mysql
+RuntimeDirectoryMode=0700
+ExecStart=/usr/sbin/mysqld --defaults-file=/etc/tactical-ai/mysql.cnf
+Restart=no
+TimeoutStopSec=5min
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/tactical-ai/mysql /var/lib/tactical-ai/tmp /var/log/tai-mysql /run/tai-mysql
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
