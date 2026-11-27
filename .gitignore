@@ -14,3 +14,51 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# TACTICAL AI OFFICE — SECRET PROTECTION
+# Hanya dua contoh dokumentasi berikut yang boleh dilacak.
+.env
+.env.*
+*.env
+!/backend/.env.example
+!/frontend/.env.example
+
+# Kredensial lokal dan material kunci privat.
+credentials/
+secrets/
+.aws/
+.ssh/
+credentials.json
+credentials*.local.*
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+id_ecdsa
+
+# Dump dan backup. SQL aplikasi dan migration.sql tetap terlihat.
+backup/
+backups/
+dump/
+dumps/
+*.dump
+*.bak
+*.sql.gz
+*.sql.bak
+dump*.sql
+backup*.sql
+*.dump.sql
+*.backup.sql
+
+# Folder lokal privat, dokumen transfer internal dan log development.
+.tai-private/
+TACTICAL_AI_OFFICE_PRIVATE/
+TACTICAL_AI_OFFICE_MASTER_TRANSFER*/
+MASTER_TRANSFER_PROJECT*.md
+/AUDIT_REFERENCE/
+/BASELINE_V1/
+*.log
+logs/

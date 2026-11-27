@@ -1,0 +1,20 @@
+---
+description: Batas pengembangan lokal TACTICAL AI OFFICE
+alwaysApply: true
+---
+
+# TACTICAL AI OFFICE — MANDATORY DEVELOPMENT SAFETY RULES
+
+- Kerjakan hanya paket yang disetujui Direktur di `C:\Users\user\Documents\tactical-ai-office-dev`. Cocokkan root, branch, HEAD, refs pengamanan, staging dan working tree sebelum mengedit. Untuk D.6A gunakan `feature/tai-safety-guard` dan hanya lima file Secret Protection yang ditetapkan.
+- Lindungi project lama dan branch Live Quiz. Akses hanya metadata Git bersama yang diperlukan sesuai izin. Jangan akses produksi, VPS, SSH, tunnel, probing, push, merge atau deployment.
+- D.6A.1 menunda pemeriksaan TCP 3316 sampai TAI-04.03B. Port belum terverifikasi. Jangan membuka, memakai atau memeriksanya dalam D.6A.
+- Rencana DB setelah provisioning dan verifikasi hanya mengizinkan host persis `127.0.0.1`, port `3316`, database dan akun sesuai profil berikut. Tolak identitas lain dan fallback. Root hanya untuk operator provisioning. Aplikasi tidak memakai root atau GRANT OPTION.
+  - Dev: `tactical_education_dev` dengan `tai_dev_app` (DML), `tai_dev_mig` (migration), `tai_dev_seed` (seed).
+  - Test: `tactical_education_test` dengan `tai_test`, terbatas pada database tersebut. Integration wajib memakai TEST_DATABASE_URL tersendiri. Unit tidak memuat DB atau dotenv.
+  - Staging lokal: `tactical_education_stg` dengan `tai_stg_app`, `tai_stg_mig`, `tai_stg_seed`. Pisahkan password per akun dan batasi hak sesuai peran. Akun seed hanya SELECT/INSERT/UPDATE.
+- Jangan menjalankan database, XAMPP, migration, reset, db push, seed atau test DB tanpa izin paket khusus. Seed existing dilarang pada semua jalur. Pertahankan isi 29 migrasi dan migration_lock.toml.
+- Jangan membuka, menyalin atau mencetak kredensial, nilai environment, .env nyata, profil di %LOCALAPPDATA% atau backup lama. Operator mengelola kredensial di luar repo. Contoh environment hanya dokumentasi.
+- Tes awal harus terisolasi dari jaringan eksternal. Dilarang mengaktifkan SMTP, OpenAI API atau layanan berbayar. Instalasi dependency dan akses LAN memerlukan persetujuan tersendiri. Pada D.6A jangan menjalankan aplikasi, build atau tes aplikasi.
+- Jangan gunakan `git add .` atau `git add -A`. Staging path eksplisit dan commit hanya setelah izin Direktur. Jangan ubah konfigurasi Git bersama, hooks, riwayat Git, konfigurasi Windows atau pembatasan sandbox.
+- Verifikasi diff, scope, staging, refs, aturan ignore dan integritas migrasi. Laporkan bukti dan status PASS, FAIL, HOLD, BLOCKED atau NOT TESTED. Hentikan pekerjaan bila baseline berbeda, ada perubahan tak terjelaskan, atau bukti wajib belum tersedia. Setelah paket selesai, tunggu persetujuan.
+- Aturan ini ditujukan kepada Cursor. Mandat Direktur dan dokumen transfer memberlakukan batas yang sama bagi Codex. File MDC ini tidak otomatis menjadi policy Codex.
