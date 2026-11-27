@@ -21,17 +21,19 @@ function fixture(t) {
   fs.writeFileSync(path.join(cwd,'package.json'),JSON.stringify({name:'tai-fixture',prisma:pkg.prisma,scripts:{seed:pkg.scripts.seed}}));
   const log = path.join(cwd,'events.txt');
   const preload = path.join(__dirname,'fixtures/cli-sentinel.cjs').split(path.sep).join('/');
-  return function run(args) {
+  return function run(args, probeWithURL = false) {
     fs.writeFileSync(log,'');
     const env={SystemRoot:process.env.SystemRoot,PATH:path.dirname(process.execPath),TEMP:cwd,TMP:cwd,
       APPDATA:cwd,LOCALAPPDATA:cwd,USERPROFILE:cwd,HOME:cwd,CHECKPOINT_DISABLE:'1',
       PRISMA_HIDE_UPDATE_MESSAGE:'1',PRISMA_GENERATE_SKIP_AUTOINSTALL:'1',
       NODE_OPTIONS:'--require "'+preload+'"',TAI_SENTINEL_LOG:log};
+    if (probeWithURL) env.DATABASE_URL=['mysql:','//tai_dev_mig:','fixture','@127.0.0.1:3316/tactical_education_dev'].join('');
     const result=spawnSync(process.execPath,args,{cwd,env,encoding:'utf8',timeout:15000});
     const events=fs.readFileSync(log,'utf8').trim();
     assert.equal(result.error,undefined);
-    assert.equal(events,'','unexpected sentinel event: '+events);
     assert.notEqual(result.status,0);
+    if (probeWithURL) return {events,output:result.stdout+result.stderr};
+    assert.equal(events,'','unexpected sentinel event: '+events);
     return result.stdout + result.stderr;
   };
 }
@@ -44,6 +46,15 @@ test('NS-44 actual local CLI entry points select the checked-in refusal stub',t=
   assert.match(run([npm,'--offline','--no-update-notifier','run','seed']),/E_CMD_FORBIDDEN/);
   assert.match(run([path.join(root,'node_modules/ts-node/dist/bin.js'),'--transpile-only','prisma/seed.ts']),/E_CMD_FORBIDDEN/);
   assert.match(run([path.join(root,'node_modules/prisma/build/index.js'),'db','seed']),/E_CMD_FORBIDDEN/);
+});
+test('NS-48 with a synthetic URL records the direct CLI boundary',t=>{
+  const run=fixture(t);
+  for (const args of [['migrate','reset','--force'],['db','push'],['migrate','dev']]) {
+    const {events,output}=run([path.join(root,'node_modules/prisma/build/index.js'),...args],true);
+    // This is evidence of an uncovered direct CLI path, not a product guard PASS.
+    assert.match(events,/^child-spawn(?:\nchild-spawn)*$/);
+    assert.match(output,/E_TEST_SENTINEL/);
+  }
 });
 test('NS-48 direct Prisma CLI rejects missing database URL before engine dispatch',t=>{
   const run=fixture(t);
