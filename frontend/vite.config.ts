@@ -1,75 +1,45 @@
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig, loadEnv } from 'vite';
+import { readdirSync } from 'node:fs';
+import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
-import { VitePWA } from 'vite-plugin-pwa';
+import { localNetwork, allowedLocation } from './safety/local-network.mts';
 
-// https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
-  const appName = env.VITE_APP_NAME || 'TACTICAL EDUCATION';
-  // Opsional: arahkan proxy dev ke backend lain (mis. backend uji di port 5001). Default tetap 5000.
-  const proxyTarget = process.env.DEV_PROXY_TARGET || 'http://127.0.0.1:5000';
-
+export default defineConfig(({command, isPreview}) => {
+  const net = localNetwork(process.env.TAI_APP_ENV, Object.keys(process.env));
+  const root = fileURLToPath(new URL('.', import.meta.url));
+  if (readdirSync(root).some(name => /^\.env(?:$|\.)/i.test(name) && name !== '.env.example')) throw Error('E_REPO_ENV');
+  if (net.staging !== (command === 'build' || !!isPreview)) throw Error('E_CMD_PROFILE');
+  const proxy: ProxyOptions = {
+    target: net.backend, followRedirects: false, changeOrigin: true,
+    configure(server) {
+      server.on('proxyRes', res => {
+        if (res.headers.location && !allowedLocation(res.headers.location, net.backend)) {
+          delete res.headers.location;
+          res.statusCode = 502;
+        }
+      });
+    },
+  };
+  const local = {
+    host: '127.0.0.1', port: net.port, strictPort: true,
+    headers: { 'Content-Security-Policy': net.csp },
+    proxy: { '/api': proxy, '/uploads': proxy, '/socket.io': { ...proxy, ws: true } },
+  };
   return {
-    plugins: [
-      react(),
-      VitePWA({
-        registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'Logo_tactical.png', 'pwa-192.png', 'pwa-512.png'],
-        manifest: {
-          name: appName,
-          short_name: 'TacticalEdu',
-          description: 'Bimbel & dashboard tryout terpadu untuk casis POLRI dan TNI.',
-          theme_color: '#1e3a8a',
-          background_color: '#0f172a',
-          display: 'standalone',
-          icons: [
-            {
-              src: '/pwa-192.png',
-              sizes: '192x192',
-              type: 'image/png',
-            },
-            {
-              src: '/pwa-512.png',
-              sizes: '512x512',
-              type: 'image/png',
-            },
-          ],
-        },
-      }),
-    ],
-    resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
+    root, envDir: false, envPrefix: 'TAI_UNUSED_PUBLIC_',
+    define: { 'import.meta.env.VITE_API_URL': JSON.stringify(net.staging ? net.backend + '/api/v1' : '') },
+    plugins: [react(), {
+      name: 'tai-local-network',
+      configResolved(config) {
+        for (const options of [config.server, config.preview]) {
+          if (options.host !== local.host || options.port !== net.port || !options.strictPort) throw Error('E_BIND');
+        }
       },
-    },
-    server: {
-      host: true,
-      port: 5173,
-      strictPort: true,
-      proxy: {
-        '/api': {
-          target: proxyTarget,
-          changeOrigin: true,
-        },
-        '/uploads': {
-          target: proxyTarget,
-          changeOrigin: true,
-        },
-        // Live Quiz (Socket.IO) -- WebSocket harus ikut di-proxy agar HP bisa memakai satu origin.
-        '/socket.io': {
-          target: proxyTarget,
-          changeOrigin: true,
-          ws: true,
-          // Tab ditutup/di-refresh memutus socket secara kasar; itu normal, jangan penuhi log dengan stack trace.
-          configure: (proxy) => {
-            proxy.on('error', () => undefined);
-          },
-        },
+      transformIndexHtml() {
+        return [{tag:'meta', attrs:{'http-equiv':'Content-Security-Policy', content:net.csp}, injectTo:'head-prepend'}];
       },
-    },
-    build: {
-      chunkSizeWarningLimit: 750,
-    },
+    }],
+    resolve: {alias: {'@':fileURLToPath(new URL('./src', import.meta.url))}},
+    server: local, preview: local, build:{chunkSizeWarningLimit:750},
   };
 });

@@ -7,7 +7,6 @@ import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { liveEngine, type HostAction, type LiveEngine } from './liveEngine';
 import { LIVE_EVENTS, type LiveEmitter } from './live.types';
-import { isLiveSocketOriginAllowed } from './liveSocketOrigin';
 
 type SocketData =
   | { role: 'host'; sessionId: string; userId: string }
@@ -119,20 +118,12 @@ export function attachLiveGateway(httpServer: HttpServer, engine: LiveEngine = l
     pingInterval: 10_000,
     pingTimeout: 15_000,
     connectTimeout: 10_000,
+    allowRequest: (req, callback) => {
+      const origin = req.headers.origin;
+      callback(null, origin === undefined || origin === env.FRONTEND_URL);
+    },
     cors: {
-      origin: (origin, callback) => {
-        if (
-          isLiveSocketOriginAllowed(origin, {
-            nodeEnv: env.NODE_ENV,
-            frontendUrl: env.FRONTEND_URL,
-            appUrl: env.APP_URL,
-          })
-        ) {
-          callback(null, true);
-          return;
-        }
-        callback(new Error('Origin tidak diizinkan'));
-      },
+      origin: env.FRONTEND_URL,
       credentials: true,
     },
   });

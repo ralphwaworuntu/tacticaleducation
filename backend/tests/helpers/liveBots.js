@@ -10,7 +10,8 @@
 const { io } = require('socket.io-client');
 
 const pin = process.argv[2];
-const base = process.argv[3] || 'http://localhost:5000';
+const base = process.argv[3] || 'http://127.0.0.1:5001';
+if (process.env.TAI_APP_ENV !== 'local-test' || base !== 'http://127.0.0.1:5001') throw Error('E_API_TARGET');
 const total = Math.max(2, Number(process.argv[4] || 2));
 // Jumlah bot terakhir yang sengaja tidak menjawab (env LQ_SILENT), untuk menguji "Tidak Menjawab".
 const silent = Math.max(0, Number(process.env.LQ_SILENT || 0));
@@ -26,7 +27,7 @@ const NAMES = ['Sinta', 'Rudi', 'Budi', 'Citra', 'Dimas', 'Eka', 'Fajar', 'Gita'
 
 async function join(name, avatarId) {
   const res = await fetch(`${base}/api/v1/live/join`, {
-    method: 'POST',
+    method: 'POST', redirect: 'error',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ pin, name, avatarId }),
   });

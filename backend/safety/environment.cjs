@@ -41,6 +41,10 @@ function checkProfile(profile, fields) {
   const url = test ? fields.TEST_DATABASE_URL : fields.DATABASE_URL;
   if (test && !url) throw Error('E_TEST_URL_REQUIRED');
   if (test ? 'DATABASE_URL' in fields : 'TEST_DATABASE_URL' in fields) throw Error('E_ENV_FORBIDDEN_KEY');
+  const ports = { 'local-dev':[5000,5173], 'local-stg':[5002,4173], 'local-test':[5001,5174] };
+  const [backend, frontend] = ports[profile];
+  const origin = 'http://127.0.0.1:' + frontend;
+  if (fields.PORT !== String(backend) || fields.FRONTEND_URL !== origin || fields.APP_URL !== origin) throw Error('E_LOCAL_ORIGIN');
   validateDatabase(url, profile);
   return { ...fields, DATABASE_URL: url };
 }

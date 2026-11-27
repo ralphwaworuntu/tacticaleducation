@@ -11,9 +11,9 @@ import { router } from './routes';
 
 const app = express();
 app.set('etag', false);
-app.set('trust proxy', 1);
+app.set('trust proxy', false);
 
-const allowedOrigins = env.FRONTEND_URL.split(',').map((origin) => origin.trim());
+
 
 app.use(
   helmet({
@@ -23,11 +23,7 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || env.NODE_ENV === 'development') {
-        callback(null, true);
-        return;
-      }
-      if (allowedOrigins.includes(origin)) {
+      if (!origin || origin === env.FRONTEND_URL) {
         callback(null, true);
         return;
       }

@@ -10,7 +10,7 @@ const port = env.PORT;
 const server = http.createServer(app);
 const gateway = attachLiveGateway(server);
 
-server.listen(port, () => {
+server.listen(port, '127.0.0.1', () => {
   // eslint-disable-next-line no-console
   console.log(`🚀 Tactical Education API is running on port ${port}`);
   liveEngine

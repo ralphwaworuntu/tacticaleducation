@@ -26,42 +26,12 @@ const getPersistedTokens = () => {
   }
 };
 
-const resolveApiBase = () => {
-  // Dev + Vite proxy: API lewat origin yang sama (PC/HP cukup buka port 5173).
-  if (import.meta.env.DEV) {
-    return '/api/v1';
-  }
-  // Production: pakai VITE_API_URL (harus HTTPS di site HTTPS, hindari mixed content).
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
-  }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host !== 'localhost' && host !== '127.0.0.1') {
-      // Jangan pakai http://host:5000 di halaman HTTPS (browser akan block).
-      if (window.location.protocol === 'https:') {
-        return `${window.location.origin}/api/v1`;
-      }
-      return `http://${host}:5000/api/v1`;
-    }
-  }
-  return 'http://localhost:5000/api/v1';
-};
-
-const resolveApiOrigin = () => {
-  if (import.meta.env.DEV && typeof window !== 'undefined') {
-    return window.location.origin;
-  }
-  try {
-    return new URL(resolveApiBase()).origin;
-  } catch {
-    return '';
-  }
-};
-
-const apiBase = resolveApiBase();
-export const API_BASE_URL = apiBase;
-export const API_BASE_ORIGIN = resolveApiOrigin();
+const frontendOrigin = window.location.origin;
+const dev = import.meta.env.DEV;
+const expectedOrigin = dev ? 'http://127.0.0.1:5173' : 'http://127.0.0.1:4173';
+if (frontendOrigin !== expectedOrigin || navigator.serviceWorker?.controller) throw Error('E_BROWSER_ORIGIN');
+export const API_BASE_ORIGIN = dev ? frontendOrigin : 'http://127.0.0.1:5002';
+export const API_BASE_URL = dev ? '/api/v1' : API_BASE_ORIGIN + '/api/v1';
 
 const refreshClient = axios.create({
   baseURL: API_BASE_URL,
@@ -72,6 +42,8 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  const target = new URL(api.getUri(config), frontendOrigin);
+  if (target.origin !== API_BASE_ORIGIN || !target.pathname.startsWith('/api/v1/')) throw Error('E_API_TARGET');
   const token = authStore.getState().accessToken ?? getPersistedTokens().accessToken;
   if (token) {
     if (config.headers instanceof AxiosHeaders) {
