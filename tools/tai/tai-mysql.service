@@ -10,6 +10,8 @@ Type=simple
 User=mysql
 Group=mysql
 UMask=0077
+# Keep the inherited mask when mysqld tries to replace it during startup.
+SystemCallFilter=~umask:EPERM
 RuntimeDirectory=tai-mysql
 RuntimeDirectoryMode=0700
 ExecStart=/usr/sbin/mysqld --defaults-file=/etc/tactical-ai/mysql.cnf
