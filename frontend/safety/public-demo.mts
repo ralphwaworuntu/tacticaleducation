@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite';
+import { demoLogin } from './demo-login.mts';
 import type { HomeContent } from '../src/types/content';
 
 const contact = { email: '', whatsappPrimary: '', whatsappConsult: '', companyAddress: '' };
@@ -27,8 +28,14 @@ export function publicDemo(): Plugin {
   return {
     name: 'tai-public-demo', apply: 'serve',
     configureServer(server) {
+      const verifier = process.env.TAI_DEMO_PASSWORD_SHA256;
+      const login = verifier ? demoLogin(verifier) : undefined;
       server.middlewares.use((request, response, next) => {
         const path = request.url?.split('?')[0] ?? '';
+        if (login && (path === '/api/v1/auth/login' || path === '/api/v1/auth/me')) {
+          void login(request, response).catch(next);
+          return;
+        }
         if (!/^\/(api|uploads|socket\.io)(\/|$)/.test(path)) return next();
         const key = path.match(/^\/api\/v1\/landing\/([a-z-]+)$/)?.[1];
         const available = request.method === 'GET' && key !== undefined && pages.has(key);

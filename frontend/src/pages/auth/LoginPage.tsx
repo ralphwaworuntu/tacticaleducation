@@ -36,12 +36,12 @@ export function LoginPage() {
   const whatsappHref = import.meta.env.TAI_LOCAL_ONLY ? undefined : `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`;
 
   const mutation = useMutation({
-    mutationFn: (values: LoginValues) => apiPost<{ user: AuthUser; accessToken: string; refreshToken: string }>('/auth/login', values),
+    mutationFn: (values: LoginValues) => apiPost<{ user: AuthUser; accessToken: string; refreshToken: string; officeDemo?: boolean }>('/auth/login', values),
     onSuccess: (payload) => {
       setSession(payload);
       toast.success('Login berhasil, selamat datang kembali!');
       const defaultPath = payload.user.role === 'ADMIN' ? '/admin' : '/app';
-      const redirectTo = (location.state as { from?: Location })?.from?.pathname || defaultPath;
+      const redirectTo = payload.officeDemo ? '/admin/kantor-ai' : (location.state as { from?: Location })?.from?.pathname || defaultPath;
       navigate(redirectTo, { replace: true });
     },
     onError: (error) => {
