@@ -115,7 +115,7 @@ async function createSession(userId: string, { bumpSession }: { bumpSession: boo
 async function issueTokens(user: {
   id: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -219,6 +219,10 @@ export async function loginUser(input: LoginInput) {
     });
   }
 
+  if (user.role === 'DIRECTOR') {
+    // Direktur tidak memiliki area member/paket; satu sesi aktif (login baru mencabut sesi lama).
+    return createSession(user.id, { bumpSession: true });
+  }
   await ensureMemberArea(user.id);
   const multiDevice = await isPremiumUser(user.id);
   return createSession(user.id, { bumpSession: !multiDevice });
@@ -229,7 +233,7 @@ export async function refreshTokens(refreshToken: string) {
     const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as {
       sub: string;
       email: string;
-      role: 'ADMIN' | 'MEMBER';
+      role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
       sessionVersion: number;
     };
 
@@ -252,7 +256,7 @@ export async function refreshTokens(refreshToken: string) {
 
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: payload.sub },
-      select: { id: true, email: true, isEmailVerified: true, isActive: true, sessionVersion: true },
+      select: { id: true, email: true, role: true, isEmailVerified: true, isActive: true, sessionVersion: true },
     });
     if (!user.isEmailVerified) {
       throw new HttpError('Email belum diverifikasi', 403, { code: 'EMAIL_NOT_VERIFIED', email: user.email });
@@ -267,7 +271,7 @@ export async function refreshTokens(refreshToken: string) {
       }
     }
 
-    await ensureMemberArea(user.id);
+    if (user.role !== 'DIRECTOR') await ensureMemberArea(user.id);
     return createSession(user.id, { bumpSession: false });
   } catch (error) {
     throw new HttpError('Invalid refresh token', 401);

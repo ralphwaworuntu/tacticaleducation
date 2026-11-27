@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-const profile = { id: 'local-office-demo', role: 'ADMIN', email: 'direktur@example.test',
+const profile = { id: 'local-office-demo', role: 'DIRECTOR', email: 'direktur@example.test',
   name: 'Direktur Demo', referralCode: '', isEmailVerified: true };
 
 export function demoLogin(verifier: string) {
@@ -9,7 +9,11 @@ export function demoLogin(verifier: string) {
   const digest = Buffer.from(verifier, 'hex');
   let activeToken = '';
   let expires = 0;
-  return async (request: IncomingMessage, response: ServerResponse) => {
+  const hostOk = (request: IncomingMessage) => request.headers.host === '127.0.0.1:5173' &&
+    (!request.headers.origin || request.headers.origin === 'http://127.0.0.1:5173');
+  const authorized = (request: IncomingMessage) => hostOk(request) && Boolean(activeToken) && expires > Date.now() &&
+    request.headers.authorization === 'Bearer ' + activeToken;
+  const handler = async (request: IncomingMessage, response: ServerResponse) => {
     const send = (status: number, body: unknown) => {
       response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       response.end(JSON.stringify(body));
@@ -46,4 +50,5 @@ export function demoLogin(verifier: string) {
       return send(200, { data: { user: profile, accessToken: activeToken, refreshToken: '', officeDemo: true } });
     } catch { return send(400, { message: 'Permintaan tidak valid.' }); }
   };
+  return Object.assign(handler, { authorized });
 }

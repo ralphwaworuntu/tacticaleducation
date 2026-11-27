@@ -19,7 +19,7 @@ export type AuthUser = {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
   referralCode: string;
   isEmailVerified: boolean;
   avatarUrl?: string | null;

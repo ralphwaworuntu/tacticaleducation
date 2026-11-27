@@ -1,8 +1,9 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { homePathForRole } from '@/lib/roles';
 
 type ProtectedRouteProps = {
-  roles?: Array<'ADMIN' | 'MEMBER'>;
+  roles?: Array<'ADMIN' | 'MEMBER' | 'DIRECTOR'>;
 };
 
 export function ProtectedRoute({ roles }: ProtectedRouteProps) {
@@ -18,7 +19,7 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
   }
 
   if (roles && user && !roles.includes(user.role)) {
-    const fallback = user.role === 'ADMIN' ? '/admin' : '/app';
+    const fallback = homePathForRole(user.role);
     return <Navigate to={fallback} replace />;
   }
 

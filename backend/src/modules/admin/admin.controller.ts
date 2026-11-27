@@ -3131,9 +3131,12 @@ export async function adminUsersExportController(_req: Request, res: Response, n
 export async function updateUserRoleController(req: Request, res: Response, next: NextFunction) {
   try {
     const id = getIdParam(req);
-    const target = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true, role: true } });
     if (!target) {
       throw new HttpError('User tidak ditemukan', 404);
+    }
+    if (target.role === 'DIRECTOR') {
+      throw new HttpError('Akun Direktur tidak dapat dikelola melalui panel Admin.', 403);
     }
     if (target.name === 'Super Admin' || target.email === 'developer@tacticaleducation.id') {
       throw new HttpError('Role Super Admin tidak dapat diubah.', 400);
@@ -3148,9 +3151,12 @@ export async function updateUserRoleController(req: Request, res: Response, next
 export async function updateUserStatusController(req: Request, res: Response, next: NextFunction) {
   try {
     const id = getIdParam(req);
-    const target = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true, role: true } });
     if (!target) {
       throw new HttpError('User tidak ditemukan', 404);
+    }
+    if (target.role === 'DIRECTOR') {
+      throw new HttpError('Akun Direktur tidak dapat dikelola melalui panel Admin.', 403);
     }
     if (target.name === 'Super Admin' || target.email === 'developer@tacticaleducation.id') {
       throw new HttpError('Akun Super Admin tidak dapat dinonaktifkan.', 400);
@@ -3165,9 +3171,12 @@ export async function updateUserStatusController(req: Request, res: Response, ne
 export async function resetUserPasswordController(req: Request, res: Response, next: NextFunction) {
   try {
     const id = getIdParam(req);
-    const target = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true, role: true } });
     if (!target) {
       throw new HttpError('User tidak ditemukan', 404);
+    }
+    if (target.role === 'DIRECTOR') {
+      throw new HttpError('Akun Direktur tidak dapat dikelola melalui panel Admin.', 403);
     }
     if (target.name === 'Super Admin' || target.email === 'developer@tacticaleducation.id') {
       throw new HttpError('Password Super Admin tidak dapat direset.', 400);

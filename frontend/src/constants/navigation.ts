@@ -71,7 +71,6 @@ export const adminMenu: NavSection[] = [
     title: 'Umum',
     items: [
       { label: 'Overview', to: '/admin', exact: true },
-      { label: 'Virtual AI Office', to: '/admin/kantor-ai' },
       { label: 'Landing Content', to: '/admin/landing' },
       { label: 'Pengumuman', to: '/admin/announcements' },
       { label: 'Reporting', to: '/admin/reporting' },

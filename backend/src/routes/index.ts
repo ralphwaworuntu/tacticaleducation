@@ -10,6 +10,7 @@ import { contactRouter } from '../modules/contact/contact.routes';
 import { adminRouter } from '../modules/admin/admin.routes';
 import { calculatorsRouter } from '../modules/calculators/calculators.routes';
 import { authenticate, authorize } from '../middlewares/auth';
+import { directorRouter } from '../modules/director/director.routes';
 import { liveQuizAdminRouter } from '../modules/live-quiz/liveQuiz.admin.routes';
 import { liveQuizPublicRouter } from '../modules/live-quiz/liveQuiz.public.routes';
 
@@ -30,5 +31,6 @@ router.use('/referrals', referralsRouter);
 router.use('/contact', contactRouter);
 router.use('/calculators', calculatorsRouter);
 router.use('/live', liveQuizPublicRouter);
+router.use('/director', authenticate, authorize(['DIRECTOR']), directorRouter);
 router.use('/admin/live-quiz', authenticate, authorize(['ADMIN']), liveQuizAdminRouter);
 router.use('/admin', authenticate, authorize(['ADMIN']), adminRouter);

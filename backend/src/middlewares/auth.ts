@@ -8,7 +8,7 @@ import { isPremiumUser } from '../utils/membership';
 type JwtPayload = {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -27,7 +27,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as JwtPayload;
     const account = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { isActive: true, sessionVersion: true },
+      select: { isActive: true, sessionVersion: true, role: true },
     });
     if (!account || !account.isActive) {
       return next(new HttpError('Akun Anda dinonaktifkan atau tidak ditemukan.', 403));
@@ -41,7 +41,9 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     req.user = {
       id: payload.sub,
       email: payload.email,
-      role: payload.role,
+      // Peran otoritatif berasal dari database, bukan klaim token, sehingga
+      // perubahan peran/penurunan hak berlaku segera (deny by default).
+      role: account.role,
       name: payload.name,
       referralCode: payload.referralCode,
       isEmailVerified: payload.isEmailVerified,
@@ -52,7 +54,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 }
 
-export function authorize(roles: Array<'ADMIN' | 'MEMBER'>) {
+export function authorize(roles: Array<'ADMIN' | 'MEMBER' | 'DIRECTOR'>) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
       return next(new HttpError('Forbidden', 403));

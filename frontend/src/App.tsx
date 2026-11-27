@@ -6,7 +6,6 @@ import { ProtectedRoute } from '@/layouts/ProtectedRoute';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { HomePage } from '@/pages/public/HomePage';
-import { OfficePage } from '@/pages/admin/OfficePage';
 import { ProfilePage } from '@/pages/public/ProfilePage';
 import { PackagesPage } from '@/pages/public/PackagesPage';
 import { GalleryPage } from '@/pages/public/GalleryPage';
@@ -83,6 +82,10 @@ const AdminLiveQuizEditorPage = lazy(() => import('@/features/live-quiz/admin/Ad
 const AdminLiveQuizHistoryPage = lazy(() => import('@/features/live-quiz/admin/AdminLiveQuizHistoryPage').then((m) => ({ default: m.AdminLiveQuizHistoryPage })));
 const AdminLiveQuizReportPage = lazy(() => import('@/features/live-quiz/admin/AdminLiveQuizReportPage').then((m) => ({ default: m.AdminLiveQuizReportPage })));
 const AdminLiveQuizSettingsPage = lazy(() => import('@/features/live-quiz/admin/AdminLiveQuizSettingsPage').then((m) => ({ default: m.AdminLiveQuizSettingsPage })));
+const DirectorLayout = lazy(() => import('@/features/director/DirectorLayout').then((m) => ({ default: m.DirectorLayout })));
+const DirectorHomePage = lazy(() => import('@/features/director/DirectorHomePage').then((m) => ({ default: m.DirectorHomePage })));
+const DirectorMenuPage = lazy(() => import('@/features/director/DirectorMenuPage').then((m) => ({ default: m.DirectorMenuPage })));
+const VirtualOfficePage = lazy(() => import('@/features/virtual-office/VirtualOfficePage').then((m) => ({ default: m.VirtualOfficePage })));
 const LiveHostPage = lazy(() => import('@/features/live-quiz/host/LiveHostPage').then((m) => ({ default: m.LiveHostPage })));
 const LiveJoinPage = lazy(() => import('@/features/live-quiz/player/LiveJoinPage').then((m) => ({ default: m.LiveJoinPage })));
 const LivePlayPage = lazy(() => import('@/features/live-quiz/player/LivePlayPage').then((m) => ({ default: m.LivePlayPage })));
@@ -93,7 +96,6 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="/demo/kantor-ai" element={<Navigate to="/admin/kantor-ai" replace />} />
         <Route path="/profil" element={<ProfilePage />} />
         <Route path="/paket-bimbel" element={<PackagesPage />} />
         <Route path="/galeri" element={<GalleryPage />} />
@@ -158,7 +160,6 @@ export default function App() {
 
       <Route path="/admin" element={<ProtectedRoute roles={['ADMIN']} />}>
         <Route element={<AdminLayout />}>
-          <Route path="kantor-ai" element={<OfficePage />} />
           <Route index element={<AdminDashboardPage />} />
           <Route path="landing" element={<AdminLandingPage />} />
           <Route path="announcements" element={<AdminAnnouncementsPage />} />
@@ -184,6 +185,15 @@ export default function App() {
           <Route path="contacts" element={<AdminContactsPage />} />
           <Route path="calculators" element={<AdminCalculatorsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
+        </Route>
+      </Route>
+
+      {/* Portal Direktur: peran DIRECTOR terpisah dari ADMIN; otorisasi final tetap di backend. */}
+      <Route path="/direktur" element={<ProtectedRoute roles={['DIRECTOR']} />}>
+        <Route element={<DirectorLayout />}>
+          <Route index element={<DirectorHomePage />} />
+          <Route path="kantor-ai" element={<VirtualOfficePage />} />
+          <Route path=":slug" element={<DirectorMenuPage />} />
         </Route>
       </Route>
 

@@ -11,6 +11,7 @@ import type { AuthUser } from '@/store/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/common/PageHeader';
+import { homePathForRole } from '@/lib/roles';
 
 const verifySchema = z.object({
   token: z.string().min(6, 'Token minimal 6 karakter'),
@@ -46,7 +47,7 @@ export function VerifyEmailPage() {
     onSuccess: (payload) => {
       setSession(payload);
       toast.success('Email berhasil diverifikasi. Selamat datang!');
-      const target = payload.user.role === 'ADMIN' ? '/admin' : '/app';
+      const target = homePathForRole(payload.user.role);
       navigate(target, { replace: true });
     },
     onError: () => toast.error('Token verifikasi tidak valid.'),

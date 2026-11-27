@@ -4,7 +4,7 @@ import { env } from '../config/env';
 export function generateAccessToken(payload: {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -18,7 +18,7 @@ export function generateAccessToken(payload: {
 export function generateRefreshToken(payload: {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
   sessionVersion: number;
 }) {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
