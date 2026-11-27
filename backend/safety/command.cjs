@@ -11,6 +11,7 @@ function childEnv(parent, profile) {
   return env;
 }
 function run(command, extra) {
+  if (command === 'seed-lite' && !['local-dev','local-stg'].includes(process.env.TAI_APP_ENV)) throw Error('E_CMD_PROFILE');
   if (extra.length || !['unit','integration'].includes(command)) throw Error('E_CMD_FORBIDDEN');
   const profile = command === 'unit' ? 'local-unit' : 'local-test';
   if (process.env.TAI_APP_ENV && process.env.TAI_APP_ENV !== profile) throw Error('E_CMD_PROFILE');

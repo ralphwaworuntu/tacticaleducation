@@ -22,5 +22,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error);
+  console.error(error.message === 'E_API_TARGET' ? 'E_API_TARGET' : 'E_HTTP_TEST');
+  process.exitCode = 1;
 });

@@ -24,6 +24,14 @@ test('scanner checks the index even after a synthetic secret is removed from dis
     assert.equal(result.status,1);
     assert.match(result.stderr,/E_SECRET_CONTENT/);
     assert.doesNotMatch(result.stderr+result.stdout,/CANARY/);
+    const toolsDir = path.join(cwd,'tools','tai');
+    fs.mkdirSync(toolsDir,{recursive:true});
+    fs.copyFileSync(path.join(__dirname,'secret-scan.cjs'),path.join(toolsDir,'secret-scan.cjs'));
+    const hooks = path.resolve(__dirname,'../../.githooks');
+    const hook = spawnSync('git',['-c','core.hooksPath='+hooks,'hook','run','pre-commit'],options);
+    assert.notEqual(hook.status,0);
+    assert.match(hook.stderr,/E_SECRET_CONTENT/);
+    assert.doesNotMatch(hook.stderr,/CANARY/);
     git('add','--','sample.txt');
     assert.equal(scan().status,0);
   } finally {

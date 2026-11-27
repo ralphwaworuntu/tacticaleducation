@@ -10,10 +10,11 @@ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 if ($root -ne 'C:\Users\user\Documents\tactical-ai-office-dev') { throw 'E_WORKTREE' }
 if ((git -C $root branch --show-current) -ne 'feature/tai-safety-guard') { throw 'E_WORKTREE_BRANCH' }
 $deny = '^(DATABASE_URL|TEST_DATABASE_URL|NODE_OPTIONS|NODE_PATH|PRISMA_.*|DOTENV_.*|SMTP_.*|OPENAI_.*|.*_PROXY|DEV_PROXY_TARGET|API_URL|VITE_.*|JWT_.*|PORT|FRONTEND_URL|APP_URL|TAI_WORKTREE_ID|ACCESS_TOKEN_TTL_MINUTES|REFRESH_TOKEN_TTL_DAYS)$'
+. (Join-Path $PSScriptRoot 'persistent-env.ps1')
 foreach ($keyPath in @('HKCU:\Environment','HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment')) {
     if (Test-Path -LiteralPath $keyPath) {
         $names = (Get-Item -LiteralPath $keyPath).GetValueNames()
-        if ($names -match $deny) { throw 'E_PERSISTENT_OVERRIDE' }
+        Assert-TaiPersistentNames -Names $names -DeniedPattern $deny
     }
 }
 # Enumerate effective names without logging values.

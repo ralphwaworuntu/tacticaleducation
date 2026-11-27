@@ -41,7 +41,7 @@ test('cross-profile doctor rejects reused databases and passwords', () => {
   profiles['local-stg'].DATABASE_URL = stage.replace('fake-stg','fake-dev');
   assert.throws(() => checkSeparation(profiles),/SHARED_CREDENTIAL/);
   profiles['local-stg'].DATABASE_URL = stage.replace('education_stg','education_dev');
-  assert.throws(() => checkSeparation(profiles),/DB_NAME/);
+  assert.throws(() => checkSeparation(profiles),{message:'E_DB_SAME_TARGET'});
 });
 test('unit mode exits before profile IO even when no operator profile exists', () => {
   const { spawnSync } = require('node:child_process');
