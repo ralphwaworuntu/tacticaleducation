@@ -53,3 +53,30 @@ SHA-256 launcher verify-logon-cp28.ps1 adalah 23654B1E42B2DAFA12BAAE87E407BF891F
 - FAIL pemeriksaan gabungan UID, capabilities, NoNewPrivileges dan umask pada startup aktual. Pemeriksaan executable /usr/sbin/mysqld berhasil sebelum kegagalan. Nilai masing-masing field pada saat kegagalan tidak direkam. Unit langsung dihentikan. Dalam uji terpisah tanpa akses database, binary yang sama mengubah umask 0077 menjadi 0026; UID 999, capabilities nol dan NoNewPrivileges=1.
 - PASS pada uji binary offline dengan SystemCallFilter=~umask:EPERM: umask tetap 0077, NoNewPrivileges=1, CapEff nol. Template dan unit terpasang memuat pembatas yang sama; systemd-analyze verify lulus. Validasi pascastartup untuk unit revisi masih NOT TESTED.
 - HOLD rotasi bootstrap, verifikasi UUID/SQL, listener aktual, akses negatif jaringan serta grants. Belum ada kueri SQL atau provisioning. Setelah penghentian, MainPID=0 dan port 3316 tanpa listener di guest maupun Windows. Provider Get-NetNatStaticMapping melaporkan Invalid class; penilaian eksposur LAN/internet saat aktif tetap terbuka. NS-48 dan Quality Gate Tahap 04 HOLD.
+
+### Checkpoint 32 · commissioning terkendali, 27 November 2026
+
+**Prasyarat PASS.** Byte unit dan cnf terpasang sama dengan checkpoint 31. Unit tanpa drop-in, service mysql:mysql, validasi unit dan konfigurasi lulus, datadir existing ext4 dan UUID sesuai. Linux/Windows tanpa listener DB sebelum start, portproxy Windows kosong. Timer penghentian independen aktif sebelum startup. Datadir digunakan kembali.
+
+| Kontrol aktual | Bukti pada PID 378 |
+|---|---|
+| Executable | /usr/sbin/mysqld; MainPID sama pada awal dan akhir pemeriksaan |
+| UID | real/effective/saved/filesystem semuanya 999 |
+| GID | real/effective/saved/filesystem semuanya 989 |
+| NoNewPrivileges | NoNewPrivs=1 |
+| Effective capabilities | CapEff=0; CapPrm, CapInh, CapAmb juga nol |
+| Bounding set | CapBnd=0 |
+| Umask | /proc/378/status menunjukkan 0077 saat melayani koneksi |
+| Syscall | SystemCallFilter=~umask:EPERM; proses dalam mode seccomp 2 dengan 8 filter. Umask tetap 0077 setelah startup dan koneksi SQL. Pengamatan ini melengkapi probe binary terpisah pada checkpoint 31. |
+| ProtectSystem | strict, root filesystem read-only pada mount namespace PID |
+| ProtectHome | /home, /root dan /run/user read-only serta mode 000 |
+| PrivateTmp | /tmp dan /var/tmp pada namespace proses memiliki identitas berbeda dari direktori induknya |
+| PrivateDevices | /dev terpisah; probe tidak menemukan block device pada entri langsung /dev |
+| Filesystem writable | datadir, tmp, log dan runtime service masing-masing mount rw dengan UID 999, GID 989, mode 0700 |
+| Datadir | /var/lib/tactical-ai/mysql/ pada ext4, mysql:mysql 0700 |
+
+**SQL PASS.** Rotasi kredensial bootstrap dan autentikasi ulang lewat socket privat berhasil. File klien administrator root:root 0600 dalam direktori 0700. UUID SQL 6e8efdbd-ea7a-11f1-80d4-00155de70785 identik dengan auto.cnf. Versi 8.0.46-0ubuntu0.24.04.5, akun efektif root@localhost, port 3316, bind 127.0.0.1, lower_case_table_names=0, utf8mb4/utf8mb4_0900_ai_ci. SQL mode berisi ONLY_FULL_GROUP_BY, STRICT_TRANS_TABLES, NO_ZERO_IN_DATE, NO_ZERO_DATE, ERROR_FOR_DIVISION_BY_ZERO, NO_ENGINE_SUBSTITUTION. local_infile=0 dan secure_file_priv=NULL. Kueri read-only yang mengurutkan dan mengagregasi 256 baris sintetis lulus. Jumlah schema aplikasi nol. Log sejak startup sampai pemeriksaan SQL: nol ERROR, satu warning MY-010068 untuk CA self-signed, tanpa pesan EPERM/umask.
+
+**Jaringan lokal.** ss mengaitkan tepat satu endpoint TCP 127.0.0.1:3316 dengan PID MySQL. Windows hanya mendengarkan pada 127.0.0.1:3316 melalui wslrelay; TCP loopback IPv4 berhasil. Dari guest, tujuan eth0 lokal menolak dan alamat LAN/adaptor Windows tidak tersambung. Dari Windows, IPv6 loopback, alamat guest, Wi-Fi IPv4/global IPv6/link-local serta adaptor WSL tidak tersambung. Profil Windows Firewall aktif dengan inbound default Block. Pemeriksaan terbatas ke alamat milik host dan guest. Provider NetNatStaticMapping tidak tersedia (Invalid class). Uji perimeter dari perangkat LAN independen atau internet belum dilakukan.
+
+**Uji negatif dan akhir sesi.** Permintaan UAC untuk menjadwalkan client dari sesi TacticalAI-Dev dibatalkan; task uji TCP itu belum berjalan. Status runtime Windows NOT TESTED. Client Linux 8.0.46 menolak opsi --no-login-paths sebelum koneksi. Pengujian diperbaiki dengan environment kosong, home dan lokasi login-file yang tidak ada serta --no-defaults dan --skip-password, tanpa membaca profil pengguna. Startup terbatas kedua menjalankan kembali seluruh kontrol aktual pada PID 578, UUID SQL sama, dan user OS nobody dengan identitas SQL fiktif mendapat ERROR 1130 lewat TCP loopback. Pada kedua startup total nol error log, dua warning MY-010068 dan nol pesan EPERM/umask. Unit dihentikan normal; MainPID=0, Result=success dan nol listener 3316 di kedua sisi. Matriks persetujuan lokal disiapkan di provisioning-approval.md. Eksekusi provisioning, migration dan seed belum disetujui. NS-48, D.3B/D.7A dan Quality Gate 04 HOLD.
