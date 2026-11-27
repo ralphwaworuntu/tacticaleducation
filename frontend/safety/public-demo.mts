@@ -8,12 +8,12 @@ const packages = [{
 }];
 const home: HomeContent = {
   hero: {
-    title: 'Tactical Edukasi', subtitle: 'Demo lokal dengan data contoh. Jelajahi program belajar dan ruang kerja tim AI.',
-    ctaPrimary: { label: 'Jelajahi Virtual AI Office', href: '/demo/kantor-ai' },
+    title: 'Tactical Edukasi', subtitle: 'Jelajahi profil dan program belajar Tactical Edukasi dengan data contoh lokal.',
+    ctaPrimary: { label: 'Profil lembaga', href: '/profil' },
     ctaSecondary: { label: 'Lihat paket belajar', href: '/paket-bimbel' },
     imageUrl: '/Logo_tactical.png', slides: [],
   },
-  stats: [{ label: 'Lantai kantor', value: 5 }, { label: 'Personel AI', value: 13 }],
+  stats: [{ label: 'Paket contoh', value: packages.length }],
   reasons: ['Latihan mandiri', 'Materi terstruktur'], packages, testimonials: [], videos: [], contact,
 };
 const pages = new Map<string, unknown>([

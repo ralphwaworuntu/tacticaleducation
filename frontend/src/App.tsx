@@ -6,7 +6,7 @@ import { ProtectedRoute } from '@/layouts/ProtectedRoute';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { HomePage } from '@/pages/public/HomePage';
-import { OfficeDemoPage } from '@/pages/public/OfficeDemoPage';
+import { OfficePage } from '@/pages/admin/OfficePage';
 import { ProfilePage } from '@/pages/public/ProfilePage';
 import { PackagesPage } from '@/pages/public/PackagesPage';
 import { GalleryPage } from '@/pages/public/GalleryPage';
@@ -93,7 +93,7 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
-        {import.meta.env.TAI_LOCAL_ONLY && <Route path="/demo/kantor-ai" element={<OfficeDemoPage />} />}
+        <Route path="/demo/kantor-ai" element={<Navigate to="/admin/kantor-ai" replace />} />
         <Route path="/profil" element={<ProfilePage />} />
         <Route path="/paket-bimbel" element={<PackagesPage />} />
         <Route path="/galeri" element={<GalleryPage />} />
@@ -158,6 +158,7 @@ export default function App() {
 
       <Route path="/admin" element={<ProtectedRoute roles={['ADMIN']} />}>
         <Route element={<AdminLayout />}>
+          <Route path="kantor-ai" element={<OfficePage />} />
           <Route index element={<AdminDashboardPage />} />
           <Route path="landing" element={<AdminLandingPage />} />
           <Route path="announcements" element={<AdminAnnouncementsPage />} />

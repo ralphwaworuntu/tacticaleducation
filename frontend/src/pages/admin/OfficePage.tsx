@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate } from 'react-router-dom';
+import { apiGet } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
+import './office.css';
 
 type Staff = readonly [code: string, name: string, duty: string];
 type Floor = { level: number; name: string; staff: Staff[] };
@@ -29,24 +34,40 @@ const floors: Floor[] = [
   ] },
 ];
 
-export function OfficeDemoPage() {
+export function OfficePage() {
+  const { user, accessToken } = useAuth();
+  const session = useQuery({
+    queryKey: ['office-session', user?.id, accessToken],
+    queryFn: () => apiGet<{ profile: { id: string; role: string } }>('/auth/me'),
+    retry: false, gcTime: 0, refetchOnMount: 'always',
+  });
+  if (session.isFetching) return <p role="status">Memeriksa akses kantor…</p>;
+  if (session.isError || session.data?.profile.role !== 'ADMIN' || session.data.profile.id !== user?.id) {
+    return <Navigate to="/auth/login" replace />;
+  }
+  return <OfficeBuilding />;
+}
+
+function OfficeBuilding() {
   const [floor, setFloor] = useState(floors[0]);
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900">
       <header className="bg-slate-950 px-6 py-8 text-white sm:px-10">
-        <p className="text-sm font-semibold text-amber-300">Demo lokal · Direktori 2D</p>
-        <h1 className="mt-2 text-3xl font-bold">Virtual AI Office</h1>
-        <p className="mt-3 max-w-xl text-slate-200">Jelajahi lima lantai dan bidang kerja 13 personel AI. Direktori ini menggunakan data contoh statis.</p>
+        <h1 className="text-3xl font-bold">Virtual AI Office</h1>
+        <p className="mt-2 text-slate-200">Pilih lantai untuk melihat personel dan tugasnya.</p>
       </header>
-      <div className="grid sm:grid-cols-[minmax(14rem,2fr)_3fr]">
-        <nav aria-label="Pilih lantai kantor" className="space-y-2 border-b border-slate-200 bg-slate-50 p-5 sm:border-b-0 sm:border-r">
+      <div className="grid md:grid-cols-2">
+        <nav aria-label="Gedung kantor lima lantai" className="office-sky">
+          <div className="office-building">
+            <div aria-hidden="true" className="office-lift"><i style={{ transform: `translateY(${(5 - floor.level) * 100}%)` }} /></div>
           {floors.map(item => (
             <button type="button" key={item.level} aria-pressed={item === floor} onClick={() => setFloor(item)}
-              className="flex w-full items-center gap-3 rounded-lg border border-slate-300 bg-white p-3 text-left text-sm hover:border-slate-500 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white">
-              <span className="shrink-0 font-bold">Lantai {item.level}</span>
-              <span>{item.name}</span>
+              aria-label={`Lantai ${item.level}, ${item.name}`} className="office-storey">
+              <span>L{item.level}</span>
+              <span className="office-windows" aria-hidden="true"><i /><i /><i /><i /></span>
             </button>
           ))}
+          </div>
         </nav>
         <section aria-label="Personel lantai" className="p-6 sm:p-8">
           <p aria-live="polite" className="text-sm text-slate-600">Lantai {floor.level} · {floor.staff.length} personel AI</p>
