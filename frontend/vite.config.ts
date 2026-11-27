@@ -17,12 +17,14 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'Logo_tactical.png', 'pwa-192.png', 'pwa-512.png'],
         manifest: {
-          name: appName,
-          short_name: 'TacticalEdu',
-          description: 'Bimbel & dashboard tryout terpadu untuk casis POLRI dan TNI.',
+          name: 'Tactical Edukasi',
+          short_name: 'Tactical Edukasi',
+          description: appName,
           theme_color: '#1e3a8a',
           background_color: '#0f172a',
           display: 'standalone',
+          start_url: '/',
+          scope: '/',
           icons: [
             {
               src: '/pwa-192.png',
@@ -35,6 +37,9 @@ export default defineConfig(({ mode }) => {
               type: 'image/png',
             },
           ],
+        },
+        workbox: {
+          navigateFallbackDenylist: [/^\/api/, /^\/socket\.io/],
         },
       }),
     ],

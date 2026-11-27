@@ -28,7 +28,8 @@ export type Sfx =
   | 'whoosh'
   | 'podiumRise'
   | 'trophy'
-  | 'streak';
+  | 'streak'
+  | 'crown';
 
 export type MusicMode = 'lobby' | 'question' | 'leaderboard' | 'victory';
 
@@ -315,6 +316,11 @@ class LiveAudio {
       case 'reaction':
         // "pop" lembut dan pendek; sengaja pelan agar tidak mengganggu banyak reaksi sekaligus.
         this.tone(midi(83), t, 0.07, 'sine', 0.08, midi(95));
+        break;
+      case 'crown':
+        this.noise(t, 0.22, 0.05, 1600);
+        this.tone(midi(55), t, 0.22, 'sine', 0.05, midi(79));
+        [72, 76, 79, 84].forEach((note, index) => this.tone(midi(note), t + 0.12 + index * 0.07, 0.28, 'triangle', 0.16));
         break;
       case 'whoosh':
         this.noise(t, 0.28, 0.07, 1800);

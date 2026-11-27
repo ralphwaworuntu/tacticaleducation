@@ -124,7 +124,7 @@ export function LiveJoinPage() {
     <GameStage level={level} className="flex min-h-[100dvh] flex-col items-center justify-center px-5 py-8">
       <div className="w-full max-w-sm">
         <div className="mb-5 flex flex-col items-center text-center">
-          <LiveBrand />
+          <LiveBrand variant="join" />
           <p className="mt-3 text-sm font-semibold text-sky-100">
             {step === 1 ? 'Masukkan PIN dan namamu' : 'Pilih karakter jagoanmu'}
           </p>

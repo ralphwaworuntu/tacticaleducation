@@ -17,6 +17,7 @@ import { useMotionLevel } from '../useMotionLevel';
 import { AnswerCard, themeFor } from '../ui/AnswerCard';
 import { GameCountdown } from '../ui/Countdown';
 import { GameStage, LiveBrand } from '../ui/GameStage';
+import { LiveIntro, VipCrownOverlay, useVipCrown, type VipCrownPayload } from '../ui/VipCrown';
 import { Leaderboard } from '../ui/Leaderboard';
 import { PodiumStage, type PodiumEvent } from '../ui/PodiumStage';
 import { ReactionLane, type ReactionLaneHandle } from '../ui/ReactionLane';
@@ -618,6 +619,7 @@ function HostFinal({ state, view, sfx, sessionId }: { state: LiveState; view: Vi
           break;
         case 'winner':
           sfx('drumroll');
+          if (!final?.early) window.setTimeout(() => sfx('crown'), 400);
           window.setTimeout(() => sfx('fanfare'), 1100);
           break;
         case 'trophy':
@@ -628,7 +630,7 @@ function HostFinal({ state, view, sfx, sessionId }: { state: LiveState; view: Vi
           break;
       }
     },
-    [sfx],
+    [sfx, final?.early],
   );
   if (!final) return null;
   return (
@@ -637,7 +639,7 @@ function HostFinal({ state, view, sfx, sessionId }: { state: LiveState; view: Vi
         {final.early ? 'SESI DIHENTIKAN' : 'FINAL CHAMPIONS'}
       </h2>
       {final.podium.length ? (
-        <PodiumStage podium={final.podium} animate={view.animate} fancy={view.fancy} onEvent={onEvent} />
+        <PodiumStage podium={final.podium} animate={view.animate} fancy={view.fancy} finale={!final.early} onEvent={onEvent} />
       ) : (
         <p className="text-xl text-sky-100">Tidak ada peserta.</p>
       )}
@@ -660,6 +662,7 @@ export function LiveHostPage() {
   const [kickTarget, setKickTarget] = useState<LobbyPlayer | null>(null);
   const settingsRef = useRef<ClientSettings | null>(null);
   const laneRef = useRef<ReactionLaneHandle | null>(null);
+  const vipShowRef = useRef<(payload: VipCrownPayload) => boolean>(() => false);
   const lastReactionSfx = useRef(0);
   const [animationsAllowed, setAnimationsAllowed] = useState(true);
   const mo = useMotionLevel(animationsAllowed);
@@ -702,6 +705,13 @@ export function LiveHostPage() {
         case 'leaderboard_updated':
           sfx('rankUp');
           break;
+        case 'vip_crown': {
+          const crown = payload as VipCrownPayload;
+          if (crown?.playerId && crown.name && vipShowRef.current(crown) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            sfx('crown');
+          }
+          break;
+        }
         case 'live_reaction_broadcast': {
           const batch = payload as ReactionBatchHost;
           if (batch.items?.length) {
@@ -722,6 +732,8 @@ export function LiveHostPage() {
   );
 
   const { state, hostAction, serverNow, retry } = useLiveSession({ role: 'host', sessionId, onEvent });
+  const vip = useVipCrown(state.status);
+  vipShowRef.current = vip.show;
   settingsRef.current = state.settings;
   useEffect(() => {
     setAnimationsAllowed(state.settings?.animationsEnabled ?? true);
@@ -873,17 +885,19 @@ export function LiveHostPage() {
 
   return (
     <GameStage level={mo.level} className="flex h-[100dvh] flex-col overflow-hidden">
+      <LiveIntro sessionId={sessionId} active={status === 'LOBBY'} />
+      <VipCrownOverlay event={vip.event} reduced={!view.fancy} />
       <div className="contents" onPointerDown={() => liveAudio.unlock()}>
         <ReconnectBanner show={state.hasSynced && state.connection === 'reconnecting'} />
 
-        <header className="flex shrink-0 items-center justify-between gap-4 px-6 py-3 text-white">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 text-white">
           <div className="flex min-w-0 items-center gap-4">
-            <LiveBrand compact />
+            <LiveBrand className="shrink-0" />
             <p className="hidden min-w-0 truncate border-l border-white/20 pl-4 text-lg font-bold md:block">
               {state.session?.title ?? meta.data?.title ?? '…'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <AudioUnlockHint enabled={state.settings?.soundEnabled !== false} />
             {pin && !ended && status !== 'LOBBY' && (
               <span className="lq-glass hidden rounded-full px-4 py-2 text-sm font-black sm:inline">PIN {formatPin(pin)}</span>

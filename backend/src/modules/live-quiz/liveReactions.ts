@@ -26,6 +26,8 @@ export const REACTION_SESSION_MAX = 60;
 export const REACTION_BATCH_MS = 400;
 /** Maksimal item bernama per batch untuk host (sisanya hanya masuk hitungan). */
 export const REACTION_BATCH_MAX_ITEMS = 12;
+/** Mahkota VIP ranking satu: satu kali tiap 30 detik, divalidasi di server. */
+export const VIP_COOLDOWN_MS = 30_000;
 
 export type ReactionRejectCode =
   | 'reactions_disabled'
@@ -33,7 +35,8 @@ export type ReactionRejectCode =
   | 'answer_required'
   | 'invalid_emoji'
   | 'cooldown'
-  | 'rate_limited';
+  | 'rate_limited'
+  | 'not_rank_one';
 
 export type ReactionDecision =
   | { ok: true }
@@ -96,8 +99,36 @@ export type ReactionBatch = {
 };
 
 /** Status reaksi per sesi: pembatas laju + antrean batch. */
+/**
+ * Hak mahkota hanya untuk rank kompetisi 1 (termasuk seri) dan hanya saat leaderboard tampil.
+ * Tidak menyentuh skor. Cooldown dihitung dari waktu server.
+ */
+export function decideVipCrown(input: {
+  phase: LivePhase;
+  rank: number | null;
+  lastAt?: number;
+  now: number;
+}): ReactionDecision {
+  if (input.phase !== 'LEADERBOARD') {
+    return { ok: false, code: 'phase_not_allowed', message: 'Mahkota hanya bisa dipakai saat leaderboard tampil.' };
+  }
+  if (input.rank !== 1) {
+    return { ok: false, code: 'not_rank_one', message: 'Mahkota hanya untuk peringkat satu.' };
+  }
+  if (input.lastAt !== undefined && input.now - input.lastAt < VIP_COOLDOWN_MS) {
+    return {
+      ok: false,
+      code: 'cooldown',
+      message: 'Mahkota bisa dipakai lagi sebentar lagi.',
+      retryAfterMs: VIP_COOLDOWN_MS - (input.now - input.lastAt),
+    };
+  }
+  return { ok: true };
+}
+
 export class ReactionState {
   private readonly lastAt = new Map<string, number>();
+  private readonly vipLastAt = new Map<string, number>();
   private readonly recent = new Map<string, number[]>();
   private sessionWindowStart = 0;
   private sessionCount = 0;
@@ -160,9 +191,18 @@ export class ReactionState {
     return batch;
   }
 
+  /** Catat cooldown mahkota hanya setelah keputusan lolos. */
+  admitVip(playerId: string, now: number, rank: number | null, phase: LivePhase): ReactionDecision {
+    const lastAt = this.vipLastAt.get(playerId);
+    const decision = decideVipCrown({ phase, rank, ...(lastAt === undefined ? {} : { lastAt }), now });
+    if (decision.ok) this.vipLastAt.set(playerId, now);
+    return decision;
+  }
+
   forget(playerId: string) {
     this.lastAt.delete(playerId);
     this.recent.delete(playerId);
+    this.vipLastAt.delete(playerId);
   }
 
   dispose() {

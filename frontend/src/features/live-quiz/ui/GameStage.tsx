@@ -80,18 +80,25 @@ export function GameStage({
   );
 }
 
-/** Logo Tactical Edukasi + judul produk (dipakai di join, lobby, header). */
-export function LiveBrand({ compact = false, className }: { compact?: boolean; className?: string }) {
+/** Logo asli + nama. `stage` untuk proyektor, `phone` untuk HP, `join` untuk halaman masuk. */
+export function LiveBrand({ variant = 'stage', className }: { variant?: 'stage' | 'phone' | 'join'; className?: string }) {
+  const phone = variant === 'phone';
+  const join = variant === 'join';
   return (
-    <div className={cn('flex items-center gap-3', className)}>
+    <div className={cn('flex min-w-0 items-center', phone ? 'gap-2' : 'gap-3', className)}>
       <img
         src="/Logo_tactical.png"
         alt="Tactical Edukasi"
-        className={cn('rounded-2xl bg-white object-contain shadow-lg', compact ? 'h-10 w-10 p-1' : 'h-16 w-16 p-2')}
+        className={cn(
+          'shrink-0 rounded-2xl bg-white object-contain shadow-lg',
+          phone ? 'h-8 w-8 p-0.5' : join ? 'h-16 w-16 p-2' : 'h-14 w-14 p-1.5',
+        )}
       />
       <div className="min-w-0 leading-tight">
-        <p className={cn('font-black uppercase tracking-[0.22em] text-amber-300', compact ? 'text-[10px]' : 'text-xs')}>Tactical Edukasi</p>
-        <p className={cn('font-black text-white', compact ? 'text-base' : 'text-2xl')}>Live Quiz</p>
+        <p className={cn('truncate font-black uppercase text-white', phone ? 'text-[13px] tracking-wide' : join ? 'text-2xl tracking-wide' : 'text-[clamp(1.5rem,2vw,1.75rem)] tracking-wide')}>
+          Tactical Edukasi
+        </p>
+        <p className={cn('font-black uppercase tracking-[0.22em] text-amber-300', phone ? 'text-[10px]' : 'text-xs')}>Live Quiz</p>
       </div>
     </div>
   );

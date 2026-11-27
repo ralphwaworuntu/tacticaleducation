@@ -224,9 +224,17 @@
   height: auto;
 }
 
+.lq-play-fit {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .lq-answer-grid-player-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(4.5rem, 1fr));
+  grid-template-rows: repeat(2, minmax(clamp(3.4rem, 16dvh, 5.5rem), 1fr));
   align-content: stretch;
   gap: 12px;
   overflow-x: hidden;
@@ -241,7 +249,7 @@
 /* Mode proyektor / pilihan singkat: A B, C D, lalu E di tengah dengan lebar yang sama. */
 .lq-answer-grid-player-5 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(4.25rem, 1fr));
+  grid-template-rows: repeat(3, minmax(clamp(3.1rem, 11dvh, 4.75rem), 1fr));
   align-content: stretch;
   gap: 12px;
   overflow-x: hidden;
@@ -783,7 +791,27 @@
   animation-duration: 1400ms !important;
 }
 
+.lq-crown-burst {
+  animation: lq-crown-pop 2.6s ease both;
+}
+.lq-crown-icon {
+  filter: drop-shadow(0 0 18px rgba(255, 209, 102, 0.85));
+}
+.lq-crown-still,
+.lq-crown-still .lq-crown-icon {
+  animation: none;
+}
+@keyframes lq-crown-pop {
+  0% { transform: scale(0.62); opacity: 0; }
+  18% { transform: scale(1.06); opacity: 1; }
+  72% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.96); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .lq-crown-burst {
+    animation: none;
+  }
   .lq-root .lq-shape,
   .lq-root .lq-rays,
   .lq-root .lq-pulse,

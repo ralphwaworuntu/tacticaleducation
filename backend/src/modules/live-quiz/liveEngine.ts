@@ -733,6 +733,30 @@ export class LiveEngine {
     return { ok: true };
   }
 
+  /**
+   * Mahkota VIP. Pemain diambil dari autentikasi socket. Rank dihitung dengan aturan leaderboard yang sama.
+   * Tidak menulis skor, tidak masuk antrean fase, dan tidak disimpan ke database.
+   */
+  async sendVipCrown(sessionId: string, playerId: string): Promise<ReactionResult> {
+    const rt = this.runtimes.get(sessionId) ?? (await this.getRuntime(sessionId));
+    if (!rt) return fail('not_found', 'Sesi tidak ditemukan.');
+    const player = rt.players.get(playerId);
+    if (!player || player.kicked) return fail('not_found', 'Pemain tidak ditemukan.');
+    const rank = rankPlayers(this.activePlayers(rt)).find((entry) => entry.id === playerId)?.rank ?? null;
+    const decision = rt.reactions.admitVip(playerId, this.now(), rank, rt.status);
+    if (!decision.ok) return decision;
+    const payload = {
+      playerId: player.id,
+      name: player.name,
+      avatarId: player.avatarId,
+      at: this.now(),
+      serverNow: this.now(),
+    };
+    this.emitter.toHost(rt.id, LIVE_EVENTS.vipCrown, payload);
+    this.emitter.toPlayers(rt.id, LIVE_EVENTS.vipCrown, payload);
+    return { ok: true };
+  }
+
   private flushReactions(rt: Runtime) {
     rt.reactions.timer = null;
     const batch: ReactionBatch | null = rt.reactions.drain();

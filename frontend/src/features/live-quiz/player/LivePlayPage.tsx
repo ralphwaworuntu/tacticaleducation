@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Clock, Loader2, Medal, Pencil, Send, Trophy, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { getAssetUrl } from '@/lib/media';
 import { cn } from '@/utils/cn';
 import { liveAudio, type Sfx } from '../audio';
 import { PlayerAvatar } from '../avatars';
@@ -11,10 +10,10 @@ import type { ClientSettings, PublicQuestion } from '../types';
 import { useLiveSession, type LiveState } from '../useLiveSession';
 import { useMotionLevel } from '../useMotionLevel';
 import { AnswerCard, themeFor } from '../ui/AnswerCard';
-import { QuizImage } from '../ui/QuizImage';
 import { AvatarPicker } from '../ui/AvatarPicker';
 import { GameCountdown } from '../ui/Countdown';
-import { GameStage } from '../ui/GameStage';
+import { GameStage, LiveBrand } from '../ui/GameStage';
+import { LiveIntro, VipCrownButton, VipCrownOverlay, useVipCrown, type VipCrownPayload } from '../ui/VipCrown';
 import { Leaderboard } from '../ui/Leaderboard';
 import { ReactionPicker } from '../ui/ReactionPicker';
 import {
@@ -120,29 +119,10 @@ function PlayerCountdown({ state, serverNow, sfx, view }: { state: LiveState; se
 
 type PlayerAnswerLayout = 'pair' | 'stack' | 'five';
 
-function optionIsLong(option: { label: string | null; imageUrl: string | null }) {
-  if (option.imageUrl) return true;
-  const text = (option.label ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  return text.length > 40;
-}
-
-/**
- * Mode proyektor (teks disembunyikan): 4 pilihan 2×2, 5 pilihan 2+2+E di tengah.
- * Jika teks tampil, 4 pilihan menyesuaikan panjangnya. Lima pilihan panjang tetap vertikal.
- */
-function playerAnswerLayout(
-  options: Array<{ label: string | null; imageUrl: string | null }>,
-  hidden: boolean,
-): PlayerAnswerLayout {
-  const count = options.length;
-  if (hidden) {
-    if (count === 4) return 'pair';
-    if (count === 5) return 'five';
-    return 'stack';
-  }
-  const long = options.some(optionIsLong);
-  if (count === 4) return long ? 'stack' : 'pair';
-  if (count === 5 && !long) return 'five';
+/** HP peserta hanya menampilkan huruf, warna, dan simbol. Empat pilihan 2×2, lima pilihan 2+2+E. */
+function playerAnswerLayout(count: number): PlayerAnswerLayout {
+  if (count === 4) return 'pair';
+  if (count === 5) return 'five';
   return 'stack';
 }
 
@@ -204,15 +184,14 @@ function PlayerQuestion({
   };
 
   const fraction = Math.min(1, remaining / payload.durationMs);
-  const hidden = question.prompt === null && question.options.every((o) => o.label === null);
   const urgent = remaining <= 5000 && !state.questionClosed;
-  const answerLayout = playerAnswerLayout(question.options, hidden);
+  const answerLayout = playerAnswerLayout(question.options.length);
   const chosenLetters = question.options
     .flatMap((option, index) => (chosen.includes(option.id) ? [themeFor(index).letter] : []))
     .join(' ');
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden text-white">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-2 text-white">
       <div>
         <div className="mb-1.5 flex items-center justify-between text-sm font-bold text-sky-100">
           <span className="rounded-full bg-white/10 px-3 py-1">
@@ -233,19 +212,11 @@ function PlayerQuestion({
         </div>
       </div>
 
-      {!hidden && (question.prompt || question.imageUrl) && (
-        <div className="lq-glass max-h-[34%] shrink-0 overflow-y-auto rounded-2xl px-3 py-2 text-base font-extrabold leading-snug">
-          {question.prompt && <RichText text={question.prompt} />}
-          {question.imageUrl && (
-            <QuizImage src={getAssetUrl(question.imageUrl)} className="lq-question-image lq-question-image-player mx-auto" />
-          )}
-        </div>
-      )}
       {multi && !locked && !timeIsUp && <p className="text-center text-sm font-semibold text-sky-100">Pilih semua jawaban yang benar, lalu kirim.</p>}
 
       <div
         className={cn(
-          'lq-answer-grid lq-answer-grid-player',
+          'lq-answer-grid lq-answer-grid-player lq-play-fit',
           answerLayout === 'pair' && 'lq-answer-grid-player-2',
           answerLayout === 'five' && 'lq-answer-grid-player-5',
         )}
@@ -267,7 +238,7 @@ function PlayerQuestion({
                 state={isChosen ? 'picked' : dim ? 'dim' : 'idle'}
                 disabled={locked || timeIsUp}
                 onClick={() => tap(option.id)}
-                hideContent={hidden}
+                hideContent
               />
             </motion.div>
           );
@@ -493,6 +464,7 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
     if (settingsRef.current?.soundEnabled === false) return;
     liveAudio.play(name);
   }, []);
+  const vipShowRef = useRef<(payload: VipCrownPayload) => boolean>(() => false);
 
   const onEvent = useCallback(
     (event: string, payload: unknown) => {
@@ -506,6 +478,13 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
           else sfx(data.correct ? 'correct' : 'wrong');
           if (typeof navigator.vibrate === 'function') navigator.vibrate(data.correct ? [60] : [120]);
           break;
+        case 'vip_crown': {
+          const crown = payload as VipCrownPayload;
+          if (crown?.playerId && crown.name && vipShowRef.current(crown) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            sfx('crown');
+          }
+          break;
+        }
         case 'leaderboard_updated':
           if (typeof data.delta === 'number' && data.delta > 0) sfx('rankUp');
           break;
@@ -519,7 +498,9 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
     [sfx],
   );
 
-  const { state, submit, serverNow, setAvatar, sendReaction, retry } = useLiveSession({ role: 'player', sessionId, playerToken, onEvent });
+  const { state, submit, serverNow, setAvatar, sendReaction, sendVipCrown, retry } = useLiveSession({ role: 'player', sessionId, playerToken, onEvent });
+  const vip = useVipCrown(state.status);
+  vipShowRef.current = vip.show;
   settingsRef.current = state.settings;
   useEffect(() => {
     setSettingsForMotion(state.settings?.animationsEnabled ?? true);
@@ -544,12 +525,7 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
     state.hasSynced &&
     !state.kicked &&
     reactions?.reactionsEnabled !== false &&
-    (status === 'LOBBY' ||
-      status === 'QUESTION_RESULT' ||
-      status === 'SCORE_RESULT' ||
-      status === 'LEADERBOARD' ||
-      status === 'FINISHED' ||
-      (status === 'QUESTION_ACTIVE' && reactions?.reactionsAfterSubmit !== false && state.myAnswer !== null));
+    (status === 'LOBBY' || status === 'QUESTION_RESULT' || status === 'SCORE_RESULT' || status === 'LEADERBOARD' || status === 'FINISHED');
 
   let body: React.ReactNode = null;
   if (state.kicked) {
@@ -627,13 +603,13 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
       onPointerDown={() => liveAudio.unlock()}
     >
       <ReconnectBanner show={state.hasSynced && state.connection === 'reconnecting'} />
-      <header className="flex items-center justify-between gap-3 text-white">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <PlayerAvatar avatarId={state.me?.avatarId} seed={state.me?.id ?? ''} size={40} ring />
-          <div className="min-w-0">
-            <p className="truncate text-base font-black leading-tight">{state.me?.name ?? '…'}</p>
-            <p className="truncate text-xs text-sky-200">{state.session?.title}</p>
-          </div>
+      <LiveIntro sessionId={sessionId} active={status === 'LOBBY'} />
+      <VipCrownOverlay event={vip.event} reduced={!view.fancy} />
+      <header className="flex items-center justify-between gap-2 text-white">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <LiveBrand variant="phone" className="min-w-0 max-w-[62%]" />
+          <PlayerAvatar avatarId={state.me?.avatarId} seed={state.me?.id ?? ''} size={32} ring />
+          <p className="min-w-0 flex-1 truncate text-sm font-black">{state.me?.name ?? '…'}</p>
         </div>
         <div className="flex items-center gap-2">
           {status && status !== 'LOBBY' && status !== 'COUNTDOWN' && (
@@ -649,12 +625,15 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
       )}
       <AudioUnlockHint enabled={state.settings?.soundEnabled !== false} className="self-center" />
       <main className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">{body}</main>
-      {(status === 'FINISHED' || canReact) && (
+      {(status === 'FINISHED' || canReact || (status === 'LEADERBOARD' && state.me?.rank === 1)) && (
         <div className="mt-3 flex shrink-0 flex-col gap-4 pb-2">
           {status === 'FINISHED' && (
             <button type="button" onClick={leave} className="lq-btn lq-btn-gold h-12 w-full text-base">
               Gabung kuis lain
             </button>
+          )}
+          {status === 'LEADERBOARD' && state.me?.rank === 1 && (
+            <VipCrownButton send={sendVipCrown} />
           )}
           {canReact && (
             <ReactionPicker

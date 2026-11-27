@@ -66,6 +66,7 @@ const LIMITS: Record<string, { max: number; windowMs: number }> = {
   set_avatar: { max: 6, windowMs: 10_000 },
   // Lebih longgar dari aturan engine (1/3 dtk) agar penolakan "cooldown" tetap informatif; ini hanya perisai spam.
   player_reaction_sent: { max: 10, windowMs: 10_000 },
+  vip_crown_sent: { max: 4, windowMs: 30_000 },
 };
 
 function createLimiter() {
@@ -262,6 +263,18 @@ export function attachLiveGateway(httpServer: HttpServer, engine: LiveEngine = l
         .then((result) => respond(ack, { ...result }))
         .catch((error) => {
           console.error('[live-quiz] player_reaction_sent gagal', error);
+          respond(ack, { ok: false, code: 'server_error', message: 'Terjadi kesalahan server.' });
+        });
+    });
+
+    socket.on('vip_crown_sent', (_payload: unknown, ack?: unknown) => {
+      if (data.role !== 'player') return respond(ack, { ok: false, code: 'forbidden' });
+      if (!allow('vip_crown_sent')) return respond(ack, { ok: false, code: 'rate_limited', retryAfterMs: 30_000 });
+      void engine
+        .sendVipCrown(data.sessionId, data.playerId)
+        .then((result) => respond(ack, { ...result }))
+        .catch((error) => {
+          console.error('[live-quiz] vip_crown_sent gagal', error);
           respond(ack, { ok: false, code: 'server_error', message: 'Terjadi kesalahan server.' });
         });
     });

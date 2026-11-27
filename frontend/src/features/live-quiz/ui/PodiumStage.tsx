@@ -61,6 +61,7 @@ export function PodiumStage({
   podium,
   animate,
   fancy,
+  finale = true,
   onEvent,
   className,
 }: {
@@ -68,6 +69,8 @@ export function PodiumStage({
   animate: boolean;
   /** Efek berat (sinar, konfeti). Dimatikan pada mode lite. */
   fancy: boolean;
+  /** Kilau emas tambahan hanya untuk podium final, bukan sesi yang dihentikan lebih awal. */
+  finale?: boolean;
   onEvent?: (event: PodiumEvent, position?: number) => void;
   className?: string;
 }) {
@@ -88,11 +91,11 @@ export function PodiumStage({
       window.setTimeout(() => {
         setShown((prev) => new Set(prev).add(step.key));
         onEventRef.current?.(step.kind, step.position);
-        if (step.kind === 'trophy') fireConfetti({ enabled: fancy });
+        if (step.kind === 'trophy') fireConfetti({ enabled: fancy, gold: finale });
       }, step.at),
     );
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [animate, fancy, timeline, allKeys]);
+  }, [animate, fancy, finale, timeline, allKeys]);
 
   const has = (key: string) => shown.has(key);
   const finished = has('list');
@@ -164,9 +167,9 @@ export function PodiumStage({
                           initial={animate ? { opacity: 0, y: 10, rotate: -20 } : false}
                           animate={{ opacity: 1, y: 0, rotate: 0 }}
                           transition={{ delay: animate ? 0.35 : 0, type: 'spring', stiffness: 260, damping: 14 }}
-                          className="mb-1 text-amber-300 drop-shadow-lg"
+                          className={cn('mb-1 text-amber-300 drop-shadow-lg', finale && 'lq-crown-icon')}
                         >
-                          <Crown className="h-12 w-12 sm:h-14 sm:w-14" fill="currentColor" aria-label="Juara 1" />
+                          <Crown className={cn(finale ? 'h-16 w-16 sm:h-20 sm:w-20' : 'h-12 w-12 sm:h-14 sm:w-14')} fill="currentColor" aria-label="Juara 1" />
                         </motion.span>
                       )}
                       <PlayerAvatar

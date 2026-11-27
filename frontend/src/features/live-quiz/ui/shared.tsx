@@ -328,10 +328,10 @@ export function RankDelta({ delta }: { delta: number | null | undefined }) {
 
 const CONFETTI_COLORS = ['#FFD166', '#2575FC', '#2DD4A7', '#F36FB6', '#8056ED', '#19C6E6', '#FFFFFF'];
 
-export function fireConfetti(options: { enabled: boolean; intensity?: 'big' | 'small' }) {
+export function fireConfetti(options: { enabled: boolean; intensity?: 'big' | 'small'; gold?: boolean }) {
   if (!options.enabled) return;
   const big = options.intensity !== 'small';
-  const colors = CONFETTI_COLORS;
+  const colors = options.gold ? ['#FFE9A8', '#FFD166', '#E9A92F', '#FFFFFF'] : CONFETTI_COLORS;
   confetti({ particleCount: big ? 140 : 60, spread: 80, origin: { y: 0.65 }, colors, disableForReducedMotion: true });
   if (big) {
     window.setTimeout(() => confetti({ particleCount: 90, angle: 60, spread: 70, origin: { x: 0, y: 0.7 }, colors, disableForReducedMotion: true }), 250);

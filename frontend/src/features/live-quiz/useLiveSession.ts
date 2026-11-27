@@ -315,6 +315,7 @@ const SERVER_EVENTS = [
   'player_avatar_updated',
   'reactions_enabled_changed',
   'live_reaction_broadcast',
+  'vip_crown',
 ] as const;
 
 export type HostAction =
@@ -530,6 +531,19 @@ export function useLiveSession(options: Options) {
     });
   }, []);
 
+  /** Mahkota VIP. Server menolak jika pengirim bukan rank 1 atau leaderboard tidak tampil. */
+  const sendVipCrown = useCallback((): Promise<AckResult> => {
+    const socket = socketRef.current;
+    if (!socket || !socket.connected) return Promise.resolve({ ok: false, code: 'offline', message: 'Tidak terhubung ke server.' });
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve({ ok: false, code: 'timeout' }), 6000);
+      socket.emit('vip_crown_sent', null, (response: AckResult) => {
+        clearTimeout(timer);
+        resolve(response);
+      });
+    });
+  }, []);
+
   /** Kirim reaksi emoji (server yang memutuskan fase, cooldown, dan rate limit). */
   const sendReaction = useCallback((emoji: ReactionId): Promise<AckResult> => {
     const socket = socketRef.current;
@@ -556,7 +570,7 @@ export function useLiveSession(options: Options) {
   }, []);
 
   return useMemo(
-    () => ({ state, hostAction, submit, requestSync, serverNow, setAvatar, sendReaction, retry }),
-    [state, hostAction, submit, requestSync, serverNow, setAvatar, sendReaction, retry],
+    () => ({ state, hostAction, submit, requestSync, serverNow, setAvatar, sendReaction, sendVipCrown, retry }),
+    [state, hostAction, submit, requestSync, serverNow, setAvatar, sendReaction, sendVipCrown, retry],
   );
 }

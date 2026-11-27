@@ -126,6 +126,7 @@ export const LIVE_EVENTS = {
   // Live Quiz 2.0
   playerAvatarUpdated: 'player_avatar_updated',
   liveReactionBroadcast: 'live_reaction_broadcast',
+  vipCrown: 'vip_crown',
   reactionsEnabledChanged: 'reactions_enabled_changed',
   kicked: 'kicked',
 } as const;
