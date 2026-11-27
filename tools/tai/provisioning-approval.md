@@ -1,6 +1,6 @@
 # Usulan persetujuan lokal · sesudah checkpoint 32
 
-**Keputusan yang diminta.** Izinkan provisioning lokal secara bertahap pada instance rehearsal UUID `6e8efdbd-ea7a-11f1-80d4-00155de70785`. Paket ini masih usulan. Catat keputusan per tahap sebelum eksekusi. Operator wajib memastikan namespace, UUID, port, datadir, identitas efektif dan isolasi jaringan masih sesuai. Konfirmasi perimeter jika jaringan, relay atau aturan inbound berubah.
+**Keputusan Direktur, checkpoint 33.** Tiga schema dan tujuh akun disetujui bersyarat pada instance rehearsal UUID `6e8efdbd-ea7a-11f1-80d4-00155de70785`. Matriks sesuai pemisahan environment, batas biaya lokal, kontrol perubahan serta restore terisolasi pada Master Plan dan Blueprint V1. Provisioning menunggu bukti perimeter dan isolasi penyimpanan kredensial operator. Persetujuan migration dan seed tetap terpisah.
 
 ## Tiga schema, tujuh identitas
 
@@ -24,3 +24,11 @@ Gunakan utf8mb4 dan utf8mb4_unicode_ci pada ketiga schema. Collation server teta
 4. **Seed-lite.** Ajukan versi fixture fiktif, tabel, batas perubahan dan cara pemulihan sesudah rehearsal diterima. Uji dampak pengulangan, cabut hak sementara dan verifikasi jumlah baris. Pertahankan HOLD jika bukti prasyarat belum lengkap.
 
 Jika validasi identitas, grants atau jaringan gagal, hentikan langkah berjalan dan unit khusus bila perlu. Pertahankan datadir, backup dan log privat untuk inspeksi. Penghapusan schema atau data memerlukan keputusan tersendiri.
+
+## Paket keputusan lanjutan
+
+- **Perimeter dan operator.** Saat tersedia, lakukan satu uji dari perangkat LAN independen ketika service aktif. Untuk perimeter publik, minta bukti konfigurasi inbound/NAT upstream dari pengelola jaringan. Hindari scan eksternal. Vault ext4 tersedia tetapi status kernel dan handler interop belum memenuhi guard. Pembuktian harus memakai proses operator sebenarnya. Pertahankan guard dan bukti kernel asli.
+- **Grants.** Tinjau pencocokan host akun dan privilege efektif. Periksa bahwa underscore dalam nama schema tidak memperluas cakupan grant ke schema lain. Akun migrasi hanya menerima hak per batch yang direview. Grant seed pada objek yang belum ada tetap tertunda. Ajukan selisih matriks sebelum memberikan hak lebih luas.
+- **D.7A sebelum migration.** Periksa identitas dan kekosongan target sesudah schema dibuat, grants aktual, 29 checksum, metadata schema tersanitasi, enam selisih historis, backup terenkripsi, bukti restore dan rollback. Bahas casing dan default literal TEXT dalam keputusan replay/baseline. D.7A tidak mensyaratkan keberhasilan migration yang belum disetujui.
+- **Restore terisolasi.** Ajukan satu instance lokal sementara pada datadir ext4 baru dengan UUID berbeda dan socket privat, tanpa TCP. Tetapkan batas penyimpanan dan verifikasi target kosong sebelum restore. Catat hash dump, autentikasi enkripsi, perbandingan schema/relasi/fixture dan waktu pemulihan. Pembuatan atau penghapusan instance ini masih memerlukan persetujuan khusus.
+- **Migration dan seed-lite.** Setelah D.7A, ajukan commit, batch terurut dan checksum, target, grants sementara, bukti backup/restore serta kondisi berhenti. Nilai replay, metadata dan ledger setelah eksekusi. Ajukan seed-lite secara terpisah dengan versi fixture, tabel, batas row, peran dan uji idempotensi. Keduanya masih belum diizinkan.
