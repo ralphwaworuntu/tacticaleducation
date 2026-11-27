@@ -8,12 +8,12 @@
     "build": "rimraf dist && tsc --project tsconfig.json",
     "start": "node dist/server.js",
     "lint": "tsc --noEmit",
-    "test": "vitest run",
-    "test:unit": "vitest run tests/live-quiz/liveScoring.test.ts tests/live-quiz/liveRanking.test.ts",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy",
-    "seed": "ts-node --project tsconfig.json prisma/seed.ts",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node safety/command.cjs unit",
+    "prisma:generate": "node safety/command.cjs forbidden",
+    "prisma:migrate": "node safety/command.cjs forbidden",
+    "prisma:deploy": "node safety/command.cjs forbidden",
+    "seed": "node safety/command.cjs forbidden",
     "extract-cermat-icons": "tsx scripts/extract-cermat-icons.ts",
     "extract-cermat-kolom1": "npx tsx scripts/extract-cermat-kolom1.ts",
     "extract-cermat-kolom2": "npx tsx scripts/extract-cermat-kolom2.ts",
@@ -26,7 +26,8 @@
     "extract-cermat-kolom9": "npx tsx scripts/extract-cermat-kolom9.ts",
     "extract-cermat-kolom10": "npx tsx scripts/extract-cermat-kolom10.ts",
     "recenter-cermat-icons": "npx tsx scripts/recenter-cermat-icons.ts",
-    "rebuild-cermat-icons": "npx tsx scripts/rebuild-cermat-icons.ts"
+    "rebuild-cermat-icons": "npx tsx scripts/rebuild-cermat-icons.ts",
+    "test:integration": "node safety/command.cjs integration"
   },
   "keywords": [],
   "author": "",
@@ -81,6 +82,6 @@
     "vitest": "^3.2.7"
   },
   "prisma": {
-    "seed": "ts-node --project tsconfig.json prisma/seed.ts"
+    "seed": "node safety/command.cjs forbidden"
   }
 }

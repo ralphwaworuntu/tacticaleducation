@@ -24,32 +24,35 @@ export async function startHarness() {
   };
 }
 
+const ownedUserIds: string[] = [];
+
 export async function cleanupLiveData() {
-  await prisma.liveResult.deleteMany();
-  await prisma.liveAnswer.deleteMany();
-  await prisma.liveQuestionState.deleteMany();
-  await prisma.livePlayer.deleteMany();
-  await prisma.liveSession.deleteMany();
-  await prisma.quizOption.deleteMany();
-  await prisma.quizQuestion.deleteMany();
-  await prisma.quiz.deleteMany();
+  if (!ownedUserIds.length) return;
+  const owned = { in: [...ownedUserIds] };
+  await prisma.$transaction([
+    prisma.liveSession.deleteMany({ where: { hostId: owned, quiz: { createdById: owned } } }),
+    prisma.quiz.deleteMany({ where: { createdById: owned } }),
+  ]);
 }
 
 export async function deleteTestUsers() {
-  await prisma.user.deleteMany({ where: { email: { startsWith: 'lq-test-' } } });
+  if (!ownedUserIds.length) return;
+  await prisma.user.deleteMany({ where: { id: { in: [...ownedUserIds] } } });
+  ownedUserIds.length = 0;
 }
 
 export async function createUserWithToken(role: 'ADMIN' | 'MEMBER', label: string) {
   const user = await prisma.user.create({
     data: {
       name: `LQ ${label}`,
-      email: `lq-test-${label}-${Date.now()}@example.com`,
+      email: `lq-test-${label}-${Date.now()}@example.test`,
       passwordHash: 'x',
       role,
       isEmailVerified: true,
       referralCode: `LQ${label}${Date.now()}`.slice(0, 20).toUpperCase(),
     },
   });
+  ownedUserIds.push(user.id);
   const token = jwt.sign(
     {
       sub: user.id,
