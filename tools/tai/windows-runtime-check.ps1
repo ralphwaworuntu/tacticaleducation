@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][string]$OwnerVhd,
     [Parameter(Mandatory)][string]$PrivateDirectory,
-    [Parameter(Mandatory)][string]$OperatorFixture
+    [Parameter(Mandatory)][string]$OperatorFixture,
+    [Parameter(Mandatory)][string]$Workspace
 )
 $ErrorActionPreference = 'Stop'
 $account = Get-LocalUser -Name 'TacticalAI-Dev'
@@ -11,6 +12,19 @@ $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 if ($identity.User -ne $account.SID -or $identity.Groups.Value -contains 'S-1-5-32-544') {
     throw 'Wrong Windows principal or administrator token'
 }
+$source = Join-Path $Workspace 'backend/safety/command.cjs'
+[IO.File]::OpenRead($source).Dispose()
+$scratch = Join-Path $Workspace ([guid]::NewGuid().ToString() + '.tmp')
+$handle = [IO.File]::Open($scratch, 'CreateNew', 'ReadWrite', 'None')
+try {
+    $handle.WriteByte(42)
+    $handle.Position = 0
+    if ($handle.ReadByte() -ne 42) { throw 'Workspace verification failed' }
+} finally {
+    $handle.Dispose()
+    [IO.File]::Delete($scratch)
+}
+'PASS dedicated workspace source and synthetic write'
 
 function Assert-AccessDenied([string]$Label, [scriptblock]$Probe) {
     try { & $Probe }
@@ -42,7 +56,9 @@ Assert-AccessDenied 'administrative write handle' {
     if (!$key) { throw 'Missing registry probe key' }
     $key.Dispose()
 }
-$variables = [Environment]::GetEnvironmentVariables().Keys
+$variables = foreach ($scope in 'Process','User','Machine') {
+    [Environment]::GetEnvironmentVariables($scope).Keys
+}
 if ($variables -match '^(?:DATABASE_URL|DIRECT_URL|SHADOW_DATABASE_URL|TEST_DATABASE_URL|TAI_.*MIGRAT.*)$') {
     throw 'Unexpected database or migration environment names'
 }
