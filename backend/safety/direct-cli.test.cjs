@@ -21,14 +21,14 @@ function fixture(t) {
   fs.writeFileSync(path.join(cwd,'package.json'),JSON.stringify({name:'tai-fixture',prisma:pkg.prisma,scripts:{seed:pkg.scripts.seed}}));
   const log = path.join(cwd,'events.txt');
   const preload = path.join(__dirname,'fixtures/cli-sentinel.cjs').split(path.sep).join('/');
-  return function run(args, probeWithURL = false) {
+  return function run(args, probeWithURL = false, childEnvironment = {}) {
     fs.writeFileSync(log,'');
     const env={SystemRoot:process.env.SystemRoot,PATH:path.dirname(process.execPath),TEMP:cwd,TMP:cwd,
       APPDATA:cwd,LOCALAPPDATA:cwd,USERPROFILE:cwd,HOME:cwd,CHECKPOINT_DISABLE:'1',
       PRISMA_HIDE_UPDATE_MESSAGE:'1',PRISMA_GENERATE_SKIP_AUTOINSTALL:'1',
       NODE_OPTIONS:'--require "'+preload+'"',TAI_SENTINEL_LOG:log};
     if (probeWithURL) env.DATABASE_URL=['mysql:','//tai_dev_mig:','fixture','@127.0.0.1:3316/tactical_education_dev'].join('');
-    const result=spawnSync(process.execPath,args,{cwd,env,encoding:'utf8',timeout:15000});
+    const result=spawnSync(process.execPath,args,{cwd,env:{...env,...childEnvironment},encoding:'utf8',timeout:15000});
     const events=fs.readFileSync(log,'utf8').trim();
     assert.equal(result.error,undefined);
     assert.notEqual(result.status,0);
@@ -61,5 +61,15 @@ test('NS-48 direct Prisma CLI rejects missing database URL before engine dispatc
   for (const args of [['migrate','reset','--force'],['db','push'],['migrate','dev']]) {
     const output=run([path.join(root,'node_modules/prisma/build/index.js'),...args]);
     assert.match(output,/Environment variable not found:\s*DATABASE_URL/);
+  }
+});
+test('NS-48 general child gets no migration URL even when a synthetic parent holds one',t=>{
+  const {childEnv}=require('./command.cjs');
+  const parent={DATABASE_URL:['mysql:','//tai_dev_mig:','fixture','@127.0.0.1:3316/tactical_education_dev'].join(''),DIRECT_URL:'fixture',MYSQL_PWD:'fixture'};
+  const inherited=childEnv(parent,'local-unit');
+  for(const name of Object.keys(parent)) assert.ok(!(name in inherited));
+  const run=fixture(t);
+  for(const args of [['migrate','reset','--force'],['db','push'],['migrate','dev']]){
+    assert.match(run([path.join(root,'node_modules/prisma/build/index.js'),...args],false,inherited),/Environment variable not found:\s*DATABASE_URL/);
   }
 });

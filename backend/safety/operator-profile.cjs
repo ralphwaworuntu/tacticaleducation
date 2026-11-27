@@ -24,6 +24,9 @@ function template(profile,role='app') {
   return fields;
 }
 function loadOperator(profile,role) {
+  // Migration credentials belong to a different Windows principal and are
+  // never loaded by this worktree, including from a predictable user profile.
+  if(role==='migration') throw Error('E_MIGRATION_PRINCIPAL');
   if(checkProcess(process.env)!==profile) throw Error('E_CMD_PROFILE');
   const expected=template(profile,role);
   if(profile==='local-unit') return expected;

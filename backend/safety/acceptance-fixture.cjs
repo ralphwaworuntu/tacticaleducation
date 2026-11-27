@@ -33,7 +33,7 @@ function acceptanceFixture(bindings,controls) {
   const statements=new Set(['SELECT id FROM tactical_education_test.User LIMIT 0','SELECT id FROM tactical_education_dev.User LIMIT 0','CREATE TABLE tai_probe (id INT PRIMARY KEY)','DELETE FROM User WHERE 1=0']);
   function actor(key){
     return {...bindings[key],query(sql){
-      if(!statements.has(sql)&&sql!==identitySQL&&sql!=='SHOW GRANTS') throw Error('E_FIXTURE_QUERY');
+      if(!statements.has(sql)&&sql!==identitySQL&&sql!=='SHOW GRANTS'&&sql!=='SELECT CONNECTION_ID() AS connectionId') throw Error('E_FIXTURE_QUERY');
       return db[key](tx=>/^(CREATE|DELETE)/.test(sql)?tx.$executeRawUnsafe(sql):tx.$queryRawUnsafe(sql));
     }};
   }

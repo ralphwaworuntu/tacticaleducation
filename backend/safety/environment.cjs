@@ -25,7 +25,7 @@ function checkProcess(env) {
     const name = key.toUpperCase();
     if (name === 'NODE_ENV') {
       if (env[key] !== modes.get(profile)) throw Error('E_NODEENV_MISMATCH');
-    } else if (profileKeys.has(name) || /^(NODE_OPTIONS$|NODE_PATH$|PRISMA_|DOTENV_|SMTP_|OPENAI_|.*_PROXY$|API_URL$|VITE_|DEV_PROXY_TARGET$)/.test(name)) {
+    } else if (profileKeys.has(name) || /^(DIRECT_URL$|.*DATABASE_URL$|MYSQL|NODE_OPTIONS$|NODE_PATH$|PRISMA_|DOTENV_|SMTP_|OPENAI_|.*_PROXY$|API_URL$|VITE_|DEV_PROXY_TARGET$)/.test(name)) {
       throw Error('E_OS_OVERRIDE');
     }
   }

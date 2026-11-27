@@ -8,48 +8,22 @@ Native Windows menghindari perubahan XAMPP serta instalasi platform virtual. Gun
 
 Windows biasanya menginisialisasi lower_case_table_names=1. Jika produksi memakai 0, gunakan MySQL terisolasi pada volume Linux case-sensitive untuk rehearsal paritas. WSL2/Docker memerlukan izin terpisah, ruang disk, dan desain listener berbeda. Guard Windows sekarang mensyaratkan mysqld.exe lokal. Gunakan Linux hanya setelah penyesuaian guard distro, proses dan network namespace ditinjau. Pilihan casing harus ditetapkan sebelum inisialisasi datadir. Hasil inspeksi per file tersedia melalui `node tools/tai/mysql-compatibility.cjs`. Migrasi lama memakai User/user antara lain. Verifikasi ledger dan 29 checksum produksi, sql_mode, character set dan collation sebelum rehearsal.
 
-## Tindakan setelah izin instalasi
+## Keputusan dan urutan operator
 
-Perintah berikut adalah rancangan operator. Persetujuan instalasi mencakup ekstraksi, inisialisasi datadir baru, serta satu service manual. Pembentukan schema/akun, migrasi, seed dan restore memerlukan keputusan tersendiri. Jalankan dari PowerShell dengan direktori tujuan baru dan izin minimum.
+Binary sudah diekstrak ke C:\TacticalAI\MySQL8046. Verifikasi ulang 302 file terhadap ZIP ditandatangani berhasil. DACL root privat dilindungi dari inheritance. Rilis Community 8.0.46 mencapai EOL April 2026; penggunaan terbatas untuk rehearsal kompatibilitas. [Catatan Oracle](https://dev.mysql.com/doc/relnotes/mysql/8.0/en/)
 
-```powershell
-$root = 'C:\TacticalAI\MySQL8046'
-$zip = '<salinan ZIP yang sudah diverifikasi>'
-if (Test-Path -LiteralPath $root) { throw 'Tinjau direktori tujuan yang sudah ada' }
-if (Get-Service -Name 'TacticalAI-MySQL8046' -ErrorAction SilentlyContinue) { throw 'Nama service sudah digunakan' }
-Expand-Archive -LiteralPath $zip -DestinationPath $root
-$server = Join-Path $root 'mysql-8.0.46-winx64\bin\mysqld.exe'
-$ini = Join-Path $root 'my.ini'
-```
+1. Dapatkan lower_case_table_names, charset, collation dan sql_mode produksi. Untuk nilai casing 1, render my.ini dengan mysql-service-config.cjs. Untuk 0, ajukan Linux lokal terisolasi dengan datadir ext4, MySQL 8.0.46, loopback di namespace Linux, tanpa portproxy, isolasi egress, cek listener/proses/UUID pada Linux, backup privat dan penghapusan instance khusus sebagai rollback. Perlu izin platform dan adapter Linux sebelum eksekusi. Nilai lainnya memerlukan evaluasi tersendiri.
+2. Setelah persetujuan, periksa lagi PID/port 3316, absolut executable, autentisitas release, ACL serta ketiadaan service/datadir sebelumnya. Buat data, log, tmp secara terpisah. Direktori program dan my.ini read-only bagi service; data/log/tmp modify hanya bagi service, operator bootstrap dan SYSTEM. Pertahankan backup terenkripsi di luar pohon service. Terapkan ACL untuk virtual account setelah registrasi manual dan sebelum start pertama. Batasi juga hak tulis pada direktori induk. Jangan berikan hak tulis binary kepada service.
+3. Dengan $server menunjuk ke mysql-8.0.46-winx64\bin\mysqld.exe serta $ini menunjuk my.ini absolut, jalankan `& $server "--defaults-file=$ini" --validate-config`, lalu `& $server "--defaults-file=$ini" --initialize` sebagai operator bootstrap pada datadir baru. Hentikan pada exit code nonnol. Lindungi bootstrap log. Daftarkan `& $server --install-manual TacticalAI-MySQL8046 "--defaults-file=$ini"`. Konfigurasikan Log On As menjadi NT SERVICE\TacticalAI-MySQL8046 dengan virtual account tanpa password, startup Manual. Verifikasi SCM StartName, StartMode dan ImagePath sebelum Start-Service TacticalAI-MySQL8046. Bandingkan UUID/data path/version dan hasil listener.ps1 sebelum membuka jalur akun operasional.
+4. Penghentian: Stop-Service TacticalAI-MySQL8046, verifikasi PID berakhir serta listener hilang. Rollback registrasi dengan binary yang sama dan --remove TacticalAI-MySQL8046 setelah memverifikasi nama dan ImagePath. Pertahankan data dan log privat untuk review; penghapusan memerlukan keputusan.
+5. Persetujuan provisioning mencakup tiga schema sesuai matriks, tujuh akun loopback dan kredensial independen. Bootstrap admin terpisah. Dev/stg app serta tai_test saat integrasi hanya DML pada schema sendiri. Akun seed SELECT/INSERT, UPDATE hanya sementara untuk rehearsal aktivasi; tanpa DELETE. Akun mig hanya hak yang ditinjau per batch. Jika tai_test diperlukan untuk migration, hentikan runner test, cabut sesi aktif, rotasi kredensial ke principal migrasi, beri hak sementara, lalu cabut hak, putus sesi dan rotasi sebelum mengembalikan ke proses test. Jangan izinkan proses umum memegang password yang sama selama elevasi.
+6. D.3B dan D.7A memerlukan uji identitas, grants negatif, backup dan restore terverifikasi, 29 checksum, ledger, artefak operator serta scope grant per batch. Persetujuan deploy migration dan seed tetap terpisah setelah bukti gate dinilai.
 
-Buat ACL dan simpan konfigurasi berikut di my.ini. Untuk jalur native, contoh ini berlaku setelah nilai casing 1 dikonfirmasi atau Direktur menerima batas paritas untuk rehearsal lokal. Lengkapi sql_mode, character set dan collation sesuai informasi developer. Disable MySQL X agar service hanya membuka port yang disetujui.
+## Kredensial dan jalur eksekusi
 
-```ini
-[mysqld]
-basedir=C:/TacticalAI/MySQL8046/mysql-8.0.46-winx64
-datadir=C:/TacticalAI/MySQL8046/data
-bind-address=127.0.0.1
-port=3316
-mysqlx=OFF
-local_infile=OFF
-lower_case_table_names=1
-log-error=C:/TacticalAI/MySQL8046/mysql-private.err
-```
+Template aplikasi menggunakan local-dev.env, local-stg.env dan local-test.env di profil ACL privat. Unit bebas database. Profil seed dikelola principal operator seed. Password migrasi disimpan di vault milik principal Windows migrasi khusus, di luar profil pengguna aplikasi, repo, shell, npmrc, environment persisten, command line dan log. Worktree menolak loadOperator untuk role migration sebelum membaca file. Akses akun operator dan vault aktual memerlukan pembuktian saat provisioning.
 
-```powershell
-& $server "--defaults-file=$ini" --validate-config
-if ($LASTEXITCODE) { throw 'Konfigurasi gagal' }
-& $server "--defaults-file=$ini" --initialize
-if ($LASTEXITCODE) { throw 'Inisialisasi gagal' }
-& $server --install-manual TacticalAI-MySQL8046 "--defaults-file=$ini"
-if ($LASTEXITCODE) { throw 'Registrasi service gagal' }
-```
-
-Operator membatasi service ke identitas Windows khusus dengan akses baca program dan tulis data/log sebelum start. Password bootstrap sementara di log privat ditangani oleh operator. Pemeriksaan setelah start meliputi PID/path, loopback, UUID baru, versi, datadir dan port. Rekam pin dari konfigurasi operator independen. Untuk rollback hentikan hanya service TacticalAI-MySQL8046, cocokkan ImagePath, lalu gunakan `& $server --remove TacticalAI-MySQL8046`. Arsipkan data/config dan log privat untuk investigasi. Penghapusan datadir memerlukan keputusan terpisah.
-
-## Profil, grants dan batas Prisma
-
-Template dapat ditampilkan melalui `node -e "console.log(require('./backend/safety/operator-profile.cjs').template('local-dev','seed'))"`. Gunakan local-dev, local-stg, local-test atau local-unit. Tujuh identitas DB memakai password acak independen milik operator. local-test hanya memakai TEST_DATABASE_URL, local-unit bebas DB. Simpan berkas di direktori profil privat ber-ACL user. Untuk aplikasi gunakan nama local-dev.env dan seterusnya, untuk peran terpisah gunakan local-dev.migration.env, local-dev.seed.env dan pasangan staging. Test menggunakan satu akun untuk role yang diizinkan. Jalankan verifyCredentialSeparation pada tujuh profil sebelum pelepasan. Pin UUID, lokasi binary/datadir, host akun dan kunci kepemilikan seed acak 32 byte disimpan terpisah dari repo, ACL user/admin. Semua placeholder harus diganti sebelum provisioning selesai.
+Jalur yang perlu dikendalikan meliputi npm scripts, npm exec/npx, shim node_modules/.bin, entry JavaScript Prisma, engine native, client MySQL lain, serta PrismaClient yang diberi URL eksplisit. Batas keamanan berada pada identitas OS, ACL/vault dan grants server. Untuk review gunakan `node tools/tai/migration-request.cjs review-deploy local-dev`. Perintah memeriksa 29 file dan pin manifest lalu menghasilkan permintaan tanpa kredensial. Gate eksekusi tertutup. Operator terpisah kelak memverifikasi approval berumur terbatas, UUID dan digest manifest, backup serta ledger. Jalankan hanya artefak read-only yang telah diperiksa dari direktori milik operator dengan lingkungan anak minimal, tanpa hook npm, input command bebas, atau source yang bisa diubah proses umum. Bukti preflight pada koneksi terpisah tidak mengesahkan sesi engine Prisma. Pembukaan jalur deploy memerlukan pengikatan identitas koneksi engine yang dapat dibuktikan, audit exit status dan pencabutan grants setelah operasi. NS-48 tetap HOLD sampai ACL nyata, isolasi principal dan grants negatif teruji.
 
 D.3B memerlukan transport yang dapat mengikat pemeriksaan identitas dan pekerjaan ke sesi fisik yang sama. Gunakan adapter transaksi interaktif Serializable, validasi listener sebelum koneksi, dan periksa ulang setelah SHOW GRANTS. Pertahankan penolakan PrismaClient aplikasi sampai adapter dan koneksi aktual terbukti. Client hasil generate engine=none memerlukan jalur runtime lokal yang disetujui terpisah. Jangan menggunakan layanan proxy eksternal. Akun app hanya DML scoped, seed minimum SELECT/INSERT (UPDATE bila disahkan), migration mendapat hak DDL minimum sementara sesuai SQL. Batasi grant per DB dan escape underscore pada pola scope saat partial_revokes=OFF. Jangan memberikan hak global operasional, role warisan, atau GRANT OPTION. Uji akun negatif satu per satu.
 
@@ -66,3 +40,16 @@ Sebelum migrasi, hentikan penulis lokal, cocokkan identitas, grants dan ledger, 
 Pakai envelope(input,output,key) pada dump tertutup dengan kunci acak 32 byte yang disimpan terpisah. Catat SHA-256 ciphertext, versi server, UUID, waktu UTC, checksum ledger, jumlah dan digest baris per tabel serta commit. Replikasi salinan terenkripsi secara privat ke media terpisah yang disetujui. Retensi usulan 7 harian dan 4 mingguan, plus backup sebelum migrasi sampai restore dan gate disahkan. Pembersihan hanya dengan konfirmasi retensi dan keberadaan salinan yang lolos restore.
 
 Restore ke instance rehearsal kosong dengan datadir, UUID dan port tersendiri. Cocokkan pin target dan pastikan operator memilih schema lokal yang tepat. Verifikasi checksum lalu envelope(input,output,key,true) ke direktori privat. Baru berikan plaintext terautentikasi ke mysql client pada target rehearsal dengan login file privat dan schema eksplisit. Jangan menyertakan --force. Catat waktu mulai hingga seluruh tabel, FK, jumlah/digest baris, ledger dan smoke read lulus. Catat RTO aktual dan jarak snapshot terhadap titik pemulihan untuk RPO. Pada kegagalan, isolasi target restore, tahan migrasi dan pertahankan backup lama. Bersihkan plaintext sementara sesuai kebijakan operator. Uji envelope sintetis hanya membuktikan enkripsi/dekripsi dan penolakan modifikasi.
+
+## Pengujian fixture dan rekonsiliasi source
+
+seed-rehearsal.cjs menyediakan urutan dry-run, fault setelah fase tulis sebelum commit, pembandingan snapshot, apply dan run kedua dengan nol tulisan. NS-46 menguji benturan dengan ID non-seed. fixture-login.cjs mempersiapkan aktivasi hanya siswa-1 fiktif pada transaksi dev terverifikasi. Ia memeriksa kepemilikan, password acak, status aktif dan email terverifikasi, lalu memaksa rollback. Uji login HTTP serta token tetap memerlukan gate terpisah. Sebelum dan sesudah rehearsal, cocokkan snapshot privat, password hash, sessionVersion, status akun dan refresh token.
+
+Sembilan file irisan untuk review tiga arah setelah patch produksi tersedia:
+
+- liveGateway.ts dan useLiveSession.ts: cocokkan kontrak event, otorisasi host/pemain, reconnect serta fallback polling.
+- LiveJoinPage.tsx dan LivePlayPage.tsx: periksa alur PIN, identitas pemain, jawaban dan state reconnect.
+- LiveHostPage.tsx, PodiumStage.tsx dan shared.tsx: periksa kontrak props, transisi state dan urutan skor.
+- frontend/index.html dan frontend/vite.config.ts: periksa input build, CSP, tujuan socket/proxy dan kebijakan bind.
+
+Bandingkan blob produksi, baseline serta masing-masing ujung lokal; catat area konflik per fungsi dan hasil tes kontrak. Source produksi dan provenance artefak tetap memerlukan bukti developer. Rekonsiliasi BLOCKED.

@@ -16,7 +16,7 @@ async function withGuard(config,openTransaction,work,inspect=observe) {
   checkListener(obs.servicePid,obs.owners,obs.forwarded);
   if(obs.service!=='TacticalAI-MySQL8046'||!config.pin?.executable||path.win32.normalize(obs.executable).toLowerCase()!==path.win32.normalize(config.pin.executable).toLowerCase()) throw Error('E_LISTENER_OWNER');
   return openTransaction(async tx=>{
-    await verifySession(config,sql=>tx.$queryRawUnsafe(sql),inspect);
+    await verifySession(config,sql=>tx.$queryRawUnsafe(sql),inspect,obs.servicePid);
     return work(tx);
   },{isolationLevel:'Serializable',timeout:120000});
 }

@@ -10,12 +10,12 @@ const {withGuard}=require('./guarded-transaction.cjs');
 const config={profile:'local-dev',role:'app',url:template('local-dev').DATABASE_URL.replace('<PRIVATE_PERCENT_ENCODED>','fixture'),
   pin:{uuid:'12345678-1234-4321-a123-123456789abc',executable:'C:/TacticalAI/bin/mysqld.exe',accountHost:'localhost',dataDir:'C:/TacticalAI/data'}};
 const obs={service:'TacticalAI-MySQL8046',servicePid:12,owners:[{pid:12,address:'127.0.0.1',port:3316,image:'mysqld.exe'}],forwarded:false,executable:config.pin.executable};
-const identity={uuid:config.pin.uuid,version:'8.0.46',vendor:'MySQL Community Server - GPL',port:3316,dir:config.pin.dataDir,account:'tai_dev_app@localhost',db:'tactical_education_dev',roles:'NONE',partialRevokes:1};
+const identity={connectionId:42,uuid:config.pin.uuid,version:'8.0.46',vendor:'MySQL Community Server - GPL',port:3316,dir:config.pin.dataDir,account:'tai_dev_app@localhost',db:'tactical_education_dev',roles:'NONE',partialRevokes:1};
 const statement='GRANT SELECT, INSERT, UPDATE, DELETE ON \x60tactical_education_dev\x60.* TO \x60tai_dev_app\x60@\x60localhost\x60';
-function probe(changes={},grant=statement){return sql=>sql===identitySQL?[{...identity,...changes}]:[{grant}];}
+function probe(changes={},grant=statement){return sql=>sql===identitySQL?[{...identity,...changes}]:sql==='SHOW GRANTS'?[{grant}]:[{connectionId:42}];}
 test('D.3B identity and exact grants verified on same session',async()=>{
   await verifySession(config,probe(),()=>obs);
-  for(const change of [{uuid:'other'},{vendor:'MariaDB'},{version:'8.4'},{db:'tactical_education'},{account:'root@localhost'},{roles:'active'},{partialRevokes:0},{dir:'C:/xampp/data'}])
+  for(const change of [{connectionId:43},{uuid:'other'},{vendor:'MariaDB'},{version:'8.4'},{db:'tactical_education'},{account:'root@localhost'},{roles:'active'},{partialRevokes:0},{dir:'C:/xampp/data'}])
     await assert.rejects(()=>verifySession(config,probe(change),()=>obs));
   for(const grant of [statement.replace('SELECT','CREATE'),statement+' WITH GRANT OPTION',statement.replace('tactical_education_dev','tactical_education_test'),statement.replace('SELECT, INSERT, UPDATE, DELETE','SELECT')])
     await assert.rejects(()=>verifySession(config,probe({},grant),()=>obs));
