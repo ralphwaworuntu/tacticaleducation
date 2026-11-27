@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+node tools/tai/secret-scan.cjs
+node tools/tai/migrations.cjs

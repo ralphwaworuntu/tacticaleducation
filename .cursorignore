@@ -14,6 +14,7 @@ secrets/
 .aws/
 .ssh/
 credentials.json
+credentials*.json
 credentials*.local.*
 service-account*.json
 *.pem
