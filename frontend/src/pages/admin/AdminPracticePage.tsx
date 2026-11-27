@@ -10,21 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { PageHeader } from '@/components/common/PageHeader';
-import {
-  AdminPanel,
-  AdminWorkflowGuide,
-  CategoryPathPreview,
-  CsvQuestionUpload,
-  EntityCard,
-  EntityListEmpty,
-  FormField,
-  FormSection,
-  formSelectClassName,
-  ImageUploadField,
-  NameSlugFields,
-  slugifyExamSlug,
-  useAutoSlug,
-} from '@/components/admin/ExamSetFormUi';
+import { AdminPanel, AdminWorkflowGuide, CategoryPathPreview, CsvQuestionUpload, EntityCard, EntityListEmpty, FormField, FormSection, ImageUploadField, NameSlugFields } from '@/components/admin/ExamSetFormUi';
+import { formSelectClassName, slugifyExamSlug, useAutoSlug } from '@/components/admin/examFormFields';
 
 type PracticeCategory = {
   id: string;

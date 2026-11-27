@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { AVATARS, PlayerAvatar, resolveAvatar } from '../avatars';
+import { AVATARS, resolveAvatar } from '../avatars';
+import { PlayerAvatar } from '../PlayerAvatar';
 
 /** Grid pilih karakter (radio group). Dipakai saat join dan saat ganti karakter di lobby. */
 export function AvatarPicker({

@@ -1,10 +1,12 @@
+import { useLayoutEffect } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Crown, Medal, SkipForward, Trophy } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { PlayerAvatar } from '../avatars';
+import { PlayerAvatar } from '../PlayerAvatar';
 import type { PodiumRow } from '../types';
-import { AnimatedNumber, fireConfetti } from './shared';
+import { AnimatedNumber } from './shared';
+import { fireConfetti } from './liveEffects';
 
 export type PodiumEvent = 'lights' | 'podium' | 'avatar' | 'winner' | 'trophy' | 'list';
 
@@ -76,14 +78,15 @@ export function PodiumStage({
   const allKeys = useMemo(() => timeline.map((s) => s.key), [timeline]);
   const [shown, setShown] = useState<Set<string>>(() => new Set(animate ? [] : allKeys));
   const onEventRef = useRef(onEvent);
-  onEventRef.current = onEvent;
+  useLayoutEffect(() => { onEventRef.current = onEvent; }, [onEvent]);
 
+  const [sequence, setSequence] = useState({ timeline, animate, fancy });
+  if (sequence.timeline !== timeline || sequence.animate !== animate || sequence.fancy !== fancy) {
+    setSequence({ timeline, animate, fancy });
+    setShown(new Set(animate ? [] : allKeys));
+  }
   useEffect(() => {
-    if (!animate) {
-      setShown(new Set(allKeys));
-      return;
-    }
-    setShown(new Set());
+    if (!animate) return;
     const timers = timeline.map((step) =>
       window.setTimeout(() => {
         setShown((prev) => new Set(prev).add(step.key));

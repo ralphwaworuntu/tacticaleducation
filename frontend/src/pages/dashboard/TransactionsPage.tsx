@@ -1,3 +1,4 @@
+import { localHref } from '@/lib/media';
 import { useQuery } from '@tanstack/react-query';
 import { API_BASE_ORIGIN, apiGet } from '@/lib/api';
 import type { MemberTransaction } from '@/types/exam';
@@ -85,7 +86,7 @@ export function TransactionsPage() {
                   <div className="flex flex-wrap gap-2">
                     {trx.proofUrl && (
                       <Button asChild size="sm" variant="ghost">
-                        <a href={`${API_BASE_ORIGIN}${trx.proofUrl}`} target="_blank" rel="noreferrer">
+                        <a href={localHref(`${API_BASE_ORIGIN}${trx.proofUrl}`)} target="_blank" rel="noreferrer">
                           Lihat Bukti
                         </a>
                       </Button>

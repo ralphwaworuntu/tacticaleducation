@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
-import { getAssetUrl } from '@/lib/media';
+import { getAssetUrl, localHref } from '@/lib/media';
 import { useMembershipStatus } from '@/hooks/useMembershipStatus';
 
 const quickAccess = [
@@ -283,7 +283,7 @@ function DashboardHeroSlider({ slides }: { slides: DashboardSlideItem[] }) {
           {slides[activeSlide]?.subtitle && <p className="text-sm text-white/80">{slides[activeSlide]!.subtitle}</p>}
           {slides[activeSlide]?.ctaLabel && slides[activeSlide]?.ctaLink && (
             <Button asChild variant="outline" className="w-fit bg-white/10 text-white hover:bg-white/20">
-              <a href={slides[activeSlide]!.ctaLink}>{slides[activeSlide]!.ctaLabel}</a>
+              <a href={localHref(slides[activeSlide]!.ctaLink)}>{slides[activeSlide]!.ctaLabel}</a>
             </Button>
           )}
         </div>

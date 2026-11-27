@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { API_BASE_ORIGIN } from '@/lib/api';
@@ -339,9 +340,9 @@ export function useLiveSession(options: Options) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const socketRef = useRef<Socket | null>(null);
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useLayoutEffect(() => { stateRef.current = state; }, [state]);
   const onEventRef = useRef(options.onEvent);
-  onEventRef.current = options.onEvent;
+  useLayoutEffect(() => { onEventRef.current = options.onEvent; }, [options.onEvent]);
 
   const role = options.role;
   const sessionId = options.sessionId;

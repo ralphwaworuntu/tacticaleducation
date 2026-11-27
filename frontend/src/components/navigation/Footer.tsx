@@ -1,3 +1,4 @@
+import { localHref } from '@/lib/media';
 import { Link } from 'react-router-dom';
 import { publicNavLinks } from '@/constants/navigation';
 import { BrandMark } from '@/components/common/BrandMark';
@@ -36,7 +37,7 @@ export function Footer() {
           <h4 className="text-sm font-semibold text-slate-900">Bantuan</h4>
           <ul className="mt-3 space-y-2 text-sm text-slate-600">
             <li>
-              <a href={`mailto:${contact?.email ?? 'hallo@tacticaleducation.id'}`} className="transition hover:text-brand-600">
+              <a href={localHref(`mailto:${contact?.email ?? 'hallo@tacticaleducation.id'}`)} className="transition hover:text-brand-600">
                 {contact?.email ?? 'hallo@tacticaleducation.id'}
               </a>
             </li>

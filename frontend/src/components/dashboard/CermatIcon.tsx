@@ -8,7 +8,7 @@ type CermatIconProps = {
   strokeWidth?: number;
 };
 
-export function CermatIcon({ name, className = 'h-12 w-12', strokeWidth: _strokeWidth = 2 }: CermatIconProps) {
+export function CermatIcon({ name, className = 'h-12 w-12' }: CermatIconProps) {
   if (isCermatImageIcon(name)) {
     const CustomIcon = CERMAT_CUSTOM_SVGS[name];
     if (CustomIcon) {
@@ -35,8 +35,4 @@ export function CermatIcon({ name, className = 'h-12 w-12', strokeWidth: _stroke
       {name.slice(0, 2)}
     </span>
   );
-}
-
-export function isCermatIconKey(value: string): boolean {
-  return isCermatImageIcon(value);
 }

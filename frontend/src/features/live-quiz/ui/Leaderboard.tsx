@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Crown } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { PlayerAvatar } from '../avatars';
+import { PlayerAvatar } from '../PlayerAvatar';
 import type { LeaderboardEntry } from '../types';
 import { AnimatedNumber, RankDelta } from './shared';
 
@@ -40,14 +40,13 @@ export function Leaderboard({
     () => [...entries].sort((a, b) => a.rank + (a.delta ?? 0) - (b.rank + (b.delta ?? 0)) || a.rank - b.rank),
     [entries],
   );
-  const [showFinal, setShowFinal] = useState(!animate);
+  const [finishedEntries, setFinishedEntries] = useState<typeof entries | null>(null);
+  const showFinal = !animate || finishedEntries === entries;
+  const [wasAnimated,setWasAnimated] = useState(animate);
+  if (wasAnimated !== animate) { setWasAnimated(animate); setFinishedEntries(null); }
   useEffect(() => {
-    if (!animate) {
-      setShowFinal(true);
-      return;
-    }
-    setShowFinal(false);
-    const timer = window.setTimeout(() => setShowFinal(true), 900);
+    if (!animate) return;
+    const timer = window.setTimeout(() => setFinishedEntries(entries), 900);
     return () => window.clearTimeout(timer);
   }, [entries, animate]);
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
-import { getAssetUrl } from '@/lib/media';
+import { getAssetUrl, localHref } from '@/lib/media';
 
 type WelcomeModalConfig = {
   id?: string;
@@ -40,7 +40,7 @@ export function WelcomeModal() {
           X
         </button>
         {data.linkUrl ? (
-          <a href={data.linkUrl} target="_blank" rel="noreferrer">
+          <a href={localHref(data.linkUrl)} target="_blank" rel="noreferrer">
             {content}
           </a>
         ) : (

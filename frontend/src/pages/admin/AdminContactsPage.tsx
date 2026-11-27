@@ -1,3 +1,4 @@
+import { localHref } from '@/lib/media';
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
@@ -65,7 +66,7 @@ export function AdminContactsPage() {
                     </td>
                     <td>
                       <p>
-                        <a href={`mailto:${message.email}`} className="text-brand-600">
+                        <a href={localHref(`mailto:${message.email}`)} className="text-brand-600">
                           {message.email}
                         </a>
                       </p>

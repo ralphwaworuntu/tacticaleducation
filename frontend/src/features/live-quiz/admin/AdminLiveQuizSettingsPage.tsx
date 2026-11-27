@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { RotateCcw, Save } from 'lucide-react';
@@ -14,11 +14,9 @@ import { SettingsForm } from './SettingsForm';
 export function AdminLiveQuizSettingsPage() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['live-quiz', 'settings'], queryFn: liveQuizApi.getSettings });
-  const [settings, setSettings] = useState<QuizSettings | null>(null);
+  const [draft, setSettings] = useState<QuizSettings | null>(null);
 
-  useEffect(() => {
-    if (data) setSettings(data.settings);
-  }, [data]);
+  const settings = draft ?? data?.settings ?? null;
 
   const save = useMutation({
     mutationFn: (value: QuizSettings) => liveQuizApi.saveSettings(value),

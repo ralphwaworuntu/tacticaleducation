@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { PlayerAvatar } from '../avatars';
+import { PlayerAvatar } from '../PlayerAvatar';
 import { REACTION_EMOJI, type ReactionItem } from '../types';
 
 export type ReactionLaneHandle = { push: (items: ReactionItem[]) => void; clear: () => void };

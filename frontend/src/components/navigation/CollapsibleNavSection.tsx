@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/utils/cn';
@@ -13,9 +13,11 @@ type Props = {
 export function CollapsibleNavSection({ title, children, active = false }: Props) {
   const [open, setOpen] = useState(active);
 
-  useEffect(() => {
+  const [previousActive, setPreviousActive] = useState(active);
+  if (previousActive !== active) {
+    setPreviousActive(active);
     if (active) setOpen(true);
-  }, [active]);
+  }
 
   return (
     <div>

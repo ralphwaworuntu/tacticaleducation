@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -457,6 +457,10 @@ function QuestionEditor({
 
 export function AdminLiveQuizEditorPage() {
   const { id } = useParams();
+  return <QuizEditor key={id ?? "new"} id={id} />;
+}
+
+function QuizEditor({ id }: { id: string | undefined }) {
   const isNew = !id;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -466,11 +470,11 @@ export function AdminLiveQuizEditorPage() {
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('');
   const [questions, setQuestions] = useState<EditorQuestion[]>(() => (isNew ? [blankQuestion()] : []));
-  const [openKey, setOpenKey] = useState<string | null>(() => null);
+  const [expandedKey, setOpenKey] = useState<string | null>(() => null);
   const [customSettings, setCustomSettings] = useState(false);
-  const [settings, setSettings] = useState<QuizSettings | null>(null);
+  const [draftSettings, setSettings] = useState<QuizSettings | null>(null);
   const [importOpen, setImportOpen] = useState(false);
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
 
   const defaults = useQuery({ queryKey: ['live-quiz', 'settings'], queryFn: liveQuizApi.getSettings });
   const existing = useQuery({
@@ -479,14 +483,11 @@ export function AdminLiveQuizEditorPage() {
     enabled: !isNew,
   });
 
-  useEffect(() => {
-    if (isNew && questions[0] && openKey === null) setOpenKey(questions[0].key);
-  }, [isNew, questions, openKey]);
-
-  useEffect(() => {
-    const quiz = existing.data;
-    if (!quiz || loaded.current || !defaults.data) return;
-    loaded.current = true;
+  const openKey = expandedKey ?? (isNew ? questions[0]?.key : null);
+  const settings = draftSettings ?? (isNew ? defaults.data?.settings : null);
+  const quiz = existing.data;
+  if (quiz && !loaded && defaults.data) {
+    setLoaded(true);
     setTitle(quiz.title);
     setDescription(quiz.description ?? '');
     setSubject(quiz.subject ?? '');
@@ -507,11 +508,7 @@ export function AdminLiveQuizEditorPage() {
     const own = quiz.settings && Object.keys(quiz.settings).length > 0;
     setCustomSettings(Boolean(own));
     setSettings({ ...defaults.data.settings, ...(quiz.settings ?? {}) });
-  }, [existing.data, defaults.data]);
-
-  useEffect(() => {
-    if (!settings && defaults.data && isNew) setSettings(defaults.data.settings);
-  }, [defaults.data, isNew, settings]);
+  }
 
   const problems = useMemo(() => validate(questions), [questions]);
 

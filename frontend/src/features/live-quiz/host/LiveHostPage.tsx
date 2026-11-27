@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -9,12 +10,13 @@ import { getAssetUrl } from '@/lib/media';
 import { cn } from '@/utils/cn';
 import { liveQuizApi } from '../api';
 import { liveAudio, type Sfx } from '../audio';
-import { PlayerAvatar } from '../avatars';
+import { PlayerAvatar } from '../PlayerAvatar';
 import { formatPin } from '../format';
 import type { ClientSettings, JoinInfo, LobbyPlayer, ReactionBatchHost, RevealRow, RevealStatus } from '../types';
 import { useLiveSession, type HostAction, type LiveState } from '../useLiveSession';
 import { useMotionLevel } from '../useMotionLevel';
-import { AnswerCard, themeFor } from '../ui/AnswerCard';
+import { AnswerCard } from '../ui/AnswerCard';
+import { themeFor } from '../ui/answerThemes';
 import { GameCountdown } from '../ui/Countdown';
 import { GameStage, LiveBrand } from '../ui/GameStage';
 import { Leaderboard } from '../ui/Leaderboard';
@@ -22,16 +24,8 @@ import { PodiumStage, type PodiumEvent } from '../ui/PodiumStage';
 import { ReactionLane, type ReactionLaneHandle } from '../ui/ReactionLane';
 import { QuizImage } from '../ui/QuizImage';
 import { SessionQr } from '../ui/SessionQr';
-import {
-  AnimatedNumber,
-  AudioUnlockHint,
-  CenterCard,
-  ReconnectBanner,
-  RichText,
-  SoundToggle,
-  TimerRing,
-  useRemainingMs,
-} from '../ui/shared';
+import { AnimatedNumber, AudioUnlockHint, CenterCard, ReconnectBanner, RichText, SoundToggle, TimerRing } from '../ui/shared';
+import { useRemainingMs } from '../ui/liveEffects';
 
 function buildJoinUrl(join: JoinInfo): string {
   if (join.joinBaseUrl) return `${join.joinBaseUrl}/live/join?pin=${join.pin}`;
@@ -661,9 +655,6 @@ export function LiveHostPage() {
   const settingsRef = useRef<ClientSettings | null>(null);
   const laneRef = useRef<ReactionLaneHandle | null>(null);
   const lastReactionSfx = useRef(0);
-  const [animationsAllowed, setAnimationsAllowed] = useState(true);
-  const mo = useMotionLevel(animationsAllowed);
-  const view: View = { animate: mo.animate, fancy: mo.fancy };
 
   const meta = useQuery({
     queryKey: ['live-quiz', 'session-meta', sessionId],
@@ -722,10 +713,9 @@ export function LiveHostPage() {
   );
 
   const { state, hostAction, serverNow, retry } = useLiveSession({ role: 'host', sessionId, onEvent });
-  settingsRef.current = state.settings;
-  useEffect(() => {
-    setAnimationsAllowed(state.settings?.animationsEnabled ?? true);
-  }, [state.settings?.animationsEnabled]);
+  useLayoutEffect(() => { settingsRef.current = state.settings; }, [state.settings]);
+  const mo = useMotionLevel(state.settings?.animationsEnabled ?? true);
+  const view: View = { animate: mo.animate, fancy: mo.fancy };
   const status = state.status;
 
   // Musik latar mengikuti tahap permainan (musik kemenangan dimulai oleh animasi podium).

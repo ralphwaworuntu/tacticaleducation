@@ -305,7 +305,11 @@ function ExamReviewQuestionCard({
   );
 }
 
-export function ExamReviewQuestionList({
+export function ExamReviewQuestionList(props: { questions: ExamReviewQuestionItem[]; showAnswerSummary?: boolean }) {
+  return <ReviewList key={JSON.stringify(props.questions.map(q => q.id))} {...props} />;
+}
+
+function ReviewList({
   questions,
   showAnswerSummary = false,
 }: {
@@ -313,7 +317,6 @@ export function ExamReviewQuestionList({
   showAnswerSummary?: boolean;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const questionKey = questions.map((q) => q.id).join('|');
   const total = questions.length;
   const safeIndex = total ? Math.min(activeIndex, total - 1) : 0;
   const currentQuestion = questions[safeIndex];
@@ -321,10 +324,6 @@ export function ExamReviewQuestionList({
   const isLast = safeIndex >= total - 1;
   const hasNavigatedRef = useRef(false);
 
-  useEffect(() => {
-    setActiveIndex(0);
-    hasNavigatedRef.current = false;
-  }, [questionKey]);
 
   useEffect(() => {
     if (!hasNavigatedRef.current) return;

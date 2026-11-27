@@ -1,3 +1,4 @@
+import { localHref } from '@/lib/media';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -100,7 +101,7 @@ export function AdminMemberActivationPage() {
                 <p className="font-semibold text-slate-700">Bukti Pembayaran</p>
                 {trx.proofUrl ? (
                   <a
-                    href={`${API_BASE_ORIGIN}${trx.proofUrl}`}
+                    href={localHref(`${API_BASE_ORIGIN}${trx.proofUrl}`)}
                     target="_blank"
                     rel="noreferrer"
                     className="text-brand-600 underline"

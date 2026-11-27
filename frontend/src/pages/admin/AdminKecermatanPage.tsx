@@ -6,7 +6,8 @@ import { apiGet, apiPut } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/common/PageHeader';
-import { AdminPanel, FormField, FormSection, formSelectClassName } from '@/components/admin/ExamSetFormUi';
+import { AdminPanel, FormField, FormSection } from '@/components/admin/ExamSetFormUi';
+import { formSelectClassName } from '@/components/admin/examFormFields';
 import { CERMAT_MODE_LABELS, type CermatConfig, type CermatMode } from '@/types/cermat';
 
 type PsikoTryoutConfig = {

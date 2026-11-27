@@ -1,3 +1,4 @@
+import { localHref } from '@/lib/media';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -182,7 +183,7 @@ export function AdminMaterialsPage() {
                     Hapus
                   </Button>
                   <Button size="sm" asChild>
-                    <a href={material.fileUrl} target="_blank" rel="noreferrer">
+                    <a href={localHref(material.fileUrl)} target="_blank" rel="noreferrer">
                       Buka
                     </a>
                   </Button>

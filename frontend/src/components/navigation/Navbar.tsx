@@ -8,8 +8,12 @@ import { cn } from '@/utils/cn';
 import { useAuth } from '@/hooks/useAuth';
 
 export function Navbar() {
-  const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  return <RouteNavbar key={pathname} pathname={pathname} />;
+}
+
+function RouteNavbar({ pathname }: { pathname: string }) {
+  const [open, setOpen] = useState(false);
   const { isAuthenticated } = useAuth();
 
   useEffect(() => {
@@ -21,9 +25,6 @@ export function Navbar() {
     };
   }, [open]);
 
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-100 bg-white">

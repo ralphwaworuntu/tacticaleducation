@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getAssetUrl } from '@/lib/media';
+import { getAssetUrl, localHref } from '@/lib/media';
 import type { PackageOption } from '@/types/landing';
 import type { LandingItem, LandingResourceConfig } from '@/components/admin/LandingSectionManager';
 import { LandingSectionManager } from '@/components/admin/LandingSectionManager';
@@ -241,16 +241,12 @@ export function AdminLandingPage() {
   });
 
   const [memberBackgroundFile, setMemberBackgroundFile] = useState<File | null>(null);
-  const [memberBackgroundEnabled, setMemberBackgroundEnabled] = useState(true);
+  const [editedBackground, setMemberBackgroundEnabled] = useState<boolean | null>(null);
   const { data: memberBackground } = useQuery({
     queryKey: ['admin-member-background'],
     queryFn: () => apiGet<MemberAreaBackground>('/admin/site/member-background'),
   });
-  useEffect(() => {
-    if (memberBackground) {
-      setMemberBackgroundEnabled(memberBackground.enabled);
-    }
-  }, [memberBackground]);
+  const memberBackgroundEnabled = editedBackground ?? memberBackground?.enabled ?? true;
   const saveMemberBackground = useMutation({
     mutationFn: (payload: FormData) => apiPut('/admin/site/member-background', payload),
     onSuccess: () => {
@@ -492,7 +488,7 @@ export function AdminLandingPage() {
                 </div>
                 <img src={getAssetUrl(item.imageUrl)} alt="Welcome" className="h-32 w-full rounded-xl object-cover" />
                 {item.linkUrl && (
-                  <a href={item.linkUrl} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline">
+                  <a href={localHref(item.linkUrl)} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline">
                     {item.linkUrl}
                   </a>
                 )}

@@ -13,7 +13,7 @@ import { cn } from '@/utils/cn';
 import { liveQuizApi } from '../api';
 import { formatDateTime, formatPoints, formatSeconds, phaseLabel } from '../format';
 import { RichText } from '../ui/shared';
-import { PlayerAvatar } from '../avatars';
+import { PlayerAvatar } from '../PlayerAvatar';
 
 function PlayerDetailRow({ sessionId, playerId }: { sessionId: string; playerId: string }) {
   const { data, isLoading } = useQuery({

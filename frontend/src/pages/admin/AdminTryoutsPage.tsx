@@ -10,21 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { PageHeader } from '@/components/common/PageHeader';
-import {
-  AdminPanel,
-  AdminWorkflowGuide,
-  CategoryPathPreview,
-  CsvQuestionUpload,
-  EntityCard,
-  EntityListEmpty,
-  FormField,
-  FormSection,
-  formSelectClassName,
-  ImageUploadField,
-  NameSlugFields,
-  slugifyExamSlug,
-  useAutoSlug,
-} from '@/components/admin/ExamSetFormUi';
+import { AdminPanel, AdminWorkflowGuide, CategoryPathPreview, CsvQuestionUpload, EntityCard, EntityListEmpty, FormField, FormSection, ImageUploadField, NameSlugFields } from '@/components/admin/ExamSetFormUi';
+import { formSelectClassName, slugifyExamSlug, useAutoSlug } from '@/components/admin/examFormFields';
 
 type TryoutCategory = {
   id: string;
@@ -76,6 +63,12 @@ const defaultTryoutValues = {
   openAt: '',
   closeAt: '',
   isFree: false,
+};
+
+const normalize = (value?: string | null) => (value ?? '').trim().toLowerCase();
+const matchesKeyword = (name?: string | null, slug?: string | null, keyword?: string) => {
+  const key = normalize(keyword);
+  return normalize(name) === key || normalize(slug) === key;
 };
 
 export function AdminTryoutsPage() {
@@ -401,11 +394,6 @@ export function AdminTryoutsPage() {
       tryoutForm.setValue('slug', slugifyExamSlug(watchName));
     }
   }, [watchName, slugManuallyEdited, tryoutForm]);
-  const normalize = (value?: string | null) => (value ?? '').trim().toLowerCase();
-  const matchesKeyword = (name?: string | null, slug?: string | null, keyword?: string) => {
-    const key = normalize(keyword);
-    return normalize(name) === key || normalize(slug) === key;
-  };
   const isSessionOrderRequired =
     matchesKeyword(selectedCategory?.name, selectedCategory?.slug, 'polri') &&
     matchesKeyword(selectedSubCategory?.name, selectedSubCategory?.slug, 'psiko');
@@ -413,7 +401,7 @@ export function AdminTryoutsPage() {
     (item: AdminTryout) =>
       matchesKeyword(item.subCategory.category.name, item.subCategory.category.slug, 'polri') &&
       matchesKeyword(item.subCategory.name, item.subCategory.slug, 'psiko'),
-    [matchesKeyword],
+    [],
   );
   const psikoTryouts = useMemo(
     () =>

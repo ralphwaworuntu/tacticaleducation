@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import katex from 'katex';
-import confetti from 'canvas-confetti';
+import { useAudioPrefs } from './liveEffects';
 import { ArrowDown, ArrowUp, Minus, Music2, Volume2, VolumeX, Wifi } from 'lucide-react';
 import { getAssetUrl } from '@/lib/media';
 import { QuizImage } from './QuizImage';
@@ -16,7 +16,7 @@ import '../live-quiz.css';
 
 type Segment = { kind: 'text' | 'math' | 'block'; value: string };
 
-export function splitMath(input: string): Segment[] {
+function splitMath(input: string): Segment[] {
   const segments: Segment[] = [];
   const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
   let last = 0;
@@ -89,24 +89,6 @@ export function OptionContent({
 /* ------------------------------------------------------------------ */
 
 /** Sisa ms hingga deadline (jam server), diperbarui ~10x/detik. */
-export function useRemainingMs(deadlineAt: number | null | undefined, getNow: () => number, active = true) {
-  const compute = () => (deadlineAt ? Math.max(0, deadlineAt - getNow()) : 0);
-  const [remaining, setRemaining] = useState(compute);
-  const getNowRef = useRef(getNow);
-  getNowRef.current = getNow;
-  useEffect(() => {
-    if (!active || !deadlineAt) {
-      setRemaining(0);
-      return;
-    }
-    const update = () => setRemaining(Math.max(0, deadlineAt - getNowRef.current()));
-    update();
-    const timer = window.setInterval(update, 100);
-    return () => window.clearInterval(timer);
-  }, [deadlineAt, active]);
-  return remaining;
-}
-
 /** Timer lingkaran: emas -> oranye -> merah, berdenyut saat <= 5 detik. */
 export function TimerRing({
   remainingMs,
@@ -180,7 +162,6 @@ export function AnimatedNumber({
   const [display, setDisplay] = useState(animate ? from : value);
   useEffect(() => {
     if (!animate) {
-      setDisplay(value);
       return;
     }
     const start = performance.now();
@@ -194,19 +175,12 @@ export function AnimatedNumber({
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value, from, durationMs, animate]);
-  return <span className={cn('tabular-nums', className)}>{display.toLocaleString('id-ID')}</span>;
+  return <span className={cn('tabular-nums', className)}>{(animate ? display : value).toLocaleString('id-ID')}</span>;
 }
 
 /* ------------------------------------------------------------------ */
 /* Kontrol suara (musik & efek terpisah)                                  */
 /* ------------------------------------------------------------------ */
-
-export function useAudioPrefs() {
-  return useSyncExternalStore(
-    (listener) => liveAudio.subscribe(listener),
-    () => liveAudio.getSnapshot(),
-  );
-}
 
 export function SoundToggle({ className, showVolume = false }: { className?: string; showVolume?: boolean }) {
   useAudioPrefs();
@@ -325,19 +299,6 @@ export function RankDelta({ delta }: { delta: number | null | undefined }) {
 /* ------------------------------------------------------------------ */
 /* Confetti                                                               */
 /* ------------------------------------------------------------------ */
-
-const CONFETTI_COLORS = ['#FFD166', '#2575FC', '#2DD4A7', '#F36FB6', '#8056ED', '#19C6E6', '#FFFFFF'];
-
-export function fireConfetti(options: { enabled: boolean; intensity?: 'big' | 'small' }) {
-  if (!options.enabled) return;
-  const big = options.intensity !== 'small';
-  const colors = CONFETTI_COLORS;
-  confetti({ particleCount: big ? 140 : 60, spread: 80, origin: { y: 0.65 }, colors, disableForReducedMotion: true });
-  if (big) {
-    window.setTimeout(() => confetti({ particleCount: 90, angle: 60, spread: 70, origin: { x: 0, y: 0.7 }, colors, disableForReducedMotion: true }), 250);
-    window.setTimeout(() => confetti({ particleCount: 90, angle: 120, spread: 70, origin: { x: 1, y: 0.7 }, colors, disableForReducedMotion: true }), 450);
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* Kerangka layar                                                         */

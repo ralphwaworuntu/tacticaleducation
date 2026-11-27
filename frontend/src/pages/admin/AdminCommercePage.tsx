@@ -1,3 +1,4 @@
+import { localHref } from '@/lib/media';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -496,7 +497,7 @@ export function AdminCommercePage() {
                     </p>
                     {trx.proofUrl && (
                       <a
-                        href={`${API_BASE_ORIGIN}${trx.proofUrl}`}
+                        href={localHref(`${API_BASE_ORIGIN}${trx.proofUrl}`)}
                         target="_blank"
                         rel="noreferrer"
                         className="text-xs text-brand-600 underline"

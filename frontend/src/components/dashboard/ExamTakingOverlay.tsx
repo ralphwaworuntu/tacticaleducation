@@ -28,7 +28,11 @@ type ExamTakingOverlayProps = {
   children: ReactNode;
 };
 
-export function ExamTakingOverlay({
+export function ExamTakingOverlay(props: ExamTakingOverlayProps) {
+  return props.open ? <OpenExamTakingOverlay {...props} /> : null;
+}
+
+function OpenExamTakingOverlay({
   open,
   eyebrow,
   title,
@@ -59,7 +63,6 @@ export function ExamTakingOverlay({
 
   useEffect(() => {
     if (!open) {
-      setMenuOpen(false);
       return undefined;
     }
     const prevOverflow = document.body.style.overflow;

@@ -1,3 +1,4 @@
+import { localHref } from '@/lib/media';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
@@ -85,7 +86,7 @@ export function MaterialsPage() {
                     <span>{material.type}</span>
                   </div>
                   <Button asChild variant="outline">
-                    <a href={material.fileUrl} target="_blank" rel="noreferrer">
+                    <a href={localHref(material.fileUrl)} target="_blank" rel="noreferrer">
                       Akses Materi
                     </a>
                   </Button>

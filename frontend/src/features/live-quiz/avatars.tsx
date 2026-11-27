@@ -1,6 +1,5 @@
-import { memo } from 'react';
+import { Eyes, Smile, Cheeks, Shoulders, Star, INK } from './AvatarShapes';
 import type { ReactNode } from 'react';
-import { cn } from '@/utils/cn';
 
 /**
  * Katalog 16 karakter Live Quiz 2.0. Semua ilustrasi digambar sendiri sebagai SVG berlapis
@@ -17,45 +16,6 @@ export type AvatarMeta = {
   accent: string;
   art: () => ReactNode;
 };
-
-const INK = '#1B2A41';
-
-function Eyes({ y = 50, gap = 11, r = 3.4, color = INK }: { y?: number; gap?: number; r?: number; color?: string }) {
-  return (
-    <g>
-      <circle cx={50 - gap} cy={y} r={r} fill={color} />
-      <circle cx={50 + gap} cy={y} r={r} fill={color} />
-      <circle cx={50 - gap + 1.1} cy={y - 1.2} r={r * 0.36} fill="#fff" />
-      <circle cx={50 + gap + 1.1} cy={y - 1.2} r={r * 0.36} fill="#fff" />
-    </g>
-  );
-}
-
-function Smile({ y = 60, w = 7, color = INK }: { y?: number; w?: number; color?: string }) {
-  return <path d={`M${50 - w} ${y} Q50 ${y + 7} ${50 + w} ${y}`} stroke={color} strokeWidth={2.4} strokeLinecap="round" fill="none" />;
-}
-
-function Cheeks({ y = 57, gap = 16, color = '#F36FB6' }: { y?: number; gap?: number; color?: string }) {
-  return (
-    <g opacity={0.5}>
-      <ellipse cx={50 - gap} cy={y} rx={4.2} ry={2.8} fill={color} />
-      <ellipse cx={50 + gap} cy={y} rx={4.2} ry={2.8} fill={color} />
-    </g>
-  );
-}
-
-function Shoulders({ color, stroke }: { color: string; stroke?: string }) {
-  return <path d="M14 104 C14 82 32 74 50 74 C68 74 86 82 86 104Z" fill={color} {...(stroke ? { stroke, strokeWidth: 1.5 } : {})} />;
-}
-
-function Star({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: string }) {
-  const points = Array.from({ length: 10 }, (_, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    const radius = i % 2 === 0 ? r : r * 0.45;
-    return `${(cx + Math.cos(angle) * radius).toFixed(1)},${(cy + Math.sin(angle) * radius).toFixed(1)}`;
-  }).join(' ');
-  return <polygon points={points} fill={fill} />;
-}
 
 const MANE_ANGLES = Array.from({ length: 12 }, (_, i) => (i * Math.PI * 2) / 12);
 
@@ -427,7 +387,6 @@ export const AVATARS: AvatarMeta[] = [
   },
 ];
 
-export const AVATAR_IDS = AVATARS.map((a) => a.id);
 const BY_ID = new Map(AVATARS.map((a) => [a.id, a]));
 
 /** FNV-1a: SAMA dengan backend (liveAvatars.ts) agar avatar default konsisten di semua layar. */
@@ -448,42 +407,3 @@ export function defaultAvatarFor(seed: string): AvatarMeta {
 export function resolveAvatar(avatarId: string | null | undefined, seed = ''): AvatarMeta {
   return (avatarId ? BY_ID.get(avatarId) : undefined) ?? defaultAvatarFor(seed || avatarId || 'tactical');
 }
-
-type PlayerAvatarProps = {
-  avatarId?: string | null | undefined;
-  /** Seed untuk avatar default (mis. playerId). */
-  seed?: string;
-  /** Ukuran piksel (lebar = tinggi). */
-  size?: number;
-  /** Bingkai bercahaya warna aksen karakter. */
-  ring?: boolean;
-  /** Animasi idle halus (bob). Dimatikan otomatis pada mode lite/reduced. */
-  idle?: boolean;
-  label?: string;
-  className?: string;
-};
-
-function PlayerAvatarImpl({ avatarId, seed = '', size = 48, ring = false, idle = false, label, className }: PlayerAvatarProps) {
-  const avatar = resolveAvatar(avatarId, seed);
-  return (
-    <span
-      role="img"
-      aria-label={label ?? `Karakter ${avatar.name}`}
-      className={cn('lq-avatar relative inline-block shrink-0 overflow-hidden rounded-full', idle && 'lq-avatar-idle', className)}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: avatar.bg,
-        boxShadow: ring ? `0 0 0 ${Math.max(2, size / 22)}px #fff, 0 0 ${size / 3}px ${avatar.accent}` : '0 6px 14px -8px rgba(2, 10, 30, 0.55)',
-      }}
-    >
-      <svg viewBox="0 0 100 100" aria-hidden focusable="false" className="block h-full w-full">
-        <circle cx={34} cy={16} r={46} fill="#fff" opacity={0.2} />
-        {avatar.art()}
-      </svg>
-      <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-black/20" aria-hidden />
-    </span>
-  );
-}
-
-export const PlayerAvatar = memo(PlayerAvatarImpl);

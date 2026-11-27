@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -6,28 +7,20 @@ import { toast } from 'sonner';
 import { getAssetUrl } from '@/lib/media';
 import { cn } from '@/utils/cn';
 import { liveAudio, type Sfx } from '../audio';
-import { PlayerAvatar } from '../avatars';
+import { PlayerAvatar } from '../PlayerAvatar';
 import type { ClientSettings, PublicQuestion } from '../types';
 import { useLiveSession, type LiveState } from '../useLiveSession';
 import { useMotionLevel } from '../useMotionLevel';
-import { AnswerCard, themeFor } from '../ui/AnswerCard';
+import { AnswerCard } from '../ui/AnswerCard';
+import { themeFor } from '../ui/answerThemes';
 import { QuizImage } from '../ui/QuizImage';
 import { AvatarPicker } from '../ui/AvatarPicker';
 import { GameCountdown } from '../ui/Countdown';
 import { GameStage } from '../ui/GameStage';
 import { Leaderboard } from '../ui/Leaderboard';
 import { ReactionPicker } from '../ui/ReactionPicker';
-import {
-  AnimatedNumber,
-  AudioUnlockHint,
-  CenterCard,
-  RankDelta,
-  ReconnectBanner,
-  RichText,
-  SoundToggle,
-  fireConfetti,
-  useRemainingMs,
-} from '../ui/shared';
+import { AnimatedNumber, AudioUnlockHint, CenterCard, RankDelta, ReconnectBanner, RichText, SoundToggle } from '../ui/shared';
+import { fireConfetti, useRemainingMs } from '../ui/liveEffects';
 import { avatarPreference, playerStorage } from './storage';
 
 /* ------------------------------------------------------------------ */
@@ -160,17 +153,11 @@ function PlayerQuestion({
   view: View;
 }) {
   const payload = state.question;
-  const questionIndex = payload?.questionIndex ?? -1;
   const [selected, setSelected] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const remaining = useRemainingMs(payload?.deadlineAt, serverNow, !state.questionClosed);
 
-  useEffect(() => {
-    setSelected([]);
-    setSending(false);
-    setProblem(null);
-  }, [questionIndex]);
 
   if (!payload) return null;
   const question = payload.question;
@@ -485,9 +472,6 @@ function PlayerFinal({ state, view }: { state: LiveState; view: View }) {
 function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: string }) {
   const navigate = useNavigate();
   const settingsRef = useRef<ClientSettings | null>(null);
-  const [settingsForMotion, setSettingsForMotion] = useState(true);
-  const mo = useMotionLevel(settingsForMotion);
-  const view: View = { animate: mo.animate, fancy: mo.fancy };
 
   const sfx = useCallback((name: Sfx) => {
     if (settingsRef.current?.soundEnabled === false) return;
@@ -520,10 +504,9 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
   );
 
   const { state, submit, serverNow, setAvatar, sendReaction, retry } = useLiveSession({ role: 'player', sessionId, playerToken, onEvent });
-  settingsRef.current = state.settings;
-  useEffect(() => {
-    setSettingsForMotion(state.settings?.animationsEnabled ?? true);
-  }, [state.settings?.animationsEnabled]);
+  useLayoutEffect(() => { settingsRef.current = state.settings; }, [state.settings]);
+  const mo = useMotionLevel(state.settings?.animationsEnabled ?? true);
+  const view: View = { animate: mo.animate, fancy: mo.fancy };
   const status = state.status;
 
   const leave = useCallback(() => {
@@ -591,7 +574,7 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
         body = <PlayerCountdown state={state} serverNow={serverNow} sfx={sfx} view={view} />;
         break;
       case 'QUESTION_ACTIVE':
-        body = <PlayerQuestion state={state} serverNow={serverNow} submit={submit} sfx={sfx} view={view} />;
+        body = <PlayerQuestion key={state.question?.questionIndex ?? -1} state={state} serverNow={serverNow} submit={submit} sfx={sfx} view={view} />;
         break;
       case 'QUESTION_RESULT':
         body = <PlayerResult state={state} view={view} />;
