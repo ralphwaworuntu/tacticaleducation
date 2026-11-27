@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('node:util');
+const { validateDatabase } = require('./database.cjs');
 
 const ROOT = String.raw`C:\Users\user\Documents\tactical-ai-office-dev`;
 const WORKTREE = 'tactical-ai-office-dev';
@@ -40,7 +41,7 @@ function checkProfile(profile, fields) {
   const url = test ? fields.TEST_DATABASE_URL : fields.DATABASE_URL;
   if (test && !url) throw Error('E_TEST_URL_REQUIRED');
   if (test ? 'DATABASE_URL' in fields : 'TEST_DATABASE_URL' in fields) throw Error('E_ENV_FORBIDDEN_KEY');
-  if (!url) throw Error('E_DB_URL_EMPTY');
+  validateDatabase(url, profile);
   return { ...fields, DATABASE_URL: url };
 }
 
