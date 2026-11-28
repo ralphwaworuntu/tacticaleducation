@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { Color, MathUtils, MeshStandardMaterial, SphereGeometry, type Group } from 'three';
+import { Color, MathUtils, MeshStandardMaterial, SphereGeometry, type Group, type Texture } from 'three';
 import { CORRIDOR_Z, MEETING, THEME, type Appearance, type QualityProfile } from './officeConfig';
 import { G, mat } from './shared';
 import { labelTexture } from './labels';
@@ -109,6 +109,12 @@ type Props = {
   active: boolean; selected: boolean; reduced: boolean; chip: 'none' | 'code' | 'full'; onSelect: () => void; report?: (x: number, z: number) => void;
 };
 
+/** Memasang tekstur wajah pada material three.js milik karakter (objek GPU, bukan state React). */
+function setFaceMap(material: MeshStandardMaterial, map: Texture) {
+  material.map = map;
+  material.needsUpdate = true;
+}
+
 export function Character({ code, look, status, spots, quality, active, selected, reduced, chip, onSelect, report }: Props) {
   const visual = visualFor(status);
   const inactive = status === 'Nonaktif';
@@ -165,7 +171,7 @@ export function Character({ code, look, status, spots, quality, active, selected
   useEffect(() => () => { Object.values(mats).forEach(material => material.dispose()); }, [mats]);
 
   const expression = expressionFor(status);
-  useEffect(() => { mats.face.map = faceTexture(code, look, expression); mats.face.needsUpdate = true; }, [mats, code, look, expression]);
+  useEffect(() => { setFaceMap(mats.face, faceTexture(code, look, expression)); }, [mats, code, look, expression]);
   const badge = useMemo(() => labelTexture(code, { width: 192, height: 96, bg: '#f5f7fa', fg: '#0b1f45', border: '#d4af37' }), [code]);
 
   useFrame((state, delta) => {

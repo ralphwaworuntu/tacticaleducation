@@ -1,5 +1,5 @@
 {
-  "b62411e492874141ec5295f356644884e914112388c02be6e7fe5f00e393814e": [
+  "d11d9fd3832da5b41f1d766f56a03218b048cb6d487dde558c34eacdc2db492d": [
     [2,13458,"https://react.dev/errors/","react-dom/cjs/react-dom.production.js:14","Teks pesan galat React"],
     [2,17075,"https://react.dev/errors/","react-dom/cjs/react-dom-client.production.js:19","Teks pesan galat React"],
     [9,87206,"http://www.w3.org/2000/svg","react-dom/cjs/react-dom-client.production.js:8070","Namespace DOM, atribut XML atau markup SVG/MathML"],
@@ -42,13 +42,13 @@
     [92,11996,"https://contoh.com/opsi-${Z?.toLowerCase(","src/pages/admin/AdminWordConverterPage.tsx:1009","Teks bantuan atau placeholder, tanpa href/src"],
     [92,12714,"https://contoh.com/pembahasan.jpg","src/pages/admin/AdminWordConverterPage.tsx:1042","Teks bantuan atau placeholder, tanpa href/src"]
   ],
-  "46a5a02afeedffe69ec3e4a8206ecd040b9219af27437c8ab7435c3b7b978a3c": [
+  "d6ded4ddf157d5c1e2fcb1c9643717e4d746c912a250e83881fa00e61c2642b1": [
     [1,35439,"https://socket.io/docs/v3/migrating-from-2-x-to-3-0/","socket.io-client/build/esm/socket.js:488","Teks diagnostik pustaka, tanpa navigasi"]
   ],
-  "bfba8a3775f114ef3d4d3bc6af98332f9346e3ae1bc0556995c7ae8fb3d41201": [
+  "d70c7e4117033a75ae31a71d04139c66a394ea350369cb3e42f82db5245d2d80": [
     [1,32774,"http://192.168.x.x:5173","src/features/live-quiz/host/LiveHostPage.tsx:128","Teks bantuan atau placeholder, tanpa href/src"]
   ],
-  "bc14e8912b106fe4e291196161afe4045057757417b6530f3cc1fa406e5c4c3a": [
+  "3b80f5f202e29bcd0ca37a166069b4238c67ee41701226963a304faa2eb19cb3": [
     [1,32725,"https://react.dev/errors/","react-dom/cjs/react-dom.production.js:14","Teks pesan galat React"],
     [12,1896,"https://docs.pmnd.rs/react-three-fiber/api/objects#using-3rd-party-objects-declaratively","@react-three/fiber/dist/events-e51d7528.esm.js:1381","Teks pesan galat R3F"],
     [12,17887,"https://github.com/react-spring/react-use-measure/#resize-observer-polyfills","react-use-measure/dist/index.js:1","Teks peringatan konsol"],
@@ -56,7 +56,7 @@
     [83,17,"https://www.iquilezles.org/www/articles/intersectors/intersectors.htm","@react-three/drei/core/Image.js:52","Komentar di dalam teks shader"],
     [167,5715,"https://raw.githack.com/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/","@react-three/drei/core/useEnvironment.js:8","Konstanta preset HDRI drei, hanya dibaca bila prop preset diberikan. Environment di OfficeScene.tsx memakai Lightformer (children) tanpa preset, files, map atau ground, sehingga EnvironmentPortal tidak memanggil useEnvironment. CSP juga menolak koneksi eksternal"]
   ],
-  "40faf2f34f90b31c2f00dc785f90d3fd6aba3281466a9c1ad562d3ef82ac137b": [
+  "9dc99c219c6b20653f4704e3d3f31722547d71e52f858bd5614998d261b24e1b": [
     [251,5312,"http://www.w3.org/2000/svg","katex/dist/katex.mjs:1307","Namespace DOM, atribut XML atau markup SVG/MathML"],
     [251,5574,"http://www.w3.org/2000/svg","katex/dist/katex.mjs:1319","Namespace DOM, atribut XML atau markup SVG/MathML"],
     [251,5903,"http://www.w3.org/2000/svg","katex/dist/katex.mjs:1340","Namespace DOM, atribut XML atau markup SVG/MathML"],
@@ -65,7 +65,7 @@
     [251,98038,"http://www.w3.org/1998/Math/MathML","katex/dist/katex.mjs:5936","Namespace DOM, atribut XML atau markup SVG/MathML"],
     [251,101450,"http://www.w3.org/1998/Math/MathML","katex/dist/katex.mjs:6189","Namespace DOM, atribut XML atau markup SVG/MathML"]
   ],
-  "29b09b1fcfaf6aa5ddad014562eed96f40c11d5b8eef9c999410e4d2ed15d928": [
+  "82392f8d716fea306c501062610d5ac2cf34c849beb4da38d11c2d8ee661f714": [
     [2,8470,"http://www.w3.org/1999/xhtml","three/src/utils.js createElementNS","Pengenal namespace XHTML"]
   ]
 }

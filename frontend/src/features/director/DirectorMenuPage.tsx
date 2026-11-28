@@ -1,6 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Construction, ExternalLink, Globe2 } from 'lucide-react';
 import { useDirectorMenus, useOfficeSnapshot } from './api';
+import { createElement } from 'react';
 import { menuIcon } from './menuIcons';
 import { MENU_MAPPING } from './menuMapping';
 
@@ -14,14 +15,14 @@ export function DirectorMenuPage() {
   if (!menu) return <Navigate to="/direktur" replace />;
   if (menu.slug === 'kantor-ai') return <Navigate to="/direktur/kantor-ai" replace />;
   const group = catalog.data?.groups.find(item => item.id === menu.group);
-  const Icon = menuIcon(menu.slug);
+  const icon = createElement(menuIcon(menu.slug), { className: 'h-7 w-7 text-[#e7c978]', 'aria-hidden': true });
   const mapping = menu ? MENU_MAPPING[menu.slug] : undefined;
   const owners = (snapshot.data?.staff ?? []).filter(person => person.menus.includes(menu.no));
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <p className="text-xs uppercase tracking-[0.2em] text-[#e7c978]">{group?.label} · Menu {String(menu.no).padStart(2, '0')}</p>
-      <h1 className="flex items-center gap-3 text-2xl font-bold text-white"><Icon className="h-7 w-7 text-[#e7c978]" aria-hidden="true" />{menu.title}</h1>
+      <h1 className="flex items-center gap-3 text-2xl font-bold text-white">{icon}{menu.title}</h1>
 
       {mapping && (
         <section aria-label="Sumber data dan fungsi" className="rounded-2xl border border-emerald-400/40 bg-emerald-400/5 p-5">

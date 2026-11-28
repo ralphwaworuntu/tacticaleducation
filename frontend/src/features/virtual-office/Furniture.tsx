@@ -11,6 +11,7 @@ import { visualFor } from './statusVisuals';
 type V3 = [number, number, number];
 
 /** Palet material bersama: navy, emas, perak/aluminium, kayu, kulit dan kaca. */
+// eslint-disable-next-line react-refresh/only-export-components -- konstanta material bersama; hanya memengaruhi hot reload dev
 export const P = {
   navy: mat(THEME.navy, { roughness: 0.4, metalness: 0.2 }),
   navyMid: mat(THEME.navyMid, { roughness: 0.5 }),
@@ -206,16 +207,16 @@ export function Workstation({ deskX: x, deskZ: z, status, code, monitors = 1, sh
 }
 
 export function Hologram({ x, y, z, color }: { x: number; y: number; z: number; color: string }) {
-  const bars = [useRef<Mesh>(null), useRef<Mesh>(null), useRef<Mesh>(null), useRef<Mesh>(null)];
+  const bars = useRef<Array<Mesh | null>>([null, null, null, null]);
   useFrame(state => {
     const t = state.clock.elapsedTime;
-    bars.forEach((bar, index) => { if (bar.current) bar.current.scale.y = 0.18 + Math.abs(Math.sin(t * 1.6 + index * 1.1)) * 0.34; });
+    bars.current.forEach((bar, index) => { if (bar) bar.scale.y = 0.18 + Math.abs(Math.sin(t * 1.6 + index * 1.1)) * 0.34; });
   });
   return (
     <group position={[x, y, z]}>
       <Cyl p={[0, -0.22, 0]} s={[0.34, 0.02, 0.34]} m={P.graphite} low />
-      {bars.map((bar, index) => (
-        <mesh key={index} ref={bar} geometry={G.box} position={[(index - 1.5) * 0.1, 0, 0]} scale={[0.06, 0.3, 0.06]}>
+      {[0, 1, 2, 3].map(index => (
+        <mesh key={index} ref={node => { bars.current[index] = node; }} geometry={G.box} position={[(index - 1.5) * 0.1, 0, 0]} scale={[0.06, 0.3, 0.06]}>
           <meshBasicMaterial color={color} transparent opacity={0.75} />
         </mesh>
       ))}

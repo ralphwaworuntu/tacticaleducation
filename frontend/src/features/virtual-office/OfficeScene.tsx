@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CameraControls, Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import type { PerspectiveCamera } from 'three';
@@ -26,7 +26,12 @@ function fitDistance(width: number, height: number, fovDeg: number, aspect: numb
   return Math.max(height / (2 * half), width / (2 * half * aspect));
 }
 
-function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Positions; reduced: boolean }) {
+/** Mengubah objek kamera three.js milik R3F di luar pohon komponen React (bukan state React). */
+function applyFov(cam: PerspectiveCamera, fov: number) {
+  if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+}
+
+function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: RefObject<Positions>; reduced: boolean }) {
   const controls = useRef<CameraControls>(null);
   const { size, camera } = useThree();
   const first = useRef(true);
@@ -35,8 +40,7 @@ function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Pos
   const fov = portrait ? 38 : ISO.fov;
 
   useEffect(() => {
-    const cam = camera as PerspectiveCamera;
-    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    applyFov(camera as PerspectiveCamera, fov);
   }, [camera, fov]);
 
   useEffect(() => {
@@ -59,7 +63,7 @@ function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Pos
       }
       case 'staff': {
         const station = stationOf(focus.code);
-        const at = positions.get(focus.code);
+        const at = positions.current.get(focus.code);
         const x = at?.x ?? station?.desk[0] ?? 0;
         const z = at?.z ?? (station ? station.desk[1] - 0.55 : 0);
         target = [x, floorBase(station?.floor ?? 1) + 1.1, z]; distance = portrait ? 8.2 : 6.6; elevation = 0.5; azimuth = 0.75; break;
@@ -79,7 +83,7 @@ function CameraRig({ focus, positions, reduced }: { focus: Focus; positions: Pos
     const c = controls.current;
     if (c) updateLod(c.distance);
     if (!c || focus.level !== 'staff') return;
-    const at = positions.get(focus.code);
+    const at = positions.current.get(focus.code);
     const station = stationOf(focus.code);
     if (!at || !station) return;
     void c.moveTo(at.x, floorBase(station.floor) + 1.1, at.z, !reduced);
@@ -145,7 +149,7 @@ export default function OfficeScene({ quality, reduced, paused, focus, staff, on
       )}
       <Building quality={quality} reduced={reduced} focus={focus} focusedFloor={focusedFloorOf(focus)} staff={staff}
         onPickFloor={onPickFloor} onPickRoom={onPickRoom} onPickStaff={onPickStaff} report={report} />
-      <CameraRig focus={focus} positions={positions.current} reduced={reduced} />
+      <CameraRig focus={focus} positions={positions} reduced={reduced} />
     </Canvas>
   );
 }

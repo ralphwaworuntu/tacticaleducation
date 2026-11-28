@@ -243,7 +243,10 @@ export function useLogoTexture(): Texture | null {
   useEffect(() => {
     let live = true;
     const existing = cachedTexture('logo');
-    if (existing) { setTexture(existing); return; }
+    if (existing) {
+      void Promise.resolve().then(() => { if (live) setTexture(existing); });
+      return () => { live = false; };
+    }
     void loadLogo().then(() => {
       if (!live || !logoCanvas) return;
       const source = logoCanvas;
