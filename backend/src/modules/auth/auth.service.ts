@@ -11,6 +11,7 @@ import { sendVerificationEmail } from '../../utils/mailer';
 import { HttpError } from '../../middlewares/errorHandler';
 import type { ChangePasswordInput, LoginInput, RegisterInput, UpdateProfileInput } from './auth.schemas';
 import type { Prisma } from '@prisma/client';
+import type { AppRole } from '../access/access.policy';
 
 const REFERRAL_PREFIX = 'TACT';
 
@@ -115,7 +116,7 @@ async function createSession(userId: string, { bumpSession }: { bumpSession: boo
 async function issueTokens(user: {
   id: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
+  role: AppRole;
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -219,7 +220,7 @@ export async function loginUser(input: LoginInput) {
     });
   }
 
-  if (user.role === 'DIRECTOR') {
+  if (user.role === 'DIRECTOR' || (user.role as string) === 'TUTOR') {
     // Direktur tidak memiliki area member/paket; satu sesi aktif (login baru mencabut sesi lama).
     return createSession(user.id, { bumpSession: true });
   }
@@ -233,7 +234,7 @@ export async function refreshTokens(refreshToken: string) {
     const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as {
       sub: string;
       email: string;
-      role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
+      role: AppRole;
       sessionVersion: number;
     };
 
@@ -271,7 +272,7 @@ export async function refreshTokens(refreshToken: string) {
       }
     }
 
-    if (user.role !== 'DIRECTOR') await ensureMemberArea(user.id);
+    if (user.role !== 'DIRECTOR' && (user.role as string) !== 'TUTOR') await ensureMemberArea(user.id);
     return createSession(user.id, { bumpSession: false });
   } catch (error) {
     throw new HttpError('Invalid refresh token', 401);

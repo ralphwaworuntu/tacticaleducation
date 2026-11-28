@@ -86,6 +86,13 @@ const DirectorLayout = lazy(() => import('@/features/director/DirectorLayout').t
 const DirectorHomePage = lazy(() => import('@/features/director/DirectorHomePage').then((m) => ({ default: m.DirectorHomePage })));
 const DirectorMenuPage = lazy(() => import('@/features/director/DirectorMenuPage').then((m) => ({ default: m.DirectorMenuPage })));
 const VirtualOfficePage = lazy(() => import('@/features/virtual-office/VirtualOfficePage').then((m) => ({ default: m.VirtualOfficePage })));
+const TutorHomePage = lazy(() => import('@/features/tutor/TutorPages').then((m) => ({ default: m.TutorHomePage })));
+const TutorSchedulePage = lazy(() => import('@/features/tutor/TutorPages').then((m) => ({ default: m.TutorSchedulePage })));
+const TutorAttendancePage = lazy(() => import('@/features/tutor/TutorPages').then((m) => ({ default: m.TutorAttendancePage })));
+const TutorEvaluationPage = lazy(() => import('@/features/tutor/TutorPages').then((m) => ({ default: m.TutorEvaluationPage })));
+const TutorDocumentationPage = lazy(() => import('@/features/tutor/TutorPages').then((m) => ({ default: m.TutorDocumentationPage })));
+const TutorReportPage = lazy(() => import('@/features/tutor/TutorPages').then((m) => ({ default: m.TutorReportPage })));
+const TutorHistoryPage = lazy(() => import('@/features/tutor/TutorPages').then((m) => ({ default: m.TutorHistoryPage })));
 const LiveHostPage = lazy(() => import('@/features/live-quiz/host/LiveHostPage').then((m) => ({ default: m.LiveHostPage })));
 const LiveJoinPage = lazy(() => import('@/features/live-quiz/player/LiveJoinPage').then((m) => ({ default: m.LiveJoinPage })));
 const LivePlayPage = lazy(() => import('@/features/live-quiz/player/LivePlayPage').then((m) => ({ default: m.LivePlayPage })));
@@ -158,7 +165,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="/admin" element={<ProtectedRoute roles={['ADMIN']} />}>
+      <Route path="/admin" element={<ProtectedRoute roles={['ADMIN', 'DIRECTOR', 'TUTOR']} />}>
         <Route element={<AdminLayout />}>
           <Route index element={<AdminDashboardPage />} />
           <Route path="landing" element={<AdminLandingPage />} />
@@ -188,6 +195,19 @@ export default function App() {
         </Route>
       </Route>
 
+      {/* Portal Tutor: shell yang sama dengan Website Management, menu dan fungsi dibatasi peran TUTOR. */}
+      <Route path="/tutor" element={<ProtectedRoute roles={['TUTOR']} />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<TutorHomePage />} />
+          <Route path="jadwal" element={<TutorSchedulePage />} />
+          <Route path="absensi" element={<TutorAttendancePage />} />
+          <Route path="evaluasi" element={<TutorEvaluationPage />} />
+          <Route path="dokumentasi" element={<TutorDocumentationPage />} />
+          <Route path="laporan" element={<TutorReportPage />} />
+          <Route path="riwayat" element={<TutorHistoryPage />} />
+        </Route>
+      </Route>
+
       {/* Portal Direktur: peran DIRECTOR terpisah dari ADMIN; otorisasi final tetap di backend. */}
       <Route path="/direktur" element={<ProtectedRoute roles={['DIRECTOR']} />}>
         <Route element={<DirectorLayout />}>
@@ -202,7 +222,7 @@ export default function App() {
       <Route path="/live/play/:sessionId" element={<LivePlayPage />} />
 
       {/* Live Quiz: layar tutor layar penuh (di luar AdminLayout) */}
-      <Route path="/admin/live-quiz/host/:sessionId" element={<ProtectedRoute roles={['ADMIN']} />}>
+      <Route path="/admin/live-quiz/host/:sessionId" element={<ProtectedRoute roles={['ADMIN', 'DIRECTOR', 'TUTOR']} />}>
         <Route index element={<LiveHostPage />} />
       </Route>
 

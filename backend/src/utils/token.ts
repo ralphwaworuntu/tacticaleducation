@@ -1,10 +1,11 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
+import type { AppRole } from '../modules/access/access.policy';
 
 export function generateAccessToken(payload: {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
+  role: AppRole;
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -18,7 +19,7 @@ export function generateAccessToken(payload: {
 export function generateRefreshToken(payload: {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
+  role: AppRole;
   sessionVersion: number;
 }) {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {

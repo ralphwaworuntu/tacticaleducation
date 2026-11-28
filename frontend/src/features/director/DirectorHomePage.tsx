@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, FlaskConical } from 'lucide-react';
+import { ArrowRight, Building2, FlaskConical, Globe2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useDirectorMenus, useOfficeSnapshot } from './api';
 import { menuIcon } from './menuIcons';
@@ -37,6 +37,14 @@ export function DirectorHomePage() {
         <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#d9b45b] px-4 py-2 text-sm font-semibold text-[#06101f] group-hover:bg-[#f1d98f]">
           Masuki kantor <ArrowRight className="h-4 w-4" />
         </span>
+      </Link>
+
+      <Link to="/admin"
+        className="group block rounded-2xl border border-white/15 bg-white/[0.04] p-5 hover:border-[#d9b45b]/60">
+        <p className="text-xs uppercase tracking-[0.2em] text-[#e7c978]">Ruang kerja 2</p>
+        <h2 className="mt-1 flex items-center gap-2 text-xl font-bold text-white"><Globe2 className="h-5 w-5 text-[#e7c978]" aria-hidden="true" />WEBSITE MANAGEMENT</h2>
+        <p className="mt-1 max-w-2xl text-sm text-slate-300">Seluruh menu Admin existing (konten, Live Quiz, tryout, materi, paket, member, dan pengguna) tanpa login ulang. Data dan fungsinya sama dengan website Tactical Edukasi.</p>
+        <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#e7c978] group-hover:text-[#f1d98f]">Buka Website Management <ArrowRight className="h-4 w-4" /></span>
       </Link>
 
       <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

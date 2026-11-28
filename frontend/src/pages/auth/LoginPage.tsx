@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { AxiosError } from 'axios';
 import { apiPost } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import { homePathForRole } from '@/lib/roles';
+import { canAccessPath, homePathForRole } from '@/lib/roles';
 import type { AuthUser } from '@/store/auth';
 import type { ApiResponse } from '@/types/api';
 import { Button } from '@/components/ui/button';
@@ -42,7 +42,9 @@ export function LoginPage() {
       setSession(payload);
       toast.success('Login berhasil, selamat datang kembali!');
       const defaultPath = homePathForRole(payload.user.role);
-      const redirectTo = (location.state as { from?: Location })?.from?.pathname || defaultPath;
+      // Arahkan berdasarkan peran; tujuan semula hanya dipakai bila peran tersebut berwenang membukanya.
+      const from = (location.state as { from?: Location })?.from?.pathname;
+      const redirectTo = from && canAccessPath(payload.user.role, from) ? from : defaultPath;
       navigate(redirectTo, { replace: true });
     },
     onError: (error) => {

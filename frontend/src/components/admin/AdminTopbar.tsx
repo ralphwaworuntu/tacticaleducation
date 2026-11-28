@@ -6,7 +6,9 @@ import { SidebarToggleButton } from '@/components/dashboard/SidebarToggleButton'
 import { BrandMark } from '@/components/common/BrandMark';
 import { parseNameInitials } from '@/utils/format';
 import { useAdminSidebarStore } from '@/store/adminSidebar';
-import { adminMenu, findNavLabel } from '@/constants/navigation';
+import { findNavLabel, menuForRole } from '@/constants/navigation';
+import { WorkspaceSwitch } from '@/components/common/WorkspaceSwitch';
+import { ROLE_LABEL, type AppRole } from '@/lib/roles';
 import { cn } from '@/utils/cn';
 
 export function AdminTopbar() {
@@ -16,7 +18,10 @@ export function AdminTopbar() {
   const toggleMobileSidebar = useAdminSidebarStore((state) => state.toggleMobile);
   const showBrandInTopbar = !sidebarOpen;
   const location = useLocation();
-  const pageTitle = findNavLabel(location.pathname, adminMenu) ?? 'Admin Panel';
+  const role = user?.role as AppRole | undefined;
+  const isAdminLike = role === 'ADMIN';
+  const portalLabel = role === 'TUTOR' ? 'Portal Tutor' : role === 'DIRECTOR' ? 'Website Management' : 'Admin';
+  const pageTitle = findNavLabel(location.pathname, menuForRole(role)) ?? (role === 'TUTOR' ? 'Portal Tutor' : 'Admin Panel');
 
   return (
     <header className="relative z-20 h-16 shrink-0 border-b border-slate-200/80">
@@ -55,19 +60,22 @@ export function AdminTopbar() {
           ) : null}
 
           <div className="min-w-0 flex-1">
-            <p className="hidden text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-500 sm:block">Admin</p>
+            <p className="hidden text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-500 sm:block">{portalLabel}</p>
             <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">{pageTitle}</h1>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <Button variant="outline" size="sm" className="hidden md:inline-flex" asChild>
-            <Link to="/app">
-              <LayoutDashboard className="mr-2 h-4 w-4" /> Member Area
-            </Link>
-          </Button>
+          <WorkspaceSwitch current="website" />
+          {isAdminLike && (
+            <Button variant="outline" size="sm" className="hidden md:inline-flex" asChild>
+              <Link to="/app">
+                <LayoutDashboard className="mr-2 h-4 w-4" /> Member Area
+              </Link>
+            </Button>
+          )}
           <div className="hidden min-w-0 text-right lg:block">
             <p className="truncate text-sm font-semibold text-slate-900">{user?.name}</p>
-            <p className="text-xs text-slate-500">Administrator</p>
+            <p className="text-xs text-slate-500">{role ? ROLE_LABEL[role] : 'Administrator'}</p>
           </div>
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700 ring-1 ring-brand-100 sm:h-10 sm:w-10">
             {parseNameInitials(user?.name)}

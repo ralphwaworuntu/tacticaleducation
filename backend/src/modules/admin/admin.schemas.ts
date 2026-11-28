@@ -349,7 +349,7 @@ export const transactionStatusSchema = z.object({
 });
 
 export const userRoleSchema = z.object({
-  body: z.object({ role: z.enum(['ADMIN', 'MEMBER']) }),
+  body: z.object({ role: z.enum(['ADMIN', 'MEMBER', 'TUTOR']) }),
   params: idParam.shape.params,
 });
 

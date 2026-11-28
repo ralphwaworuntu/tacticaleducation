@@ -1,9 +1,9 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { homePathForRole } from '@/lib/roles';
+import { canAccessPath, homePathForRole, type AppRole } from '@/lib/roles';
 
 type ProtectedRouteProps = {
-  roles?: Array<'ADMIN' | 'MEMBER' | 'DIRECTOR'>;
+  roles?: AppRole[];
 };
 
 export function ProtectedRoute({ roles }: ProtectedRouteProps) {
@@ -18,9 +18,9 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
     return <Navigate to="/auth/verify" state={{ email: user.email }} replace />;
   }
 
-  if (roles && user && !roles.includes(user.role)) {
-    const fallback = homePathForRole(user.role);
-    return <Navigate to={fallback} replace />;
+  // Dua lapis: daftar peran per ruang kerja + kebijakan rute per peran (mis. Tutor hanya fungsi tertentu di /admin).
+  if (user && ((roles && !roles.includes(user.role)) || !canAccessPath(user.role, location.pathname))) {
+    return <Navigate to={homePathForRole(user.role)} replace />;
   }
 
   return <Outlet />;

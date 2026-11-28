@@ -113,7 +113,50 @@ export const adminMenu: NavSection[] = [
   },
 ];
 
+/** Menu Portal Tutor: fungsi baru di /tutor + fungsi Admin existing yang relevan (komponen dan data yang sama). */
+export const tutorMenu: NavSection[] = [
+  { title: 'Beranda', items: [{ label: 'Ringkasan Tutor', to: '/tutor', exact: true }] },
+  {
+    title: 'Kegiatan Belajar',
+    items: [
+      { label: 'Jadwal Pembelajaran', to: '/tutor/jadwal' },
+      { label: 'Absensi Siswa', to: '/tutor/absensi' },
+      { label: 'Evaluasi Siswa', to: '/tutor/evaluasi' },
+    ],
+  },
+  {
+    title: 'Materi & Soal',
+    items: [
+      { label: 'Materi Pembelajaran', to: '/admin/materials' },
+      { label: 'Bank Soal (Tryout)', to: '/admin/tryouts' },
+      { label: 'Latihan & Tugas', to: '/admin/practice' },
+      { label: 'Konversi Word → CSV', to: '/admin/word-converter' },
+    ],
+  },
+  {
+    title: 'LIVE QUIZ',
+    items: [
+      { label: 'Dashboard Live Quiz', to: '/admin/live-quiz', exact: true },
+      { label: 'Kuis Saya', to: '/admin/live-quiz/kuis' },
+      { label: 'Riwayat & Laporan', to: '/admin/live-quiz/riwayat' },
+    ],
+  },
+  {
+    title: 'Laporan Kegiatan',
+    items: [
+      { label: 'Dokumentasi Kegiatan', to: '/tutor/dokumentasi' },
+      { label: 'Pengajuan Laporan', to: '/tutor/laporan' },
+      { label: 'Riwayat Kegiatan', to: '/tutor/riwayat' },
+    ],
+  },
+];
+
+export function menuForRole(role?: string): NavSection[] {
+  return role === 'TUTOR' ? tutorMenu : adminMenu;
+}
+
 const EXTRA_TITLES: Array<{ prefix: string; exact?: boolean; label: string }> = [
+  { prefix: '/admin/system-monitoring', label: 'Monitoring Sistem' },
   { prefix: '/app/ujian/tryout', label: 'Ujian Tryout' },
   { prefix: '/app/ujian/soal', label: 'Ujian Soal' },
   { prefix: '/admin/live-quiz/host', label: 'Layar Tutor' },

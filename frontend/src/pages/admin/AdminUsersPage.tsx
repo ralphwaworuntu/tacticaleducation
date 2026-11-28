@@ -16,7 +16,7 @@ type AdminUser = {
   name: string;
   email: string;
   phone?: string | null;
-  role: 'ADMIN' | 'MEMBER';
+  role: 'ADMIN' | 'MEMBER' | 'TUTOR' | 'DIRECTOR';
   isActive: boolean;
   createdAt: string;
   memberArea?: { slug: string } | null;
@@ -34,7 +34,7 @@ export function AdminUsersPage() {
   const { data, isLoading } = useQuery({ queryKey: ['admin-users'], queryFn: () => apiGet<AdminUser[]>('/admin/users') });
 
   const mutation = useMutation({
-    mutationFn: (payload: { id: string; role: 'ADMIN' | 'MEMBER' }) => apiPatch(`/admin/users/${payload.id}/role`, { role: payload.role }),
+    mutationFn: (payload: { id: string; role: 'ADMIN' | 'MEMBER' | 'TUTOR' }) => apiPatch(`/admin/users/${payload.id}/role`, { role: payload.role }),
     onSuccess: () => {
       toast.success('Role pengguna diperbarui');
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
@@ -142,13 +142,15 @@ export function AdminUsersPage() {
                         <select
                           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
                           value={user.role}
-                          disabled={roleDisabled || mutation.isPending}
+                          disabled={roleDisabled || user.role === 'DIRECTOR' || mutation.isPending}
                           onChange={(event) =>
-                            mutation.mutate({ id: user.id, role: event.target.value as 'ADMIN' | 'MEMBER' })
+                            mutation.mutate({ id: user.id, role: event.target.value as 'ADMIN' | 'MEMBER' | 'TUTOR' })
                           }
                         >
                           <option value="MEMBER">MEMBER</option>
                           <option value="ADMIN">ADMIN</option>
+                          <option value="TUTOR">TUTOR</option>
+                          {user.role === 'DIRECTOR' && <option value="DIRECTOR">DIRECTOR</option>}
                         </select>
                       </td>
                       <td>

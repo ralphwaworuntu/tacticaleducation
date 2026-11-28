@@ -4,11 +4,12 @@ import { env } from '../config/env';
 import { prisma } from '../config/prisma';
 import { HttpError } from './errorHandler';
 import { isPremiumUser } from '../utils/membership';
+import { canUseAdminArea, canUseLiveQuizAdmin, type AppRole } from '../modules/access/access.policy';
 
 type JwtPayload = {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER' | 'DIRECTOR';
+  role: AppRole;
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -54,11 +55,21 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 }
 
-export function authorize(roles: Array<'ADMIN' | 'MEMBER' | 'DIRECTOR'>) {
+export function authorize(roles: readonly AppRole[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    if (!req.user || !roles.includes(req.user.role as AppRole)) {
       return next(new HttpError('Forbidden', 403));
     }
     return next();
   };
+}
+
+/** Website Management: ADMIN existing dan DIRECTOR penuh; TUTOR hanya fungsi akademik (lihat access.policy). */
+export function authorizeAdminArea(req: Request, _res: Response, next: NextFunction) {
+  return canUseAdminArea(req.user?.role, req.path) ? next() : next(new HttpError('Forbidden', 403));
+}
+
+/** Live Quiz admin: ADMIN, DIRECTOR dan TUTOR, kecuali pengaturan global untuk TUTOR. */
+export function authorizeLiveQuizAdmin(req: Request, _res: Response, next: NextFunction) {
+  return canUseLiveQuizAdmin(req.user?.role, req.path) ? next() : next(new HttpError('Forbidden', 403));
 }

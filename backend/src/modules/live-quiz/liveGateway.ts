@@ -88,15 +88,18 @@ function createLimiter() {
 /* Autentikasi host                                                        */
 /* ---------------------------------------------------------------------- */
 
+/** Penyelenggara Live Quiz: Admin existing, Direktur dan Tutor (sesuai kebijakan akses antar-portal). */
+const HOST_ROLES: readonly string[] = ['ADMIN', 'DIRECTOR', 'TUTOR'];
+
 async function verifyHostToken(token: string): Promise<string | null> {
   try {
     const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as { sub: string; role: string };
-    if (payload.role !== 'ADMIN') return null;
+    if (!HOST_ROLES.includes(payload.role)) return null;
     const account = await prisma.user.findUnique({
       where: { id: payload.sub },
       select: { isActive: true, role: true },
     });
-    if (!account || !account.isActive || account.role !== 'ADMIN') return null;
+    if (!account || !account.isActive || !HOST_ROLES.includes(account.role)) return null;
     return payload.sub;
   } catch {
     return null;

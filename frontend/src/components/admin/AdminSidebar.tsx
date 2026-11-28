@@ -24,8 +24,13 @@ import {
   ListChecks,
   History,
   Settings2,
+  CalendarDays,
+  ClipboardCheck,
+  GraduationCap,
+  Camera,
+  Send,
 } from 'lucide-react';
-import { adminMenu, sectionContainsPath } from '@/constants/navigation';
+import { menuForRole, sectionContainsPath } from '@/constants/navigation';
 import { BrandMark } from '@/components/common/BrandMark';
 import { CollapsibleNavSection } from '@/components/navigation/CollapsibleNavSection';
 import { SidebarToggleButton } from '@/components/dashboard/SidebarToggleButton';
@@ -55,6 +60,13 @@ const menuIcons: Record<string, LucideIcon> = {
   '/admin/activation': BadgeCheck,
   '/admin/monitoring': Users,
   '/admin/users': UserCog,
+  '/tutor': LayoutDashboard,
+  '/tutor/jadwal': CalendarDays,
+  '/tutor/absensi': ClipboardCheck,
+  '/tutor/evaluasi': GraduationCap,
+  '/tutor/dokumentasi': Camera,
+  '/tutor/laporan': Send,
+  '/tutor/riwayat': History,
 };
 
 type AdminSidebarNavLinkProps = {
@@ -145,12 +157,12 @@ function AdminSidebarPanel({
           ) : null}
         </div>
         <span className="mt-2.5 inline-flex rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-          {user?.name ?? 'Administrator'}
+          {user?.role === 'TUTOR' ? 'Portal Tutor' : user?.role === 'DIRECTOR' ? 'Website Management' : (user?.name ?? 'Administrator')}
         </span>
       </div>
 
       <nav className="sidebar-nav min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3">
-        {adminMenu.map((section) => (
+        {menuForRole(user?.role).map((section) => (
           <CollapsibleNavSection
             key={section.title}
             title={section.title}

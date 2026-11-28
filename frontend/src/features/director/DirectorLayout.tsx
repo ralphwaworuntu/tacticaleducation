@@ -6,6 +6,7 @@ import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useDirectorMenus, type DirectorMenu } from './api';
 import { menuIcon } from './menuIcons';
+import { WorkspaceSwitch } from '@/components/common/WorkspaceSwitch';
 
 const quick = [
   { label: 'Beranda', to: '/direktur', icon: Home, end: true },
@@ -56,8 +57,13 @@ function Shell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <header className="hidden items-center justify-between gap-3 border-b border-[#d9b45b]/20 bg-[#07122a] px-5 py-2 lg:flex">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Portal Direktur · Ruang kerja</p>
+          <WorkspaceSwitch current="office" tone="dark" />
+        </header>
         <header className="flex items-center justify-between gap-3 border-b border-[#d9b45b]/20 bg-[#07122a] px-4 py-3 lg:hidden">
           <Brand compact />
+          <WorkspaceSwitch current="office" tone="dark" />
           <button type="button" aria-label="Buka semua menu" onClick={() => setDrawer(true)}
             className="rounded-lg border border-[#d9b45b]/40 p-2 text-[#e7c978] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
             <MenuIcon className="h-5 w-5" />

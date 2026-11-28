@@ -1,7 +1,8 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Construction } from 'lucide-react';
+import { Construction, ExternalLink, Globe2 } from 'lucide-react';
 import { useDirectorMenus, useOfficeSnapshot } from './api';
 import { menuIcon } from './menuIcons';
+import { MENU_MAPPING } from './menuMapping';
 
 /** Halaman menu yang belum dibangun. Sengaja jujur: tidak ada angka, tombol atau data palsu. */
 export function DirectorMenuPage() {
@@ -14,6 +15,7 @@ export function DirectorMenuPage() {
   if (menu.slug === 'kantor-ai') return <Navigate to="/direktur/kantor-ai" replace />;
   const group = catalog.data?.groups.find(item => item.id === menu.group);
   const Icon = menuIcon(menu.slug);
+  const mapping = menu ? MENU_MAPPING[menu.slug] : undefined;
   const owners = (snapshot.data?.staff ?? []).filter(person => person.menus.includes(menu.no));
 
   return (
@@ -21,9 +23,25 @@ export function DirectorMenuPage() {
       <p className="text-xs uppercase tracking-[0.2em] text-[#e7c978]">{group?.label} · Menu {String(menu.no).padStart(2, '0')}</p>
       <h1 className="flex items-center gap-3 text-2xl font-bold text-white"><Icon className="h-7 w-7 text-[#e7c978]" aria-hidden="true" />{menu.title}</h1>
 
+      {mapping && (
+        <section aria-label="Sumber data dan fungsi" className="rounded-2xl border border-emerald-400/40 bg-emerald-400/5 p-5">
+          <p className="flex items-center gap-2 font-semibold text-emerald-200"><Globe2 className="h-5 w-5" aria-hidden="true" />Fungsi tersedia di Website Management</p>
+          <p className="mt-2 text-sm text-slate-300">{mapping.note}</p>
+          {mapping.sources.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {mapping.sources.map(source => (
+                <Link key={source.to} to={source.to} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/50 bg-emerald-300/10 px-3 py-1.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-300/20">
+                  {source.label}<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="rounded-2xl border border-dashed border-[#d9b45b]/50 bg-[#d9b45b]/5 p-5">
-        <p className="flex items-center gap-2 font-semibold text-[#f1d98f]"><Construction className="h-5 w-5" aria-hidden="true" />Belum tersedia</p>
-        <p className="mt-2 text-sm text-slate-300">Menu ini belum dibangun. Fungsinya akan hadir pada Tahap {menu.stage} roadmap (Blueprint bagian {menu.blueprint}). Tidak ada data atau tindakan yang ditampilkan sampai fitur sungguhan tersedia.</p>
+        <p className="flex items-center gap-2 font-semibold text-[#f1d98f]"><Construction className="h-5 w-5" aria-hidden="true" />{mapping ? 'Lapisan AI belum tersedia' : 'Belum tersedia'}</p>
+        <p className="mt-2 text-sm text-slate-300">{mapping ? 'Panel khusus AI untuk menu ini belum dibangun' : 'Menu ini belum dibangun'}. Fungsinya akan hadir pada Tahap {menu.stage} roadmap (Blueprint bagian {menu.blueprint}). Tidak ada data atau tindakan palsu yang ditampilkan sampai fitur sungguhan tersedia.</p>
       </div>
 
       {owners.length > 0 && (
