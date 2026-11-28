@@ -13,3 +13,12 @@ test('renames, missing entries and changed bytes fail the migration manifest',()
   verifyMap(expected,[['a','hash']]);
   for(const entries of [[],[['b','hash']],[['a','other']]]) assert.throws(()=>verifyMap(expected,entries));
 });
+test('only the approved additive migration is split from the 29 historical entries',()=>{
+  const {split}=require('./migrations.cjs');
+  const additive=require('./additive-migrations.json');
+  const result=split([['backend/prisma/migrations/20251224081327_tactical_db/migration.sql','h'],...additive]);
+  assert.equal(result.historical.length,1);
+  assert.deepEqual(result.added,additive);
+  assert.equal(additive.length,1);
+  assert.match(additive[0][0],/_add_director_tutor_roles\/migration\.sql$/);
+});

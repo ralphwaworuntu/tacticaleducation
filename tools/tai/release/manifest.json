@@ -1,0 +1,101 @@
+{
+  "baseRef": "df7ef8874e80cd0dc4a257a4c2f5c076ad8c722e",
+  "baseNote": "origin/main terbaru (memuat perbaikan polling Live Quiz). Snapshot produksi f4f5649 tidak punya satu pun file yang tidak ada di baseRef; branch MAIN safeguard/live-quiz-20261127 (4489167) TIDAK ikut karena berstatus belum diuji dan bukan untuk deployment.",
+  "forbiddenInProduct": [
+    "[A-Za-z]:[\\\\/]Users",
+    "AppData",
+    "LOCALAPPDATA",
+    "TAI_APP_ENV",
+    "TAI_LOCAL_ONLY",
+    "TAI_PUBLIC_DEMO",
+    "E_BROWSER_ORIGIN",
+    "E_DB_PROVISIONING_PENDING",
+    "\\bsafety/",
+    "127\\.0\\.0\\.1",
+    "localhost"
+  ],
+  "rules": [
+    {
+      "category": "product",
+      "note": "Fitur Tactical AI Office. Dibawa ke rilis apa adanya.",
+      "patterns": [
+        "^backend/src/modules/(access|director|tutor)/",
+        "^backend/src/middlewares/auth\\.ts$",
+        "^backend/src/routes/index\\.ts$",
+        "^backend/src/utils/token\\.ts$",
+        "^backend/src/modules/auth/auth\\.service\\.ts$",
+        "^backend/src/modules/admin/admin\\.(controller|schemas)\\.ts$",
+        "^backend/prisma/schema\\.prisma$",
+        "^backend/prisma/migrations/20261128090000_add_director_tutor_roles/",
+        "^backend/prisma/seedGuard\\.ts$",
+        "^backend/tests/(access|director)/",
+        "^frontend/src/features/(director|virtual-office|tutor)/",
+        "^frontend/src/(App\\.tsx|lib/roles\\.ts|store/auth\\.ts|layouts/ProtectedRoute\\.tsx|constants/navigation\\.ts)$",
+        "^frontend/src/components/common/WorkspaceSwitch\\.tsx$",
+        "^frontend/src/components/admin/(AdminSidebar|AdminTopbar)\\.tsx$",
+        "^frontend/src/pages/admin/AdminUsersPage\\.tsx$",
+        "^DEPLOYMENT\\.md$",
+        "^\\.gitattributes$"
+      ]
+    },
+    {
+      "category": "mixed",
+      "note": "Ambil baseRef lalu terapkan patch minimal yang tercatat pada manifest.mixedPatches.",
+      "patterns": [
+        "^backend/src/modules/live-quiz/liveGateway\\.ts$",
+        "^frontend/package(-lock)?\\.json$",
+        "^\\.gitignore$",
+        "^backend/prisma/seed(-premium-member)?\\.ts$",
+        "^frontend/src/pages/auth/LoginPage\\.tsx$"
+      ]
+    },
+    {
+      "category": "local-only",
+      "note": "Alat, bukti dan pengaman development. Tidak dirilis.",
+      "patterns": [
+        "^\\.cursor/",
+        "^\\.cursorignore$",
+        "^\\.githooks/",
+        "^tools/",
+        "^backend/safety/",
+        "^frontend/safety/",
+        "^backend/\\.env\\.example$",
+        "^frontend/\\.env\\.example$",
+        "^backend/tsconfig\\.build\\.json$",
+        "^backend/vitest\\.config\\.ts$",
+        "^frontend/src/lib/local-target\\.ts$",
+        "^frontend/src/components/admin/examFormFields\\.ts$",
+        "^frontend/src/components/dashboard/CermatSvgFrame\\.tsx$",
+        "^frontend/src/features/live-quiz/(AvatarShapes|PlayerAvatar)\\.tsx$",
+        "^frontend/src/features/live-quiz/ui/(answerThemes|liveEffects)\\.ts$"
+      ]
+    },
+    {
+      "category": "guard",
+      "note": "Konfigurasi pengaman Windows/localhost. Rilis memakai versi baseRef (konfigurasi produksi existing).",
+      "patterns": [
+        "^backend/package\\.json$",
+        "^backend/src/(app|server)\\.ts$",
+        "^backend/src/config/",
+        "^backend/scripts/",
+        "^backend/tests/",
+        "^frontend/index\\.html$",
+        "^frontend/vite\\.config\\.ts$",
+        "^frontend/tailwind\\.config\\.js$",
+        "^frontend/src/lib/(api|media)\\.ts$",
+        "^frontend/preview-gambar-hilang\\.html$",
+        "^frontend/public/",
+        "^frontend/src/(components|pages|features/live-quiz)/"
+      ]
+    }
+  ],
+  "mixedPatches": {
+    "backend/src/modules/live-quiz/liveGateway.ts": "Pertahankan origin check baseRef (liveSocketOrigin). Tambahkan hanya HOST_ROLES = ['ADMIN','DIRECTOR','TUTOR'] pada dua pemeriksaan role host.",
+    "frontend/package.json": "Pertahankan scripts baseRef. Tambahkan hanya dependensi three, @react-three/fiber, @react-three/drei dan @types/three. Regenerasi lockfile di CI/hosting, bukan menyalin lockfile lokal.",
+    "frontend/package-lock.json": "Dihasilkan ulang dari package.json rilis.",
+    "frontend/src/pages/auth/LoginPage.tsx": "Pertahankan redirect per peran (homePathForRole/canAccessPath). Pulihkan tautan WhatsApp baseRef; hapus import.meta.env.TAI_LOCAL_ONLY.",
+    ".gitignore": "Gabungkan pola rahasia/dump baru; pastikan pola logs/ dan *.log tidak menyembunyikan source.",
+    "backend/prisma/seed.ts": "Pulihkan seed.ts baseRef lalu tambahkan baris pertama: import { assertSeedAllowed } from './seedGuard'; assertSeedAllowed(process.env);",
+    "backend/prisma/seed-premium-member.ts": "Sama seperti seed.ts: pulihkan baseRef dan tambahkan assertSeedAllowed(process.env) di baris pertama."
+  }
+}

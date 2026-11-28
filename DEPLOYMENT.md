@@ -72,8 +72,7 @@ VITE_WHATSAPP_LINK=https://wa.me/62xxxxxxxxxxx
 ```bash
 cd /var/www/tactical-education/backend
 npm install
-npx prisma migrate deploy
-npx prisma db seed        # optional demo data
+npx prisma migrate deploy   # hanya migration maju; WAJIB backup + uji di salinan terisolasi lebih dulu
 npm run build
 pm2 start dist/server.js --name tactical-api --env production
 pm2 save
@@ -82,6 +81,8 @@ sudo env PATH=$PATH:/home/$USER/.nvm/versions/node/v20.*/bin pm2 startup systemd
 ```
 
 Health check: `curl http://localhost:5000/api/v1/health`.
+
+> **PERINGATAN DATA PRODUKSI (permanen).** Jangan menjalankan `prisma db seed`, `npm run seed`, `prisma migrate reset`, `prisma migrate dev`, `prisma db push`, `DROP`, atau `TRUNCATE` pada database produksi. Seed development memakai `upsert` yang menulis ulang `passwordHash` akun contoh dan dapat menimpa password akun yang sudah ada. Database produksi dipertahankan; hanya `prisma migrate deploy` dari migration maju yang telah diuji pada salinan terisolasi, setelah backup dan uji restore. Detail: `tools/tai/data-preservation-check.md`.
 
 <hr />
 
@@ -174,6 +175,7 @@ sudo certbot renew --dry-run
 
 ```bash
 cd /var/www/tactical-education
+# Sebelum update: backup database, backup backend/uploads dan .env. Jangan menimpa uploads/ maupun .env.
 git pull origin main
 
 cd backend && npm install && npm run build && npx prisma migrate deploy && pm2 restart tactical-api
@@ -191,7 +193,7 @@ Always re-run `npm run lint` and `npm run build` locally before deploying.
 | Issue | Fix |
 | --- | --- |
 | `502 Bad Gateway` | Ensure PM2 process is running; check `pm2 logs` |
-| Migration failures | Verify DB credentials; run `npx prisma migrate resolve --applied <migration>` if needed |
+| Migration failures | Verify DB credentials. Hentikan dan laporkan; jangan mengubah checksum ledger, menandai migrasi dengan `migrate resolve`, atau mengedit migrasi lama tanpa persetujuan Direktur dan uji pada salinan terisolasi |
 | PWA cache stale | Clear browser cache or bump build; confirm `registerSW.js` served |
 | Certbot errors | Wait for DNS propagation; ensure ports 80/443 are open |
 
