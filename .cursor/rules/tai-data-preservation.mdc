@@ -1,0 +1,38 @@
+---
+description: Kebijakan permanen pelestarian data produksi Tactical Edukasi (ZERO DATA LOSS)
+alwaysApply: true
+---
+
+# TACTICAL AI OFFICE — PRODUCTION DATA PRESERVATION (PERMANEN)
+
+Website Tactical Edukasi existing sudah berjalan di hosting dan dipakai siswa. Tactical AI Office adalah **pengembangan** website tersebut, bukan penggantian website atau database. Target: Tactical AI Office berfungsi, website existing tetap berfungsi, seluruh data dan riwayat siswa tetap utuh (ZERO DATA LOSS).
+
+## Wajib dipertahankan
+Akun dan password existing, ID siswa dan relasi antardata, riwayat tryout, latihan soal dan tes kecermatan, nilai dan ranking, materi dan bank soal, riwayat Live Quiz, membership, pembayaran dan transaksi, dokumentasi dan file upload, data orang tua, afiliasi, pengaturan website dan seluruh data existing lain. Pertahankan backward compatibility fungsi dan data.
+
+## Strategi database
+- Hanya perubahan additive dan forward-compatible: tabel, kolom, role dan relasi baru tanpa menghapus data existing.
+- Role ADMIN dan MEMBER tetap berlaku. DIRECTOR dan TUTOR adalah penambahan, bukan penggantian akun lama. Menambah nilai enum hanya dengan menambahkannya di akhir daftar.
+- Pertahankan seluruh 29 `migration.sql` historis dan `migration_lock.toml`. Perubahan baru berupa file additive terpisah (`backend/prisma/additive/`) atau migrasi baru yang disetujui, bukan penyuntingan migrasi lama.
+- Enam perbedaan checksum historis wajib diselesaikan sebelum deployment produksi.
+- `tools/tai/dev-bootstrap.sql` dan seluruh bootstrap schema hanya untuk development lokal. Jangan diterapkan ke database produksi.
+- Jangan memasukkan dump database, kredensial atau data pribadi ke Git.
+
+## Larangan terhadap produksi
+Jangan menjalankan: `prisma migrate reset`, `prisma db push` tanpa prosedur migrasi yang disetujui, `DROP DATABASE`, `DROP TABLE`, `TRUNCATE`, seed development, penggantian database produksi dengan database lokal, penggantian konfigurasi produksi dengan konfigurasi development, atau operasi apa pun yang menghilangkan data dan riwayat existing. Jangan mengakses atau mengubah produksi pada tahap pengembangan.
+
+## Pemisahan source lokal dan produksi
+File pengaman lokal tidak boleh ikut ke produksi: `backend/safety/*`, versi lokal `backend/src/config/env.ts` dan `prisma.ts`, skrip `backend/package.json` yang diarahkan ke `safety/command.cjs`, `backend/prisma/seed.ts` versi nonaktif, `frontend/safety/*`, plugin demo di `frontend/vite.config.ts`. Sebelum deployment, pisahkan atau pulihkan versi produksi dari baseline `6b47928` dan tinjau satu per satu.
+
+## Setiap perubahan baru wajib diperiksa terhadap
+1. Tabel atau kolom existing yang dihapus atau diubah tipe.
+2. Perubahan struktur yang berpotensi menghilangkan data.
+3. Perubahan role yang membuat akun lama tidak bisa login.
+4. Perubahan fitur yang membuat riwayat lama tidak terbaca.
+5. Migration yang berpotensi merusak data.
+Bila kompatibilitas belum terbukti, catat sebagai persyaratan sebelum deployment di `tools/tai/data-preservation-check.md`.
+
+## Syarat sebelum deployment produksi nanti
+Backup database terbaru; backup file upload dan konfigurasi; backup source produksi; uji restore aktual; uji migration pada staging terisolasi; validasi jumlah dan integritas data sebelum dan sesudah; uji login akun existing; uji seluruh fungsi utama existing; rencana rollback; persetujuan Direktur. Git push/pull hanya untuk source code; database produksi tidak diganti.
+
+Jangan mengulang audit berulang. Fokus membangun fitur baru tanpa merusak fitur dan data lama.
