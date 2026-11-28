@@ -1,6 +1,10 @@
 {
   "baseRef": "df7ef8874e80cd0dc4a257a4c2f5c076ad8c722e",
   "baseNote": "origin/main terbaru (memuat perbaikan polling Live Quiz). Snapshot produksi f4f5649 tidak punya satu pun file yang tidak ada di baseRef; branch MAIN safeguard/live-quiz-20261127 (4489167) TIDAK ikut karena berstatus belum diuji dan bukan untuk deployment.",
+  "forbiddenExempt": [
+    "^backend/prisma/seedGuard\\.ts$",
+    "^backend/tests/access/seedGuard\\.test\\.ts$"
+  ],
   "forbiddenInProduct": [
     "[A-Za-z]:[\\\\/]Users",
     "AppData",

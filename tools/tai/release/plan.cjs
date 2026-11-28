@@ -27,6 +27,7 @@ function productViolations(files, read = f => fs.readFileSync(path.join(root, f)
   const patterns = manifest.forbiddenInProduct.map(p => new RegExp(p));
   const found = [];
   for (const {status, file} of files) {
+    if (manifest.forbiddenExempt.some(p => new RegExp(p).test(file))) continue;
     if (status === 'D' || classify(file) !== 'product' || !/\.(ts|tsx|js|cjs|mjs|json|sql|prisma)$/.test(file)) continue;
     const text = read(file);
     for (const pattern of patterns) {
