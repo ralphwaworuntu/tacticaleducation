@@ -1,7 +1,7 @@
 import { prisma } from '../../config/prisma';
 import { HttpError } from '../../middlewares/errorHandler';
 import { ExamBlockType } from '@prisma/client';
-import { generateSessionSet, type CermatMode } from '../../utils/cermat';
+import { generateSessionSet, parseCermatMode, type CermatMode } from '../../utils/cermat';
 import { ensureExamAccess as ensureExamBlockAccess } from './exam-block.service';
 
 export type CermatConfig = {
@@ -196,7 +196,7 @@ export async function submitCermatSession(
       sessionIndex: nextSessionIndex,
       questionCount: attempt.questionCount,
       durationSeconds: attempt.durationSeconds,
-      mode: attempt.mode,
+      mode: parseCermatMode(attempt.mode),
     });
 
     return {

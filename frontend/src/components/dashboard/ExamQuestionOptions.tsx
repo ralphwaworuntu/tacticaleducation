@@ -1,5 +1,7 @@
 import { getAssetUrl } from '@/lib/media';
 import { cn } from '@/utils/cn';
+import { formatExamOption } from '@/utils/examText';
+import { ExamMathText } from '@/components/dashboard/ExamMathText';
 
 export type ExamOption = {
   id: string;
@@ -9,6 +11,7 @@ export type ExamOption = {
 
 type ExamQuestionOptionsProps = {
   questionId: string;
+  questionPrompt: string;
   options: ExamOption[];
   multipleCorrect: boolean;
   selectedIds: string[];
@@ -18,6 +21,7 @@ type ExamQuestionOptionsProps = {
 
 export function ExamQuestionOptions({
   questionId,
+  questionPrompt,
   options,
   multipleCorrect,
   selectedIds,
@@ -25,6 +29,7 @@ export function ExamQuestionOptions({
   onToggleMulti,
 }: ExamQuestionOptionsProps) {
   const hasImages = options.some((option) => Boolean(option.imageUrl));
+  const matrixQuestion = /\bmatriks\b/i.test(questionPrompt);
 
   return (
     <div className={cn('grid gap-2.5', hasImages ? 'sm:grid-cols-2' : 'grid-cols-1')}>
@@ -58,8 +63,12 @@ export function ExamQuestionOptions({
               onChange={() => (multipleCorrect ? onToggleMulti(option.id) : onSelectSingle(option.id))}
               className="sr-only"
             />
-            <span className="min-w-0 flex-1">
-              <span className="whitespace-pre-wrap break-words font-medium leading-relaxed">{option.label}</span>
+            <div className="min-w-0 flex-1">
+              <ExamMathText
+                text={formatExamOption(option.label, matrixQuestion)}
+                matrixDisplay="block"
+                className="font-medium leading-relaxed"
+              />
               {option.imageUrl ? (
                 <img
                   src={getAssetUrl(option.imageUrl)}
@@ -68,7 +77,7 @@ export function ExamQuestionOptions({
                   loading="lazy"
                 />
               ) : null}
-            </span>
+            </div>
           </label>
         );
       })}

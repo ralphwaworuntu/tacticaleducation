@@ -4,6 +4,8 @@ import { getAssetUrl } from '@/lib/media';
 import { Button } from '@/components/ui/button';
 import { getGradeBadge, getUserSelectedIds } from '@/lib/examAnswers';
 import { cn } from '@/utils/cn';
+import { formatExamOption, formatExamPrompt } from '@/utils/examText';
+import { ExamMathText } from '@/components/dashboard/ExamMathText';
 
 export type ExamReviewQuestionItem = {
   id: string;
@@ -201,7 +203,7 @@ function ExamReviewQuestionCard({
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pertanyaan</p>
           <h3 className="mt-1.5 whitespace-pre-wrap break-words text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
-            {question.prompt}
+            <ExamMathText text={formatExamPrompt(question.prompt)} />
           </h3>
           {question.imageUrl ? (
             <div className="mt-3">
@@ -242,14 +244,17 @@ function ExamReviewQuestionCard({
                     {letter}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p
+                    <div
                       className={cn(
                         'whitespace-pre-wrap break-words leading-snug',
                         isKey || isUserChoice ? 'font-semibold text-slate-900' : 'font-medium text-slate-600',
                       )}
                     >
-                      {option.label}
-                    </p>
+                       <ExamMathText
+                         text={formatExamOption(option.label, /\bmatriks\b/i.test(question.prompt))}
+                         matrixDisplay="block"
+                       />
+                    </div>
                     {(isKey || isUserChoice) && (
                       <p
                         className={cn(
@@ -290,7 +295,11 @@ function ExamReviewQuestionCard({
             </div>
           )}
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700 sm:text-[15px]">
-            {question.explanation?.trim() || 'Pembahasan belum tersedia untuk soal ini.'}
+            {question.explanation?.trim() ? (
+              <ExamMathText text={formatExamPrompt(question.explanation)} />
+            ) : (
+              'Pembahasan belum tersedia untuk soal ini.'
+            )}
           </p>
           {question.explanationImageUrl ? (
             <div className="mt-3">

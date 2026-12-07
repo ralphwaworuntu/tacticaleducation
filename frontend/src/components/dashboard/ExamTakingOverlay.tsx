@@ -4,7 +4,9 @@ import { ChevronLeft, ChevronRight, Clock3, MoreHorizontal } from 'lucide-react'
 import { BrandMark } from '@/components/common/BrandMark';
 import { Button } from '@/components/ui/button';
 import { QuestionNavigator } from '@/components/dashboard/QuestionNavigator';
+import { ExamMathText } from '@/components/dashboard/ExamMathText';
 import { cn } from '@/utils/cn';
+import { formatExamPrompt } from '@/utils/examText';
 
 type ExamTakingOverlayProps = {
   open: boolean;
@@ -356,7 +358,7 @@ export function ExamQuestionPanel({
         <div className="min-w-0 flex-1 pt-0.5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pertanyaan</p>
           <p className="mt-1 whitespace-pre-wrap break-words text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
-            {prompt}
+            <ExamMathText text={formatExamPrompt(prompt)} />
           </p>
           {multipleCorrect ? (
             <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-xs font-medium text-brand-800">

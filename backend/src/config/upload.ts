@@ -5,8 +5,10 @@ import slugify from 'slugify';
 import sharp from 'sharp';
 import { HttpError } from '../middlewares/errorHandler';
 import type { NextFunction, Request, Response } from 'express';
+import { env } from './env';
 
-const uploadsRoot = path.resolve(__dirname, '../../uploads');
+const uploadsRoot = path.resolve(env.UPLOADS_DIR || path.resolve(__dirname, '../../uploads'));
+export { uploadsRoot };
 const paymentsRoot = path.join(uploadsRoot, 'payments');
 const heroRoot = path.join(uploadsRoot, 'hero');
 const contentRoot = path.join(uploadsRoot, 'content');

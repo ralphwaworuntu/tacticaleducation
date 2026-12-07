@@ -31,10 +31,12 @@
   isolation: isolate;
   color: #fff;
   background:
-    radial-gradient(900px 520px at 12% -8%, rgba(37, 117, 252, 0.45), transparent 62%),
-    radial-gradient(760px 480px at 100% 4%, rgba(128, 86, 237, 0.34), transparent 60%),
-    radial-gradient(700px 520px at 50% 118%, rgba(25, 198, 230, 0.22), transparent 62%),
-    linear-gradient(165deg, #102a43 0%, #0b2240 48%, #081b33 100%);
+    radial-gradient(
+      900px 520px at 12% -8%,
+      rgba(37, 99, 235, 0.16),
+      transparent 62%
+    ),
+    linear-gradient(165deg, #111827 0%, #0b1120 100%);
 }
 
 .lq-shapes {
@@ -59,17 +61,18 @@
     transform: translate3d(0, 0, 0) rotate(0deg);
   }
   50% {
-    transform: translate3d(var(--lq-dx, 14px), var(--lq-dy, -26px), 0) rotate(var(--lq-rot, 14deg));
+    transform: translate3d(var(--lq-dx, 14px), var(--lq-dy, -26px), 0)
+      rotate(var(--lq-rot, 14deg));
   }
 }
 
 /* ---------- Kartu & permukaan ---------- */
 .lq-glass {
-  background: var(--lq-glass);
-  border: 1px solid var(--lq-border);
-  box-shadow: var(--lq-shadow);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(17, 24, 39, 0.94);
+  border: 1px solid #334155;
+  box-shadow: 0 8px 24px -18px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .lq-card-light {
@@ -121,14 +124,24 @@
 }
 .lq-btn-gold {
   color: #2b1a00;
-  background: linear-gradient(180deg, #ffe08a 0%, var(--lq-gold) 55%, #f5b83d 100%);
+  background: linear-gradient(
+    180deg,
+    #ffe08a 0%,
+    var(--lq-gold) 55%,
+    #f5b83d 100%
+  );
   box-shadow:
     0 6px 0 #b9852a,
     0 14px 24px -8px rgba(255, 209, 102, 0.55);
 }
 .lq-btn-electric {
   color: #fff;
-  background: linear-gradient(180deg, #5b9bff 0%, var(--lq-electric) 60%, #1b57c9 100%);
+  background: linear-gradient(
+    180deg,
+    #5b9bff 0%,
+    var(--lq-electric) 60%,
+    #1b57c9 100%
+  );
   box-shadow:
     0 6px 0 #123f94,
     0 14px 24px -8px rgba(37, 117, 252, 0.6);
@@ -704,11 +717,16 @@
   }
 }
 .lq-shine::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
   animation: lq-shine 3.6s ease-in-out infinite;
   pointer-events: none;
 }
@@ -730,14 +748,22 @@
   width: 14%;
   height: 95%;
   transform-origin: 50% 0;
-  background: linear-gradient(180deg, rgba(255, 233, 160, 0.32), transparent 78%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 233, 160, 0.32),
+    transparent 78%
+  );
   clip-path: polygon(42% 0, 58% 0, 92% 100%, 8% 100%);
   animation: lq-beam 5s ease-in-out infinite;
   pointer-events: none;
 }
 .lq-beam-soft {
   width: 11%;
-  background: linear-gradient(180deg, rgba(255, 233, 160, 0.18), transparent 78%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 233, 160, 0.18),
+    transparent 78%
+  );
 }
 
 /* Reaksi melayang (lajur tepi). Hanya transform + opacity. */
@@ -759,7 +785,8 @@
   }
 }
 .lq-reaction {
-  animation: lq-reaction-rise var(--lq-reaction-ms, 2600ms) cubic-bezier(0.22, 0.7, 0.3, 1) forwards;
+  animation: lq-reaction-rise var(--lq-reaction-ms, 2600ms)
+    cubic-bezier(0.22, 0.7, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
@@ -795,17 +822,34 @@
   animation: lq-crown-pop 2.6s ease both;
 }
 .lq-crown-icon {
-  filter: drop-shadow(0 0 18px rgba(255, 209, 102, 0.85));
+  filter: drop-shadow(0 1px 3px rgba(255, 209, 102, 0.35));
+}
+
+.lq-root [class~="drop-shadow"],
+.lq-root [class~="drop-shadow-lg"] {
+  filter: none !important;
 }
 .lq-crown-still,
 .lq-crown-still .lq-crown-icon {
   animation: none;
 }
 @keyframes lq-crown-pop {
-  0% { transform: scale(0.62); opacity: 0; }
-  18% { transform: scale(1.06); opacity: 1; }
-  72% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(0.96); opacity: 0; }
+  0% {
+    transform: scale(0.62);
+    opacity: 0;
+  }
+  18% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  72% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

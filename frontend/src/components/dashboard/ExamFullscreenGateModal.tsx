@@ -1,5 +1,5 @@
-import { createPortal } from 'react-dom';
-import { Button } from '@/components/ui/button';
+import { createPortal } from "react-dom";
+import { Button } from "@/components/ui/button";
 
 type ExamFullscreenGateModalProps = {
   open: boolean;
@@ -16,15 +16,15 @@ type ExamFullscreenGateModalProps = {
 export function ExamFullscreenGateModal({
   open,
   eyebrow,
-  title = 'Aktifkan Layar Penuh',
-  description = 'Klik tombol di bawah untuk masuk fullscreen. Setelah itu hitung mundur akan dimulai.',
-  confirmLabel = 'Aktifkan Layar Penuh',
-  cancelLabel = 'Batal',
+  title = "Aktifkan Layar Penuh",
+  description = "Klik tombol di bawah untuk masuk fullscreen. Setelah itu hitung mundur akan dimulai.",
+  confirmLabel = "Aktifkan Layar Penuh",
+  cancelLabel = "Batal",
   loading = false,
   onConfirm,
   onCancel,
 }: ExamFullscreenGateModalProps) {
-  if (!open || typeof document === 'undefined') {
+  if (!open || typeof document === "undefined") {
     return null;
   }
 
@@ -36,26 +36,28 @@ export function ExamFullscreenGateModal({
         left: 0,
         right: 0,
         bottom: 0,
-        paddingTop: 'env(safe-area-inset-top)',
-        paddingBottom: 'env(safe-area-inset-bottom)',
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
       }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="exam-fullscreen-gate-title"
     >
       {/* Backdrop: gelap + blur kuat agar teks modal jelas */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-slate-950/80 backdrop-blur-xl backdrop-saturate-150"
-      />
+      <div aria-hidden="true" className="absolute inset-0 bg-slate-950/80" />
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-950/50"
       />
 
       <div className="relative z-10 w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
-        <p className="text-xs uppercase tracking-[0.4em] text-brand-500">{eyebrow}</p>
-        <h2 id="exam-fullscreen-gate-title" className="mt-2 text-2xl font-semibold text-slate-900">
+        <p className="text-xs uppercase tracking-[0.4em] text-brand-500">
+          {eyebrow}
+        </p>
+        <h2
+          id="exam-fullscreen-gate-title"
+          className="mt-2 text-2xl font-semibold text-slate-900"
+        >
           {title}
         </h2>
         <p className="mt-2 text-sm text-slate-500">{description}</p>

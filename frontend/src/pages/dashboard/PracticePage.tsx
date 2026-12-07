@@ -707,6 +707,7 @@ export function PracticePage() {
           >
             <ExamQuestionOptions
               questionId={currentQuestion.id}
+              questionPrompt={currentQuestion.prompt}
               options={currentQuestion.options}
               multipleCorrect={Boolean(currentQuestion.multipleCorrect)}
               selectedIds={answers[currentQuestion.id] ?? []}

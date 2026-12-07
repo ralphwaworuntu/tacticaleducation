@@ -4,8 +4,8 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import path from 'path';
 import { env } from './config/env';
+import { uploadsRoot } from './config/upload';
 import { errorHandler, HttpError } from './middlewares/errorHandler';
 import { router } from './routes';
 
@@ -41,7 +41,7 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(compression());
-app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
+app.use('/uploads', express.static(uploadsRoot));
 
 app.get('/', (_req, res) => {
   res.json({

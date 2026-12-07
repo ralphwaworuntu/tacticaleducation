@@ -33,6 +33,8 @@ npm install -g pm2
 ```bash
 sudo mkdir -p /var/www/tactical-education
 sudo chown $USER:$USER /var/www/tactical-education
+sudo mkdir -p /var/lib/tactical-education/uploads
+sudo chown $USER:$USER /var/lib/tactical-education/uploads
 cd /var/www/tactical-education
 git clone <repo-url> .
 ```
@@ -56,7 +58,14 @@ JWT_REFRESH_SECRET=change_me_too
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
 FRONTEND_URL=https://app.yourdomain.com
+UPLOADS_DIR=/var/lib/tactical-education/uploads
 ```
+
+`UPLOADS_DIR` harus mengarah ke disk persisten milik backend. File gambar yang diunggah atau diekstrak dari Word disimpan di folder ini; database hanya menyimpan URL seperti `/uploads/exams/word-assets/...`. Jika folder upload lama sudah berisi gambar, salin isinya ke folder persisten ini sebelum mengganti `UPLOADS_DIR`. Jangan menaruh folder tersebut di direktori build frontend.
+
+Untuk hosting berbasis container, pasang persistent volume/disk ke lokasi `UPLOADS_DIR`. Tanpa volume persisten, file lokal dapat hilang saat redeploy atau restart. Jika layanan hosting tidak menyediakan persistent disk, gunakan penyimpanan objek (mis. S3-compatible) sebelum menerima upload produksi.
+
+Jalankan konversi Word di website/backend hosting yang sama dengan tempat CSV akan diunggah. Gambar hasil ekstraksi akan disimpan di folder upload backend tersebut dan direferensikan oleh CSV. Jika CSV dibuat di komputer lokal, URL `/uploads/...` tidak otomatis membawa file gambarnya ke hosting.
 
 ### Frontend (`frontend/.env`)
 

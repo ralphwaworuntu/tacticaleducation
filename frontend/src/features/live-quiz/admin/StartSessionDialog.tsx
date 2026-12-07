@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import * as Dialog from '@radix-ui/react-dialog';
-import { toast } from 'sonner';
-import { Radio, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { getApiErrorMessage } from '@/lib/api';
-import { liveQuizApi } from '../api';
-import type { QuizListItem, QuizSettings } from '../types';
-import { SettingsForm } from './SettingsForm';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import * as Dialog from "@radix-ui/react-dialog";
+import { toast } from "sonner";
+import { Radio, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { getApiErrorMessage } from "@/lib/api";
+import { liveQuizApi } from "../api";
+import type { QuizListItem, QuizSettings } from "../types";
+import { SettingsForm } from "./SettingsForm";
 
 type Props = {
   quiz: QuizListItem | null;
@@ -17,22 +17,33 @@ type Props = {
 
 export function StartSessionDialog({ quiz, onClose }: Props) {
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<{ quizId: string; value: QuizSettings } | null>(null);
-  const [frame, setFrame] = useState<{ top: number; maxHeight: number } | null>(null);
+  const [draft, setDraft] = useState<{
+    quizId: string;
+    value: QuizSettings;
+  } | null>(null);
+  const [frame, setFrame] = useState<{ top: number; maxHeight: number } | null>(
+    null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const open = Boolean(quiz);
   const quizId = quiz?.id ?? null;
   if (draft && draft.quizId !== quizId) setDraft(null);
 
-  const defaults = useQuery({ queryKey: ['live-quiz', 'settings'], queryFn: liveQuizApi.getSettings, enabled: open });
+  const defaults = useQuery({
+    queryKey: ["live-quiz", "settings"],
+    queryFn: liveQuizApi.getSettings,
+    enabled: open,
+  });
   const detail = useQuery({
-    queryKey: ['live-quiz', 'quiz', quiz?.id],
+    queryKey: ["live-quiz", "quiz", quiz?.id],
     queryFn: () => liveQuizApi.getQuiz(quiz!.id),
     enabled: open,
   });
 
   const base =
-    defaults.data && detail.data ? { ...defaults.data.settings, ...(detail.data.settings ?? {}) } : null;
+    defaults.data && detail.data
+      ? { ...defaults.data.settings, ...(detail.data.settings ?? {}) }
+      : null;
   const settings = draft && draft.quizId === quizId ? draft.value : base;
   const setSettings = (next: QuizSettings) => {
     if (!quizId) return;
@@ -50,12 +61,12 @@ export function StartSessionDialog({ quiz, onClose }: Props) {
       });
     };
     const frameId = window.requestAnimationFrame(place);
-    viewport.addEventListener('resize', place);
-    viewport.addEventListener('scroll', place);
+    viewport.addEventListener("resize", place);
+    viewport.addEventListener("scroll", place);
     return () => {
       window.cancelAnimationFrame(frameId);
-      viewport.removeEventListener('resize', place);
-      viewport.removeEventListener('scroll', place);
+      viewport.removeEventListener("resize", place);
+      viewport.removeEventListener("scroll", place);
     };
   }, [open]);
 
@@ -67,7 +78,7 @@ export function StartSessionDialog({ quiz, onClose }: Props) {
       toast.success(`Sesi dibuat. PIN: ${session.pin}`);
       navigate(`/admin/live-quiz/host/${session.id}`);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Gagal membuat sesi.'));
+      toast.error(getApiErrorMessage(error, "Gagal membuat sesi."));
       setSubmitting(false);
     }
   };
@@ -83,7 +94,9 @@ export function StartSessionDialog({ quiz, onClose }: Props) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/60" />
         <Dialog.Content
           className="fixed left-1/2 top-1/2 z-50 flex max-h-[min(90dvh,calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-16px))] w-[min(1040px,calc(100vw-48px))] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_24px_48px_-12px_rgba(15,23,42,0.28)] focus:outline-none max-sm:w-[calc(100vw-1rem-env(safe-area-inset-left)-env(safe-area-inset-right))]"
-          style={frame ? { top: frame.top, maxHeight: frame.maxHeight } : undefined}
+          style={
+            frame ? { top: frame.top, maxHeight: frame.maxHeight } : undefined
+          }
           onInteractOutside={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
@@ -92,12 +105,15 @@ export function StartSessionDialog({ quiz, onClose }: Props) {
         >
           <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-6">
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-brand-500">Mulai sesi live</p>
-              <Dialog.Title className="mt-1 break-words text-[22px] font-bold leading-snug text-[#17243D] sm:text-2xl">
+              <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-brand-500">
+                Mulai sesi live
+              </p>
+              <Dialog.Title className="mt-1 break-words text-[22px] font-bold leading-snug text-slate-900 sm:text-2xl">
                 {quiz?.title}
               </Dialog.Title>
               <Dialog.Description className="mt-1.5 text-[13px] leading-relaxed text-slate-500 sm:text-sm">
-                {quiz?.questionCount ?? 0} soal. Atur pengaturan sesi ini; PIN dan kode QR dibuat setelah sesi dibuat.
+                {quiz?.questionCount ?? 0} soal. Atur pengaturan sesi ini; PIN
+                dan kode QR dibuat setelah sesi dibuat.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -116,7 +132,9 @@ export function StartSessionDialog({ quiz, onClose }: Props) {
             {settings ? (
               <SettingsForm value={settings} onChange={setSettings} />
             ) : (
-              <p className="py-10 text-center text-sm text-slate-500">Memuat pengaturan…</p>
+              <p className="py-10 text-center text-sm text-slate-500">
+                Memuat pengaturan…
+              </p>
             )}
           </div>
 

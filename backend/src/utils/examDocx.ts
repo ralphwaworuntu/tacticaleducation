@@ -7,6 +7,7 @@ import WordExtractor from 'word-extractor';
 import type { ConversionWarning, ParsedQuestion } from './examImport';
 import { validateQuestions } from './examImport';
 import { buildPublicUploadPath, examWordAssetsRoot } from '../config/upload';
+import { formatWordMatrixTables, preprocessDocxBuffer } from './wordMath';
 
 const OPTION_LINE = /^(?:\(([A-Ea-e])\)|([A-Ea-e])[.)]|([A-Ea-e])[:：=\-])\s*(.+)$/i;
 const SOAL_SPLIT = /(?:^|\n)\s*(?:\[)?SOAL\s*(\d+)(?:\])?\s*(?:\n|$)/gi;
@@ -145,7 +146,8 @@ function extractAnswerKeyFromPembahasan(explanation: string): string | null {
 
   // Huruf kunci boleh menempel teks berikutnya (mis. "ideal: CPilihan..." / "C.utara").
   const patterns = [
-    /^\s*([A-Ea-e])(?:\b|[.)])/i,
+    // Bukan variabel rumus di awal pembahasan, mis. "B = Mo × i × n".
+    /^\s*([A-Ea-e])(?:\b|[.)])(?!\s*[=×÷+−*/<>≈≤≥])/i,
     /(?:➡️|→)\s*([A-Ea-e])(?:\s*[\.:)（]|\s+\d|\s*$)/i,
     /(?:✅|👉)\s*Jawaban\s*(?:benar\s*)?[:：]?\s*([A-Ea-e])(?:\s*dan\s*([A-Ea-e]))?/i,
     /Jawaban\s*benar\s*[:：]?\s*([A-Ea-e])(?:\s*dan\s*([A-Ea-e]))?/i,
@@ -174,14 +176,17 @@ function extractAnswerKeyFromPembahasan(explanation: string): string | null {
 }
 
 /** Ambil kunci dari teks "Jawaban: B" / "Jawaban: D (...)" yang sering menempel opsi. */
+// "Kunci Jawaban: C. 255" dihapus utuh (label Kunci + teks opsi benar), bukan hanya "Jawaban: C".
+const INLINE_JAWABAN = /(?:Kunci\s*)?Jawaban\s*[:：]\s*([A-Ea-e])(?:\s*\([^)]*\)|[ \t]*\.[ \t]+[^\n]*)?/i;
+
 function extractInlineJawabanKey(text: string): { clean: string; answerKey: string | null } {
-  const match = text.match(/Jawaban\s*[:：]\s*([A-Ea-e])(?:\s*\([^)]*\))?/i);
+  const match = text.match(INLINE_JAWABAN);
   if (!match?.[1]) {
     return { clean: text, answerKey: null };
   }
   return {
     answerKey: match[1].toUpperCase(),
-    clean: text.replace(/Jawaban\s*[:：]\s*[A-Ea-e](?:\s*\([^)]*\))?/gi, '').trim(),
+    clean: text.replace(new RegExp(INLINE_JAWABAN.source, 'gi'), '').trim(),
   };
 }
 
@@ -262,6 +267,7 @@ function parseNumberedPembahasanBlock(order: number, body: string, imageQueue: s
   const before = inlineJawaban.clean;
   // Rapikan teks Word yang menempel: "ideal: CPilihan" / "YAMenunjukkan"
   explanation = explanation
+    .replace(/^(?:\s*Pembahasan\s*[:：]\s*)+/i, '')
     .replace(/(Jawaban\s*paling\s*ideal\s*[:：]?\s*[A-Ea-e])(?=[A-ZÀ-ú])/gi, '$1. ')
     .replace(/(Pilihan\s*[A-Ea-e])(?=[A-ZÀ-ú])/gi, '$1. ')
     .replace(/(Jawaban\s*yang\s*disarankan\s*[:：]?\s*(?:YA|TIDAK|YES|NO))(?=[A-ZÀ-ú])/gi, '$1. ');
@@ -1932,7 +1938,7 @@ function decodeHtmlEntities(value: string) {
 
 function htmlToParserText(html: string) {
   const text = decodeHtmlEntities(
-    html
+    formatWordMatrixTables(html)
       .replace(
         /<img\b[^>]*\bsrc=["']word-image:\/\/(\d+)["'][^>]*>/gi,
         (_tag, index: string) => ` [[WORD_IMAGE:${index}]] `,
@@ -2021,8 +2027,10 @@ async function extractWordContent(filePath: string): Promise<ExtractedWordConten
   }
 
   const images: Array<{ buffer: Buffer; contentType: string }> = [];
+  // Rumus Word (OMML) dan garis pemisah VML diabaikan mammoth; ubah dulu menjadi teks/baris baru.
+  const prepared = await preprocessDocxBuffer(await fs.promises.readFile(filePath));
   const result = await mammoth.convertToHtml(
-    { path: filePath },
+    { buffer: prepared.buffer },
     {
       convertImage: mammoth.images.imgElement(async (image) => {
         const base64 = await image.read('base64');

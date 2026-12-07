@@ -1,10 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
+import path from 'path';
 import { nanoid } from 'nanoid';
 import { Prisma, Role } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { HttpError } from '../../middlewares/errorHandler';
-import { buildPublicUploadPath, removePublicUploadPath } from '../../config/upload';
+import { buildPublicUploadPath, removePublicUploadPath, uploadsRoot } from '../../config/upload';
 import { adminUpdateTransaction, getPaymentSetting, grantFreeTryoutQuota, updatePaymentSetting } from '../commerce/commerce.service';
 import { regenerateExamBlockCode } from '../exams/exam-block.service';
 import { parsePracticeCsv, parseTryoutCsv } from '../../utils/examCsv';
@@ -21,6 +22,38 @@ import { questionHasMultipleCorrect } from '../../utils/examGrading';
 function ensurePayload(body: Record<string, unknown>) {
   if (!body || Object.keys(body).length === 0) {
     throw new HttpError('No data provided', 400);
+  }
+}
+
+function ensureQuestionImagesExist(questions: ParsedQuestion[]) {
+  const missing = new Set<string>();
+  const root = path.resolve(uploadsRoot);
+  const rootPrefix = `${root}${path.sep}`;
+  const imageUrls = questions.flatMap((question) => [
+    question.imageUrl,
+    question.explanationImageUrl,
+    ...question.options.map((option) => option.imageUrl),
+  ]);
+
+  for (const imageUrl of imageUrls) {
+    if (!imageUrl?.startsWith('/uploads/')) continue;
+    let relativePath = imageUrl.slice('/uploads/'.length).split(/[?#]/, 1)[0] ?? '';
+    try {
+      relativePath = decodeURIComponent(relativePath);
+    } catch {
+      missing.add(imageUrl);
+      continue;
+    }
+    const filePath = path.resolve(root, relativePath);
+    if (!filePath.startsWith(rootPrefix) || !fs.existsSync(filePath)) missing.add(imageUrl);
+  }
+
+  if (missing.size) {
+    const examples = [...missing].slice(0, 3).join(', ');
+    throw new HttpError(
+      `CSV merujuk gambar yang belum ada di penyimpanan hosting (${examples}). Jalankan konversi Word di website hosting yang sama, atau unggah gambarnya ke hosting terlebih dahulu.`,
+      400,
+    );
   }
 }
 
@@ -978,6 +1011,7 @@ export async function createTryoutController(req: Request, res: Response, next: 
       const detail = error instanceof Error ? error.message : String(error);
       throw new HttpError(`CSV soal tidak valid: ${detail}`, 400);
     }
+    ensureQuestionImagesExist(questions);
     if (!questions.length) {
       throw new HttpError('CSV soal kosong atau tidak valid.', 400);
     }
@@ -1142,6 +1176,7 @@ export async function updateTryoutController(req: Request, res: Response, next: 
         const detail = error instanceof Error ? error.message : String(error);
         throw new HttpError(`CSV soal tidak valid: ${detail}`, 400);
       }
+      ensureQuestionImagesExist(questions);
       if (!questions.length) {
         throw new HttpError('CSV soal kosong atau tidak valid.', 400);
       }
@@ -1686,6 +1721,7 @@ export async function createPracticeSetController(req: Request, res: Response, n
       const detail = error instanceof Error ? error.message : String(error);
       throw new HttpError(`CSV soal tidak valid: ${detail}`, 400);
     }
+    ensureQuestionImagesExist(questions);
     if (!questions.length) {
       throw new HttpError('CSV soal kosong atau tidak valid.', 400);
     }
@@ -1794,6 +1830,7 @@ export async function updatePracticeSetController(req: Request, res: Response, n
         const detail = error instanceof Error ? error.message : String(error);
         throw new HttpError(`CSV soal tidak valid: ${detail}`, 400);
       }
+      ensureQuestionImagesExist(questions);
       if (!questions.length) {
         throw new HttpError('CSV soal kosong atau tidak valid.', 400);
       }
