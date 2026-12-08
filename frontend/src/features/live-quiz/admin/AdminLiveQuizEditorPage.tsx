@@ -465,10 +465,11 @@ export function AdminLiveQuizEditorPage() {
   const [description, setDescription] = useState('');
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('');
-  const [questions, setQuestions] = useState<EditorQuestion[]>(() => (isNew ? [blankQuestion()] : []));
-  const [openKey, setOpenKey] = useState<string | null>(() => null);
+  const [initialQuestion] = useState(() => blankQuestion());
+  const [questions, setQuestions] = useState<EditorQuestion[]>(() => (isNew ? [initialQuestion] : []));
+  const [openKey, setOpenKey] = useState<string | null>(() => (isNew ? initialQuestion.key : null));
   const [customSettings, setCustomSettings] = useState(false);
-  const [settings, setSettings] = useState<QuizSettings | null>(null);
+  const [settingsOverride, setSettingsOverride] = useState<QuizSettings | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const loaded = useRef(false);
 
@@ -478,11 +479,10 @@ export function AdminLiveQuizEditorPage() {
     queryFn: () => liveQuizApi.getQuiz(id!),
     enabled: !isNew,
   });
+  const settings = settingsOverride ?? (isNew ? defaults.data?.settings ?? null : null);
 
-  useEffect(() => {
-    if (isNew && questions[0] && openKey === null) setOpenKey(questions[0].key);
-  }, [isNew, questions, openKey]);
-
+  // Hydrate the editable form once async query data is ready; these state writes are intentional form initialization.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const quiz = existing.data;
     if (!quiz || loaded.current || !defaults.data) return;
@@ -506,12 +506,9 @@ export function AdminLiveQuizEditorPage() {
     );
     const own = quiz.settings && Object.keys(quiz.settings).length > 0;
     setCustomSettings(Boolean(own));
-    setSettings({ ...defaults.data.settings, ...(quiz.settings ?? {}) });
+    setSettingsOverride({ ...defaults.data.settings, ...(quiz.settings ?? {}) });
   }, [existing.data, defaults.data]);
-
-  useEffect(() => {
-    if (!settings && defaults.data && isNew) setSettings(defaults.data.settings);
-  }, [defaults.data, isNew, settings]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const problems = useMemo(() => validate(questions), [questions]);
 
@@ -669,7 +666,7 @@ export function AdminLiveQuizEditorPage() {
             />
             Gunakan pengaturan default global
           </label>
-          {customSettings && settings && <SettingsForm value={settings} onChange={setSettings} />}
+          {customSettings && settings && <SettingsForm value={settings} onChange={setSettingsOverride} />}
         </CardContent>
       </Card>
 

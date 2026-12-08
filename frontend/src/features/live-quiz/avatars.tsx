@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- avatar catalog and lookup helpers are shared with non-UI code. */
 import { memo } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '@/utils/cn';

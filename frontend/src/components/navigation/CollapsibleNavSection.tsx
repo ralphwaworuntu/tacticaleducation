@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/utils/cn';
@@ -11,17 +11,14 @@ type Props = {
 };
 
 export function CollapsibleNavSection({ title, children, active = false }: Props) {
-  const [open, setOpen] = useState(active);
-
-  useEffect(() => {
-    if (active) setOpen(true);
-  }, [active]);
+  const [override, setOverride] = useState<{ active: boolean; open: boolean } | null>(null);
+  const open = override?.active === active ? override.open : active;
 
   return (
     <div>
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOverride({ active, open: !open })}
         aria-expanded={open}
         className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left transition-colors duration-150 hover:bg-slate-50"
       >

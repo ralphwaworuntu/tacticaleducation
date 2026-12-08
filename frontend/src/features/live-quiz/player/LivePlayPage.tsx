@@ -140,17 +140,10 @@ function PlayerQuestion({
   view: View;
 }) {
   const payload = state.question;
-  const questionIndex = payload?.questionIndex ?? -1;
   const [selected, setSelected] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const remaining = useRemainingMs(payload?.deadlineAt, serverNow, !state.questionClosed);
-
-  useEffect(() => {
-    setSelected([]);
-    setSending(false);
-    setProblem(null);
-  }, [questionIndex]);
 
   if (!payload) return null;
   const question = payload.question;
@@ -456,9 +449,6 @@ function PlayerFinal({ state, view }: { state: LiveState; view: View }) {
 function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: string }) {
   const navigate = useNavigate();
   const settingsRef = useRef<ClientSettings | null>(null);
-  const [settingsForMotion, setSettingsForMotion] = useState(true);
-  const mo = useMotionLevel(settingsForMotion);
-  const view: View = { animate: mo.animate, fancy: mo.fancy };
 
   const sfx = useCallback((name: Sfx) => {
     if (settingsRef.current?.soundEnabled === false) return;
@@ -499,12 +489,13 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
   );
 
   const { state, submit, serverNow, setAvatar, sendReaction, sendVipCrown, retry } = useLiveSession({ role: 'player', sessionId, playerToken, onEvent });
+  const mo = useMotionLevel(state.settings?.animationsEnabled ?? true);
+  const view: View = { animate: mo.animate, fancy: mo.fancy };
   const vip = useVipCrown(state.status);
-  vipShowRef.current = vip.show;
-  settingsRef.current = state.settings;
   useEffect(() => {
-    setSettingsForMotion(state.settings?.animationsEnabled ?? true);
-  }, [state.settings?.animationsEnabled]);
+    vipShowRef.current = vip.show;
+    settingsRef.current = state.settings;
+  }, [vip.show, state.settings]);
   const status = state.status;
 
   const leave = useCallback(() => {
@@ -567,7 +558,7 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
         body = <PlayerCountdown state={state} serverNow={serverNow} sfx={sfx} view={view} />;
         break;
       case 'QUESTION_ACTIVE':
-        body = <PlayerQuestion state={state} serverNow={serverNow} submit={submit} sfx={sfx} view={view} />;
+        body = <PlayerQuestion key={state.question?.questionIndex ?? 'no-question'} state={state} serverNow={serverNow} submit={submit} sfx={sfx} view={view} />;
         break;
       case 'QUESTION_RESULT':
         body = <PlayerResult state={state} view={view} />;

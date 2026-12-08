@@ -23,13 +23,16 @@ export async function getSystemMetrics(req: Request, res: Response) {
   const uptime = os.uptime();
 
   res.json({
-    memory: {
-      total: totalMemory,
-      used: usedMemory,
-      free: freeMemory,
-      usage: memoryUsage,
+    success: true,
+    data: {
+      memory: {
+        total: totalMemory,
+        used: usedMemory,
+        free: freeMemory,
+        usage: memoryUsage,
+      },
+      cpu: cpuUsage,
+      uptime,
     },
-    cpu: cpuUsage,
-    uptime,
   });
 }

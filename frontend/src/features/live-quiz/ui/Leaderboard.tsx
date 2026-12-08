@@ -40,16 +40,15 @@ export function Leaderboard({
     () => [...entries].sort((a, b) => a.rank + (a.delta ?? 0) - (b.rank + (b.delta ?? 0)) || a.rank - b.rank),
     [entries],
   );
-  const [showFinal, setShowFinal] = useState(!animate);
+  const animationKey = entries.map((entry) => `${entry.playerId}:${entry.rank}:${entry.delta ?? ''}`).join('|');
+  const [animation, setAnimation] = useState({ key: animationKey, done: !animate });
   useEffect(() => {
-    if (!animate) {
-      setShowFinal(true);
-      return;
-    }
-    setShowFinal(false);
-    const timer = window.setTimeout(() => setShowFinal(true), 900);
+    if (!animate) return undefined;
+    const timer = window.setTimeout(() => setAnimation({ key: animationKey, done: true }), 900);
     return () => window.clearTimeout(timer);
-  }, [entries, animate]);
+  }, [animationKey, animate]);
+
+  const showFinal = !animate || (animation.key === animationKey && animation.done);
 
   const ordered = showFinal ? entries : previousOrder;
   const scale = scaleFor(entries.length, large);

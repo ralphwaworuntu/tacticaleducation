@@ -57,7 +57,6 @@ export function ExamPracticePage() {
   const autoStartRef = useRef(false);
   const returnToRef = useRef<string | null>(null);
   const pendingStartRef = useRef<string | null>(null);
-  const skipCountdownRef = useRef(false);
   const practiceBlock = blocks?.find((block) => block.type === 'PRACTICE');
   const examBlockEnabled = blockConfig?.examEnabled ?? true;
   const { request: requestFullscreen, exit: exitFullscreen, setViolationHandler, isSupported: fullscreenSupported } =
@@ -205,7 +204,7 @@ export function ExamPracticePage() {
   );
 
   const handleStartFromSlug = useCallback(
-    (slug: string, _skipCountdown = false) => {
+    (slug: string) => {
       loadSet.mutate(slug, {
         onSuccess: (payload) => {
           beginCountdown(payload);
@@ -236,7 +235,6 @@ export function ExamPracticePage() {
     if (!slug) return;
     returnToRef.current = state?.returnTo ?? '/app/ujian/soal';
     pendingStartRef.current = slug;
-    skipCountdownRef.current = skipCountdown;
     if (startFromStorage) {
       sessionStorage.removeItem('exam_practice_start_slug');
     }
@@ -269,7 +267,7 @@ export function ExamPracticePage() {
     autoStartRef.current = true;
     pendingStartRef.current = null;
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-    window.setTimeout(() => handleStartFromSlug(slug, skipCountdownRef.current), 0);
+    window.setTimeout(() => handleStartFromSlug(slug), 0);
   }, [examEnabled, handleStartFromSlug, location.pathname, location.search, navigate, practiceBlock]);
 
 

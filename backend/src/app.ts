@@ -4,6 +4,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import path from 'path';
 import { env } from './config/env';
 import { uploadsRoot } from './config/upload';
 import { errorHandler, HttpError } from './middlewares/errorHandler';
@@ -42,6 +43,14 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(compression());
 app.use('/uploads', express.static(uploadsRoot));
+const publicAssetRoot = path.resolve(__dirname, '../..');
+for (const asset of ['Alumni.png', '1.png', '2.png']) {
+  app.get(`/${asset}`, (_req, res, next) => {
+    res.sendFile(path.join(publicAssetRoot, asset), (error) => {
+      if (error) next(error);
+    });
+  });
+}
 
 app.get('/', (_req, res) => {
   res.json({

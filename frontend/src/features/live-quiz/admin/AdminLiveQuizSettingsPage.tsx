@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { RotateCcw, Save } from 'lucide-react';
@@ -14,17 +14,14 @@ import { SettingsForm } from './SettingsForm';
 export function AdminLiveQuizSettingsPage() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['live-quiz', 'settings'], queryFn: liveQuizApi.getSettings });
-  const [settings, setSettings] = useState<QuizSettings | null>(null);
-
-  useEffect(() => {
-    if (data) setSettings(data.settings);
-  }, [data]);
+  const [settingsOverride, setSettingsOverride] = useState<QuizSettings | null>(null);
+  const settings = settingsOverride ?? data?.settings ?? null;
 
   const save = useMutation({
     mutationFn: (value: QuizSettings) => liveQuizApi.saveSettings(value),
     onSuccess: (result) => {
       toast.success('Pengaturan default disimpan.');
-      setSettings(result.settings);
+      setSettingsOverride(result.settings);
       void queryClient.invalidateQueries({ queryKey: ['live-quiz', 'settings'] });
     },
     onError: (error) => toast.error(getApiErrorMessage(error, 'Gagal menyimpan pengaturan.')),
@@ -39,7 +36,7 @@ export function AdminLiveQuizSettingsPage() {
         description="Nilai awal untuk setiap kuis dan sesi baru. Kuis atau sesi tertentu masih dapat mengubahnya."
         action={
           <>
-            <Button variant="outline" onClick={() => data && setSettings(data.defaults)} disabled={!data}>
+            <Button variant="outline" onClick={() => data && setSettingsOverride(data.defaults)} disabled={!data}>
               <RotateCcw className="h-4 w-4" />
               Kembalikan bawaan
             </Button>
@@ -52,7 +49,7 @@ export function AdminLiveQuizSettingsPage() {
       />
       <Card>
         <CardContent className="py-6">
-          {isLoading || !settings ? <Skeleton className="h-64" /> : <SettingsForm value={settings} onChange={setSettings} />}
+          {isLoading || !settings ? <Skeleton className="h-64" /> : <SettingsForm value={settings} onChange={setSettingsOverride} />}
         </CardContent>
       </Card>
     </div>

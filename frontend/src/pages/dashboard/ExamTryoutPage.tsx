@@ -67,7 +67,6 @@ export function ExamTryoutPage() {
   const [activeSubCategoryId, setActiveSubCategoryId] = useState<string | null>(null);
   const autoStartRef = useRef(false);
   const countdownStartRef = useRef(false);
-  const skipCountdownRef = useRef(false);
 
   const categoryGroups = useMemo(() => {
     if (!tryouts) return [];
@@ -259,14 +258,13 @@ export function ExamTryoutPage() {
   }, [exitFullscreen, handleSessionReset, navigate]);
 
   const handleCountdownRequest = useCallback(
-    (item: Tryout, _skipCountdown = false) => {
+    (item: Tryout) => {
       if (tryoutBlock) {
         toast.error('Akses tryout diblokir, masukkan kode buka blokir dari admin.');
         return;
       }
       countdownStartRef.current = false;
       setPendingTryout(item);
-      skipCountdownRef.current = false;
       // Urutan: layar penuh → hitung mundur → mulai soal
       if (fullscreenSupported) {
         setFullscreenGateOpen(true);
@@ -306,7 +304,7 @@ export function ExamTryoutPage() {
       toast.error('Tryout tidak ditemukan.');
       return;
     }
-    window.setTimeout(() => handleCountdownRequest(target, skipCountdown), 0);
+    window.setTimeout(() => handleCountdownRequest(target), 0);
   }, [examEnabled, handleCountdownRequest, location.pathname, location.search, location.state, navigate, tryouts]);
 
   const handleCountdownCancel = useCallback(() => {
@@ -361,7 +359,6 @@ export function ExamTryoutPage() {
       }
     }
     setFullscreenGateOpen(false);
-    skipCountdownRef.current = false;
     setCountdownToken((prev) => prev + 1);
     setCountdownOpen(true);
   }, [fullscreenSupported, navigate, pendingTryout, requestFullscreen]);

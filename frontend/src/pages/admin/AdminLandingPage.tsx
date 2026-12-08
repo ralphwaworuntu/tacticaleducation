@@ -341,17 +341,13 @@ export function AdminLandingPage() {
   const [memberBackgroundFile, setMemberBackgroundFile] = useState<File | null>(
     null,
   );
-  const [memberBackgroundEnabled, setMemberBackgroundEnabled] = useState(true);
+  const [memberBackgroundEnabledOverride, setMemberBackgroundEnabledOverride] = useState<boolean | null>(null);
   const { data: memberBackground } = useQuery({
     queryKey: ["admin-member-background"],
     queryFn: () =>
       apiGet<MemberAreaBackground>("/admin/site/member-background"),
   });
-  useEffect(() => {
-    if (memberBackground) {
-      setMemberBackgroundEnabled(memberBackground.enabled);
-    }
-  }, [memberBackground]);
+  const memberBackgroundEnabled = memberBackgroundEnabledOverride ?? memberBackground?.enabled ?? true;
   const saveMemberBackground = useMutation({
     mutationFn: (payload: FormData) =>
       apiPut("/admin/site/member-background", payload),
@@ -524,7 +520,7 @@ export function AdminLandingPage() {
                 type="checkbox"
                 checked={memberBackgroundEnabled}
                 onChange={(event) =>
-                  setMemberBackgroundEnabled(event.target.checked)
+                  setMemberBackgroundEnabledOverride(event.target.checked)
                 }
               />
               Aktifkan background member area

@@ -340,9 +340,11 @@ export function useLiveSession(options: Options) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const socketRef = useRef<Socket | null>(null);
   const stateRef = useRef(state);
-  stateRef.current = state;
   const onEventRef = useRef(options.onEvent);
-  onEventRef.current = options.onEvent;
+  useEffect(() => {
+    stateRef.current = state;
+    onEventRef.current = options.onEvent;
+  }, [state, options.onEvent]);
 
   const role = options.role;
   const sessionId = options.sessionId;

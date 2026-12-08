@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- this module intentionally exports a hook and related UI. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Crown } from 'lucide-react';
 import { cn } from '@/utils/cn';
@@ -11,21 +12,20 @@ const VISIBLE_MS = 2600;
 export function useVipCrown(status: string | null) {
   const [event, setEvent] = useState<VipCrownPayload | null>(null);
   const seen = useRef(new Set<string>());
-  const statusRef = useRef(status);
-  statusRef.current = status;
 
   const show = useCallback((payload: VipCrownPayload) => {
-    if (statusRef.current !== 'LEADERBOARD') return false;
+    if (status !== 'LEADERBOARD') return false;
     const key = `${payload.playerId}:${payload.at}`;
     if (seen.current.has(key)) return false;
     seen.current.add(key);
     setEvent(payload);
     return true;
-  }, []);
+  }, [status]);
 
   useEffect(() => {
-    if (status === 'LEADERBOARD') return;
-    setEvent(null);
+    if (status === 'LEADERBOARD') return undefined;
+    const frame = window.requestAnimationFrame(() => setEvent(null));
+    return () => window.cancelAnimationFrame(frame);
   }, [status]);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function useVipCrown(status: string | null) {
     return () => window.clearTimeout(timer);
   }, [event]);
 
-  return { event, show };
+  return { event: status === 'LEADERBOARD' ? event : null, show };
 }
 
 export function VipCrownOverlay({ event, reduced }: { event: VipCrownPayload | null; reduced: boolean }) {
@@ -61,9 +61,15 @@ export function LiveIntro({ sessionId, active }: { sessionId: string; active: bo
     const key = `tactical-lq-intro:${sessionId}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
-    setShow(true);
-    const timer = window.setTimeout(() => setShow(false), 1500);
-    return () => window.clearTimeout(timer);
+    let timer = 0;
+    const frame = window.requestAnimationFrame(() => {
+      setShow(true);
+      timer = window.setTimeout(() => setShow(false), 1500);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
   }, [active, sessionId]);
 
   if (!show) return null;

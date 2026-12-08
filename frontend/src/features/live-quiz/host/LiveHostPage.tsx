@@ -992,9 +992,6 @@ export function LiveHostPage() {
   const laneRef = useRef<ReactionLaneHandle | null>(null);
   const vipShowRef = useRef<(payload: VipCrownPayload) => boolean>(() => false);
   const lastReactionSfx = useRef(0);
-  const [animationsAllowed, setAnimationsAllowed] = useState(true);
-  const mo = useMotionLevel(animationsAllowed);
-  const view: View = { animate: mo.animate, fancy: mo.fancy };
 
   const meta = useQuery({
     queryKey: ["live-quiz", "session-meta", sessionId],
@@ -1069,12 +1066,13 @@ export function LiveHostPage() {
     sessionId,
     onEvent,
   });
+  const mo = useMotionLevel(state.settings?.animationsEnabled ?? true);
+  const view: View = { animate: mo.animate, fancy: mo.fancy };
   const vip = useVipCrown(state.status);
-  vipShowRef.current = vip.show;
-  settingsRef.current = state.settings;
   useEffect(() => {
-    setAnimationsAllowed(state.settings?.animationsEnabled ?? true);
-  }, [state.settings?.animationsEnabled]);
+    vipShowRef.current = vip.show;
+    settingsRef.current = state.settings;
+  }, [vip.show, state.settings]);
   const status = state.status;
 
   // Musik latar mengikuti tahap permainan (musik kemenangan dimulai oleh animasi podium).

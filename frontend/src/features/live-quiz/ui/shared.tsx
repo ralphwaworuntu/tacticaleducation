@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- shared module intentionally combines reusable hooks, helpers, and UI. */
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import katex from 'katex';
@@ -93,18 +94,20 @@ export function useRemainingMs(deadlineAt: number | null | undefined, getNow: ()
   const compute = () => (deadlineAt ? Math.max(0, deadlineAt - getNow()) : 0);
   const [remaining, setRemaining] = useState(compute);
   const getNowRef = useRef(getNow);
-  getNowRef.current = getNow;
   useEffect(() => {
-    if (!active || !deadlineAt) {
-      setRemaining(0);
-      return;
-    }
+    getNowRef.current = getNow;
+  }, [getNow]);
+  useEffect(() => {
+    if (!active || !deadlineAt) return undefined;
     const update = () => setRemaining(Math.max(0, deadlineAt - getNowRef.current()));
-    update();
+    const frame = window.requestAnimationFrame(update);
     const timer = window.setInterval(update, 100);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
   }, [deadlineAt, active]);
-  return remaining;
+  return active && deadlineAt ? remaining : 0;
 }
 
 /** Timer lingkaran: emas -> oranye -> merah, berdenyut saat <= 5 detik. */
@@ -179,10 +182,7 @@ export function AnimatedNumber({
 }) {
   const [display, setDisplay] = useState(animate ? from : value);
   useEffect(() => {
-    if (!animate) {
-      setDisplay(value);
-      return;
-    }
+    if (!animate) return undefined;
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -194,7 +194,8 @@ export function AnimatedNumber({
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value, from, durationMs, animate]);
-  return <span className={cn('tabular-nums', className)}>{display.toLocaleString('id-ID')}</span>;
+  const visibleValue = animate ? display : value;
+  return <span className={cn('tabular-nums', className)}>{visibleValue.toLocaleString('id-ID')}</span>;
 }
 
 /* ------------------------------------------------------------------ */

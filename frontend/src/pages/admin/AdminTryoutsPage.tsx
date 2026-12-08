@@ -89,6 +89,12 @@ type AdminTryout = {
   questions: TryoutQuestion[];
 };
 
+const normalizeKeyword = (value?: string | null) => (value ?? '').trim().toLowerCase();
+const matchesKeyword = (name?: string | null, slug?: string | null, keyword?: string) => {
+  const key = normalizeKeyword(keyword);
+  return normalizeKeyword(name) === key || normalizeKeyword(slug) === key;
+};
+
 const defaultTryoutValues = {
   name: "",
   slug: "",
@@ -504,16 +510,6 @@ export function AdminTryoutsPage() {
       tryoutForm.setValue("slug", slugifyExamSlug(watchName));
     }
   }, [watchName, slugManuallyEdited, tryoutForm]);
-  const normalize = (value?: string | null) =>
-    (value ?? "").trim().toLowerCase();
-  const matchesKeyword = (
-    name?: string | null,
-    slug?: string | null,
-    keyword?: string,
-  ) => {
-    const key = normalize(keyword);
-    return normalize(name) === key || normalize(slug) === key;
-  };
   const isSessionOrderRequired =
     matchesKeyword(selectedCategory?.name, selectedCategory?.slug, "polri") &&
     matchesKeyword(
@@ -529,7 +525,7 @@ export function AdminTryoutsPage() {
         "polri",
       ) &&
       matchesKeyword(item.subCategory.name, item.subCategory.slug, "psiko"),
-    [matchesKeyword],
+    [],
   );
   const psikoTryouts = useMemo(
     () =>

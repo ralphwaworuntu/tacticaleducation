@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- registry uses local SVG components and exports a renderer helper. */
 import type { ReactNode } from 'react';
 
 type SvgProps = { className?: string };

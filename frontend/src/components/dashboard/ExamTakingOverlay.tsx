@@ -61,8 +61,8 @@ export function ExamTakingOverlay({
 
   useEffect(() => {
     if (!open) {
-      setMenuOpen(false);
-      return undefined;
+      const frame = window.requestAnimationFrame(() => setMenuOpen(false));
+      return () => window.cancelAnimationFrame(frame);
     }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';

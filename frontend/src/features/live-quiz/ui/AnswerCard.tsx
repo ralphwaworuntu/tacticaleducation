@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- theme metadata and helpers belong with their card renderer. */
 import { Check, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/utils/cn';

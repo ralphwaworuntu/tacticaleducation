@@ -77,30 +77,39 @@ export function PodiumStage({
   const rows = useMemo(() => [...podium].sort((a, b) => a.rank - b.rank).slice(0, 3), [podium]);
   const timeline = useMemo(() => buildTimeline(rows.length), [rows.length]);
   const allKeys = useMemo(() => timeline.map((s) => s.key), [timeline]);
-  const [shown, setShown] = useState<Set<string>>(() => new Set(animate ? [] : allKeys));
+  const timelineKey = allKeys.join('|');
+  const [animation, setAnimation] = useState(() => ({
+    key: timelineKey,
+    animate,
+    shown: new Set(animate ? [] : allKeys),
+  }));
+  const shown = animation.key === timelineKey && animation.animate === animate
+    ? animation.shown
+    : new Set(animate ? [] : allKeys);
   const onEventRef = useRef(onEvent);
-  onEventRef.current = onEvent;
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
 
   useEffect(() => {
-    if (!animate) {
-      setShown(new Set(allKeys));
-      return;
-    }
-    setShown(new Set());
+    if (!animate) return undefined;
     const timers = timeline.map((step) =>
       window.setTimeout(() => {
-        setShown((prev) => new Set(prev).add(step.key));
+        setAnimation((current) => {
+          const currentShown = current.key === timelineKey && current.animate ? current.shown : new Set<string>();
+          return { key: timelineKey, animate: true, shown: new Set(currentShown).add(step.key) };
+        });
         onEventRef.current?.(step.kind, step.position);
         if (step.kind === 'trophy') fireConfetti({ enabled: fancy, gold: finale });
       }, step.at),
     );
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [animate, fancy, finale, timeline, allKeys]);
+  }, [animate, fancy, finale, timeline, timelineKey]);
 
   const has = (key: string) => shown.has(key);
   const finished = has('list');
   const skip = () => {
-    setShown(new Set(allKeys));
+    setAnimation({ key: timelineKey, animate: true, shown: new Set(allKeys) });
     onEventRef.current?.('trophy');
   };
 

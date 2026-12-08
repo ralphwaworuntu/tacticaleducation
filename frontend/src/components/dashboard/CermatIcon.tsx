@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- icon predicate is intentionally colocated with its renderer. */
 import { cn } from '@/utils/cn';
 import { isCermatImageIcon } from '@/constants/cermatIcons';
 import { CERMAT_CUSTOM_SVGS } from '@/components/dashboard/cermatIconsCustom';
@@ -8,11 +9,11 @@ type CermatIconProps = {
   strokeWidth?: number;
 };
 
-export function CermatIcon({ name, className = 'h-12 w-12', strokeWidth: _strokeWidth = 2 }: CermatIconProps) {
+export function CermatIcon({ name, className = 'h-12 w-12', strokeWidth = 2 }: CermatIconProps) {
   if (isCermatImageIcon(name)) {
     const CustomIcon = CERMAT_CUSTOM_SVGS[name];
     if (CustomIcon) {
-      return <CustomIcon className={cn('h-full w-full text-slate-900', className)} />;
+      return <CustomIcon className={cn('h-full w-full text-slate-900', className)} strokeWidth={strokeWidth} />;
     }
 
     return (

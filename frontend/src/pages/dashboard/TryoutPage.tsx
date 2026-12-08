@@ -90,7 +90,6 @@ export function TryoutPage() {
   const [activeSubCategoryId, setActiveSubCategoryId] = useState<string | null>(null);
   const autoStartRef = useRef(false);
   const countdownStartRef = useRef(false);
-  const skipCountdownRef = useRef(false);
   const endTimeRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
   const autoSubmitRef = useRef(false);
@@ -475,7 +474,7 @@ export function TryoutPage() {
   }, [exitFullscreen, handleSessionReset, navigate]);
 
   const handleCountdownRequest = useCallback(
-    async (item: Tryout, _skipCountdown = false) => {
+    async (item: Tryout) => {
       const targetTryout = resolveInitialPsikoTryout(item);
       if (!hasActiveMembership && !targetTryout.isFree) {
         toast.error('Aktifkan paket untuk mulai tryout.');
@@ -487,7 +486,6 @@ export function TryoutPage() {
       }
       countdownStartRef.current = false;
       setPendingTryout(targetTryout);
-      skipCountdownRef.current = false;
       // Urutan: layar penuh → hitung mundur → mulai soal
       if (fullscreenSupported) {
         setFullscreenGateOpen(true);
@@ -526,7 +524,7 @@ export function TryoutPage() {
       toast.error('Tryout tidak ditemukan.');
       return;
     }
-    window.setTimeout(() => handleCountdownRequest(target, skipCountdown), 0);
+    window.setTimeout(() => handleCountdownRequest(target), 0);
   }, [handleCountdownRequest, location.pathname, location.search, location.state, navigate, tryouts]);
 
   const handleCountdownCancel = useCallback(() => {
@@ -581,7 +579,6 @@ export function TryoutPage() {
       }
     }
     setFullscreenGateOpen(false);
-    skipCountdownRef.current = false;
     setCountdownToken((prev) => prev + 1);
     setCountdownOpen(true);
   }, [fullscreenSupported, navigate, pendingTryout, requestFullscreen]);

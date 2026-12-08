@@ -54,7 +54,6 @@ export function PracticePage() {
   const autoStartRef = useRef(false);
   const returnToRef = useRef<string | null>(null);
   const pendingStartRef = useRef<string | null>(null);
-  const skipCountdownRef = useRef(false);
   const endTimeRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
   const autoSubmitRef = useRef(false);
@@ -198,7 +197,7 @@ export function PracticePage() {
   );
 
   const handleStartFromSlug = useCallback(
-    (slug: string, _skipCountdown = false) => {
+    (slug: string) => {
       loadSet.mutate(slug, {
         onSuccess: (payload) => {
           if (!hasActiveMembership && !payload.isFree) {
@@ -235,7 +234,6 @@ export function PracticePage() {
     if (!slug) return;
     returnToRef.current = state?.returnTo ?? '/app/latihan-soal';
     pendingStartRef.current = slug;
-    skipCountdownRef.current = skipCountdown;
     if (startFromStorage) {
       sessionStorage.removeItem('practice_start_slug');
     }
@@ -267,7 +265,7 @@ export function PracticePage() {
     autoStartRef.current = true;
     pendingStartRef.current = null;
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-    window.setTimeout(() => handleStartFromSlug(slug, skipCountdownRef.current), 0);
+    window.setTimeout(() => handleStartFromSlug(slug), 0);
   }, [handleStartFromSlug, location.pathname, location.search, navigate, practiceBlock]);
 
 

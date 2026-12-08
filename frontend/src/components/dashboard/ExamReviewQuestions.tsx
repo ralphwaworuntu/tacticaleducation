@@ -321,19 +321,24 @@ export function ExamReviewQuestionList({
   questions: ExamReviewQuestionItem[];
   showAnswerSummary?: boolean;
 }) {
-  const [activeIndex, setActiveIndex] = useState(0);
   const questionKey = questions.map((q) => q.id).join('|');
+  return <ExamReviewQuestionListContent key={questionKey} questions={questions} showAnswerSummary={showAnswerSummary} />;
+}
+
+function ExamReviewQuestionListContent({
+  questions,
+  showAnswerSummary,
+}: {
+  questions: ExamReviewQuestionItem[];
+  showAnswerSummary: boolean;
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
   const total = questions.length;
   const safeIndex = total ? Math.min(activeIndex, total - 1) : 0;
   const currentQuestion = questions[safeIndex];
   const isFirst = safeIndex <= 0;
   const isLast = safeIndex >= total - 1;
   const hasNavigatedRef = useRef(false);
-
-  useEffect(() => {
-    setActiveIndex(0);
-    hasNavigatedRef.current = false;
-  }, [questionKey]);
 
   useEffect(() => {
     if (!hasNavigatedRef.current) return;
