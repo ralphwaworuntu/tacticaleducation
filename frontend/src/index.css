@@ -2,6 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
+.exam-content-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.exam-content-table {
+  min-width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.exam-content-table thead {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.exam-content-table-header {
+  border-bottom: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.exam-content-table tbody tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+.exam-content-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.exam-content-table-cell {
+  border-top: 1px solid #e2e8f0;
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+  color: #334155;
+}
+
 html {
   overflow-x: hidden;
   touch-action: manipulation;
@@ -40,6 +82,9 @@ html {
   --te-amber-soft: #fbf3e4;
   --te-success: #22c55e;
   --te-danger: #ef4444;
+  --te-page-texture-dot: rgba(37, 99, 235, 0.055);
+  --te-page-glow-blue: rgba(37, 99, 235, 0.065);
+  --te-page-glow-teal: rgba(14, 165, 233, 0.035);
   --te-bg: #f4f7fb;
   --te-text: #172033;
   --te-muted: #64748b;
@@ -55,6 +100,13 @@ body {
 .te-atmosphere-shell {
   position: relative;
   isolation: isolate;
+  background-image:
+    radial-gradient(ellipse at 12% 0%, var(--te-page-glow-blue), transparent 38%),
+    radial-gradient(ellipse at 94% 20%, var(--te-page-glow-teal), transparent 34%),
+    radial-gradient(circle at 1px 1px, var(--te-page-texture-dot) 0.75px, transparent 1px);
+  background-position: top left, top right, 0 0;
+  background-size: 100% 100%, 100% 100%, 30px 30px;
+  background-repeat: no-repeat, no-repeat, repeat;
 }
 
 .te-atmosphere {
@@ -124,6 +176,26 @@ body {
 
   .te-route-enter {
     animation: te-route-fade 220ms ease-out both;
+  }
+
+  .te-reveal {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.985);
+    transition:
+      opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--te-reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+
+  .te-reveal.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    will-change: auto;
+  }
+
+  .te-reveal--fast {
+    transition-duration: 500ms;
   }
 
   .te-fade-in {
@@ -438,6 +510,37 @@ html.dark {
   --te-amber-soft: rgba(245, 158, 11, 0.14);
   --te-success: #22c55e;
   --te-danger: #ef4444;
+  --te-page-texture-dot: rgba(148, 163, 184, 0.075);
+  --te-page-glow-blue: rgba(37, 99, 235, 0.09);
+  --te-page-glow-teal: rgba(14, 165, 233, 0.055);
+}
+
+html.dark .exam-content-table-wrap {
+  border-color: #334155;
+  background: #111827;
+}
+
+html.dark .exam-content-table thead {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+html.dark .exam-content-table-header {
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+html.dark .exam-content-table tbody tr:nth-child(odd) {
+  background: #111827;
+}
+
+html.dark .exam-content-table tbody tr:nth-child(even) {
+  background: #0f172a;
+}
+
+html.dark .exam-content-table-cell {
+  border-color: #334155;
+  color: #cbd5e1 !important;
 }
 
 html.dark body {
@@ -762,6 +865,28 @@ html.dark textarea:focus {
   border-color: #3b82f6 !important;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
   outline: none;
+}
+
+.ranking-filter-control:is(input, select) {
+  background-color: #eff6ff;
+  border-color: #3b6cb3;
+  color: #173b74;
+}
+
+html.dark .ranking-filter-control {
+  --te-surface: #193862;
+  --te-border: #74a9ec;
+}
+
+.ranking-filter-control:is(input, select):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+html.dark .ranking-filter-control:is(input, select):focus-visible {
+  outline-color: #93c5fd;
+  outline-style: solid;
+  outline-width: 3px;
 }
 
 html.dark input::placeholder,
@@ -1110,6 +1235,12 @@ html.dark textarea:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .te-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }
 
 @keyframes te-page-fade {
@@ -1180,5 +1311,55 @@ html.dark textarea:focus-visible {
   .admin-metric-card:hover,
   .te-access-card:hover {
     transform: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .ranking-page, .ranking-page .grid > * { min-width: 0; }
+  .ranking-page .ranking-filter-control {
+    box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; font-size: 16px;
+  }
+  .ranking-page .admin-table-wrap { overflow: visible; }
+  .ranking-page .admin-table, .ranking-page .admin-table tbody { display: block; width: 100%; }
+  .ranking-page .admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ranking-page .admin-table tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: .65rem; gap: .5rem; }
+  .ranking-page .admin-table td { padding: 0; overflow-wrap: anywhere; }
+  .ranking-page .admin-table td:first-child { grid-column: 1 / -1; }
+  .ranking-page .admin-list-item { overflow-wrap: anywhere; }
+}
+
+.ranking-date-hint { display: none; }
+@media (max-width: 639px) {
+  .ranking-date-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    padding-inline: 1rem;
+    overflow: hidden;
+    border: 1px solid #3b6cb3;
+    border-radius: 1rem;
+    background: #eff6ff;
+    color: #173b74;
+  }
+  html.dark .ranking-date-field { background: #193862; border-color: #74a9ec; color: #deebff; }
+  .ranking-date-field:focus-within { outline: 2px solid #3b82f6; outline-offset: 1px; }
+  .ranking-date-field input.ranking-filter-control {
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-inline-size: 0;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+  }
+  .ranking-date-field:not(:focus-within):has(.ranking-date-hint) input { opacity: 0; }
+  .ranking-date-field:not(:focus-within) .ranking-date-hint {
+    display: block; position: absolute; pointer-events: none; font-size: 1rem;
   }
 }

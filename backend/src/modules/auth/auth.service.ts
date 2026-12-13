@@ -1,3 +1,4 @@
+import type { Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import dayjs from 'dayjs';
 import jwt from 'jsonwebtoken';
@@ -115,7 +116,7 @@ async function createSession(userId: string, { bumpSession }: { bumpSession: boo
 async function issueTokens(user: {
   id: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: Role;
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -229,7 +230,7 @@ export async function refreshTokens(refreshToken: string) {
     const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as {
       sub: string;
       email: string;
-      role: 'ADMIN' | 'MEMBER';
+      role: Role;
       sessionVersion: number;
     };
 

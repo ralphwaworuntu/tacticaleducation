@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { AxiosError } from 'axios';
 import { apiPost } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import type { AuthUser } from '@/store/auth';
+import { portalHome, type AuthUser } from '@/store/auth';
 import type { ApiResponse } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,8 +40,9 @@ export function LoginPage() {
     onSuccess: (payload) => {
       setSession(payload);
       toast.success('Login berhasil, selamat datang kembali!');
-      const defaultPath = payload.user.role === 'ADMIN' ? '/admin' : '/app';
-      const redirectTo = (location.state as { from?: Location })?.from?.pathname || defaultPath;
+      const defaultPath = portalHome(payload.user.role);
+      const returnPath = (location.state as { from?: Location })?.from?.pathname;
+      const redirectTo = payload.user.role === 'MEMBER' && returnPath ? returnPath : defaultPath;
       navigate(redirectTo, { replace: true });
     },
     onError: (error) => {

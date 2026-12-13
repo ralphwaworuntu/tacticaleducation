@@ -29,10 +29,14 @@ export function ExamQuestionOptions({
   onToggleMulti,
 }: ExamQuestionOptionsProps) {
   const hasImages = options.some((option) => Boolean(option.imageUrl));
+  const shortNumbers = !hasImages && options.every(({ label }) => {
+    const value = label.trim();
+    return value.length <= 12 && /^[+−-]?\d+(?:[.,]\d+)*%?$/.test(value);
+  });
   const matrixQuestion = /\bmatriks\b/i.test(questionPrompt);
 
   return (
-    <div className={cn('grid gap-2.5', hasImages ? 'sm:grid-cols-2' : 'grid-cols-1')}>
+    <div className={cn('grid gap-2.5', hasImages ? 'sm:grid-cols-2' : 'grid-cols-1', shortNumbers && 'md:max-w-md')}>
       {options.map((option, index) => {
         const letter = String.fromCharCode(65 + index);
         const active = selectedIds.includes(option.id);
@@ -40,7 +44,7 @@ export function ExamQuestionOptions({
           <label
             key={option.id}
             className={cn(
-              'flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-sm transition',
+              'flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-sm transition md:py-3 md:text-[17px] xl:text-lg md:break-words',
               active
                 ? 'border-brand-500 bg-brand-50 text-brand-900 ring-1 ring-brand-500/30'
                 : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
@@ -48,7 +52,7 @@ export function ExamQuestionOptions({
           >
             <span
               className={cn(
-                'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold',
+                'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold md:h-[1.9em] md:w-[1.9em] md:text-[.85em]',
                 active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600',
               )}
               aria-hidden
@@ -73,7 +77,7 @@ export function ExamQuestionOptions({
                 <img
                   src={getAssetUrl(option.imageUrl)}
                   alt={`Opsi ${letter}`}
-                  className="mt-2 max-h-28 w-full rounded-lg border border-slate-100 object-contain bg-slate-50"
+                  className="mt-2 max-h-28 md:max-h-[clamp(7rem,16dvh,18rem)] w-full rounded-lg border border-slate-100 object-contain bg-slate-50"
                   loading="lazy"
                 />
               ) : null}

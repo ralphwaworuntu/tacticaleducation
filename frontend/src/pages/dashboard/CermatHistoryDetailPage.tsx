@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { ResultCover } from '@/components/dashboard/ResultCover';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import { formatDate } from '@/utils/format';
@@ -33,8 +34,10 @@ type CermatAttemptDetail = {
 
 export function CermatHistoryDetailPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
+  const [params] = useSearchParams();
+  const showCover = params.get('tampilan') !== 'rincian';
   const membership = useMembershipStatus();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['cermat-history-detail', attemptId],
     queryFn: () => apiGet<CermatAttemptDetail>(`/exams/cermat/history/${attemptId}`),
     enabled: Boolean(membership.data?.isActive && attemptId),
@@ -56,17 +59,22 @@ export function CermatHistoryDetailPage() {
     );
   }
 
-  if (isError || !data) {
+  if (isError || !data || !Object.prototype.hasOwnProperty.call(CERMAT_MODE_LABELS, data.mode)) {
     return (
       <section className="page-shell">
         <div className="rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm text-slate-600">Detail hasil tes tidak ditemukan.</p>
+          <p className="text-sm text-slate-600">Hasil belum dapat ditampilkan.</p>
+          <Button className="mr-2 mt-4" onClick={() => refetch()}>Coba lagi</Button>
           <Button asChild className="mt-4" variant="outline">
             <Link to="/app/tes-kecermatan/riwayat">Kembali ke Riwayat</Link>
           </Button>
         </div>
       </section>
     );
+  }
+
+  if (showCover && data.finishedAt) {
+    return <ResultCover title="Hasil Kecermatan" modeLabel={CERMAT_MODE_LABELS[data.mode]} score={data.averageScore} correct={data.totalCorrect} total={data.totalQuestions} />;
   }
 
   return (

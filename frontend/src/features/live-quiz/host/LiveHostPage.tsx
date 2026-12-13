@@ -21,7 +21,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getAssetUrl } from "@/lib/media";
 import { cn } from "@/utils/cn";
-import { liveQuizApi } from "../api";
+import { liveQuizApi, mentorQuizApi } from "../api";
 import { liveAudio, type Sfx } from "../audio";
 import { PlayerAvatar } from "../avatars";
 import { formatPin } from "../format";
@@ -920,7 +920,7 @@ function HostFinal({
   state: LiveState;
   view: View;
   sfx: (name: Sfx) => void;
-  sessionId: string;
+  sessionId?: string;
 }) {
   const final = state.final;
   const onEvent = useCallback(
@@ -968,12 +968,12 @@ function HostFinal({
       ) : (
         <p className="text-xl text-sky-100">Tidak ada peserta.</p>
       )}
-      <Link
+      {sessionId && <Link
         to={`/admin/live-quiz/laporan/${sessionId}`}
         className="lq-btn lq-btn-gold shrink-0 px-8 py-3 text-lg"
       >
         Lihat laporan lengkap
-      </Link>
+      </Link>}
     </div>
   );
 }
@@ -982,7 +982,8 @@ function HostFinal({
 /* Halaman host                                                         */
 /* ------------------------------------------------------------------ */
 
-export function LiveHostPage() {
+export function LiveHostPage({ mentor = false }: { mentor?: boolean }) {
+  const lobbyPath = mentor ? "/mentor/live-quiz" : "/admin/live-quiz";
   const { sessionId = "" } = useParams();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -994,8 +995,8 @@ export function LiveHostPage() {
   const lastReactionSfx = useRef(0);
 
   const meta = useQuery({
-    queryKey: ["live-quiz", "session-meta", sessionId],
-    queryFn: () => liveQuizApi.sessionMeta(sessionId),
+    queryKey: [mentor ? "mentor-live-quiz" : "live-quiz", "session-meta", sessionId],
+    queryFn: () => (mentor ? mentorQuizApi : liveQuizApi).sessionMeta(sessionId),
     enabled: Boolean(sessionId),
     staleTime: 60_000,
   });
@@ -1201,7 +1202,7 @@ export function LiveHostPage() {
           Coba lagi
         </button>
         <Link
-          to="/admin/live-quiz"
+          to={lobbyPath}
           className="mt-3 text-sm font-semibold text-sky-200 underline"
         >
           Kembali ke Live Quiz
@@ -1268,7 +1269,7 @@ export function LiveHostPage() {
             state={state}
             view={view}
             sfx={sfx}
-            sessionId={sessionId}
+            sessionId={mentor ? undefined : sessionId}
           />
         );
         break;
@@ -1277,7 +1278,7 @@ export function LiveHostPage() {
           <CenterCard>
             <p className="text-2xl font-bold">Sesi dibatalkan</p>
             <Link
-              to="/admin/live-quiz"
+              to={lobbyPath}
               className="lq-btn lq-btn-gold mt-6 px-6 py-2"
             >
               Kembali ke Live Quiz
@@ -1350,7 +1351,7 @@ export function LiveHostPage() {
             <button
               type="button"
               onClick={() =>
-                ended ? navigate("/admin/live-quiz") : setConfirm("end")
+                ended ? navigate(lobbyPath) : setConfirm("end")
               }
               className="lq-btn lq-btn-danger h-10 px-4 text-sm"
             >

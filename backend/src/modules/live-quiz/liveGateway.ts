@@ -92,13 +92,14 @@ function createLimiter() {
 
 async function verifyHostToken(token: string): Promise<string | null> {
   try {
-    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as { sub: string; role: string };
-    if (payload.role !== 'ADMIN') return null;
+    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as { sub: string; role: string; sessionVersion: number };
+    if (payload.role !== 'ADMIN' && payload.role !== 'MENTOR') return null;
     const account = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { isActive: true, role: true },
+      select: { isActive: true, role: true, sessionVersion: true },
     });
-    if (!account || !account.isActive || account.role !== 'ADMIN') return null;
+    if (!account || !account.isActive || account.role !== payload.role) return null;
+    if (account.role === 'MENTOR' && account.sessionVersion !== payload.sessionVersion) return null;
     return payload.sub;
   } catch {
     return null;

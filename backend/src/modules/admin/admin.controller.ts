@@ -7,7 +7,7 @@ import { prisma } from '../../config/prisma';
 import { HttpError } from '../../middlewares/errorHandler';
 import { buildPublicUploadPath, removePublicUploadPath, uploadsRoot } from '../../config/upload';
 import { adminUpdateTransaction, getPaymentSetting, grantFreeTryoutQuota, updatePaymentSetting } from '../commerce/commerce.service';
-import { regenerateExamBlockCode } from '../exams/exam-block.service';
+import { expireExamBlocks, regenerateExamBlockCode } from '../exams/exam-block.service';
 import { parsePracticeCsv, parseTryoutCsv } from '../../utils/examCsv';
 import { parseExamDocx } from '../../utils/examDocx';
 import { serializeExamCsv, validateQuestions, type ParsedQuestion } from '../../utils/examImport';
@@ -75,6 +75,42 @@ function buildDateFilter(query: Request['query']) {
     ...(validStart ? { gte: validStart } : {}),
     ...(validEnd ? { lte: validEnd } : {}),
   };
+}
+
+function buildNameFilter(query: Request['query']) {
+  const raw = typeof query.q === 'string' ? query.q.trim() : '';
+  return raw ? raw.slice(0, 120) : '';
+}
+
+export async function getRankingOptionsController(req: Request, res: Response, next: NextFunction) {
+  try {
+    const activity = rankingActivity(req.query.activity);
+    const wantTryout = activity === 'all' || activity === 'tryout';
+    const wantPractice = activity === 'all' || activity === 'practice';
+    const tryouts = wantTryout
+      ? await prisma.tryout.findMany({
+          select: { id: true, name: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 500,
+        })
+      : [];
+    const practices = wantPractice
+      ? await prisma.practiceSet.findMany({
+          select: { id: true, title: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 500,
+        })
+      : [];
+    res.json({
+      status: 'success',
+      data: {
+        tryouts: tryouts.map((item) => ({ id: item.id, name: item.name, createdAt: item.createdAt.toISOString() })),
+        practices: practices.map((item) => ({ id: item.id, title: item.title, createdAt: item.createdAt.toISOString() })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 }
 
 function toCsv(rows: Array<Record<string, string | number | null | undefined>>) {
@@ -2570,43 +2606,61 @@ export async function updateExamBlockConfigAdminController(req: Request, res: Re
   }
 }
 
+function rankingActivity(value: unknown) {
+  if (value === undefined || value === 'all') return 'all';
+  if (value === 'practice' || value === 'tryout' || value === 'cermat') return value;
+  throw new HttpError('Jenis ranking tidak valid.', 422);
+}
+
+function loadRankingResults(req: Request, activity: ReturnType<typeof rankingActivity>) {
+  const students = req.user?.role === 'MENTOR' ? { user: { role: 'MEMBER' as const } } : {};
+  const dateFilter = buildDateFilter(req.query);
+  const nameFilter = buildNameFilter(req.query);
+  return Promise.all([
+    activity === 'all' || activity === 'tryout' ? prisma.tryoutResult.findMany({
+      where: {
+        ...students,
+        ...(dateFilter ? { createdAt: dateFilter } : {}),
+        ...(nameFilter ? { tryout: { name: { contains: nameFilter } } } : {}),
+        score: { not: null },
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        tryout: { select: { name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    }) : [],
+    activity === 'all' || activity === 'practice' ? prisma.practiceResult.findMany({
+      where: {
+        ...students,
+        ...(dateFilter ? { createdAt: dateFilter } : {}),
+        ...(nameFilter ? { set: { title: { contains: nameFilter } } } : {}),
+        score: { not: null },
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        set: { select: { title: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    }) : [],
+    activity === 'all' || activity === 'cermat' ? prisma.cermatAttempt.findMany({
+      where: {
+        ...students,
+        ...(dateFilter ? { startedAt: dateFilter } : {}),
+        averageScore: { not: null },
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+      orderBy: { startedAt: 'desc' },
+    }) : [],
+  ]);
+}
+
 export async function getRankingAdminController(req: Request, res: Response, next: NextFunction) {
   try {
-    const dateFilter = buildDateFilter(req.query);
-    const [tryouts, practices, cermatAttempts] = await Promise.all([
-      prisma.tryoutResult.findMany({
-        where: {
-          ...(dateFilter ? { createdAt: dateFilter } : {}),
-          score: { not: null },
-        },
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          tryout: { select: { name: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.practiceResult.findMany({
-        where: {
-          ...(dateFilter ? { createdAt: dateFilter } : {}),
-          score: { not: null },
-        },
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          set: { select: { title: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.cermatAttempt.findMany({
-        where: {
-          ...(dateFilter ? { startedAt: dateFilter } : {}),
-          averageScore: { not: null },
-        },
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-        },
-        orderBy: { startedAt: 'desc' },
-      }),
-    ]);
+    const activity = rankingActivity(req.query.activity);
+    const [tryouts, practices, cermatAttempts] = await loadRankingResults(req, activity);
 
     const summaryMap = new Map<
       string,
@@ -2720,54 +2774,8 @@ export async function getRankingAdminController(req: Request, res: Response, nex
 
 export async function exportRankingAdminController(req: Request, res: Response, next: NextFunction) {
   try {
-    const dateFilter = buildDateFilter(req.query);
-    const [tryouts, practices, cermatAttempts] = await Promise.all([
-      prisma.tryoutResult.findMany({
-        where: {
-          ...(dateFilter ? { createdAt: dateFilter } : {}),
-          score: { not: null },
-        },
-        select: {
-          userId: true,
-          score: true,
-          startedAt: true,
-          completedAt: true,
-          user: { select: { id: true, name: true, email: true } },
-          tryout: { select: { name: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.practiceResult.findMany({
-        where: {
-          ...(dateFilter ? { createdAt: dateFilter } : {}),
-          score: { not: null },
-        },
-        select: {
-          userId: true,
-          score: true,
-          createdAt: true,
-          completedAt: true,
-          user: { select: { id: true, name: true, email: true } },
-          set: { select: { title: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.cermatAttempt.findMany({
-        where: {
-          ...(dateFilter ? { startedAt: dateFilter } : {}),
-          averageScore: { not: null },
-        },
-        select: {
-          userId: true,
-          averageScore: true,
-          startedAt: true,
-          finishedAt: true,
-          mode: true,
-          user: { select: { id: true, name: true, email: true } },
-        },
-        orderBy: { startedAt: 'desc' },
-      }),
-    ]);
+    const activity = rankingActivity(req.query.activity);
+    const [tryouts, practices, cermatAttempts] = await loadRankingResults(req, activity);
 
     const summaryMap = new Map<
       string,
@@ -2875,7 +2883,7 @@ export async function exportRankingAdminController(req: Request, res: Response, 
           practiceAvg: Number((item.practiceCount ? item.practiceTotal / item.practiceCount : 0).toFixed(1)),
           cermatCount: item.cermatCount,
           cermatAvg: Number((item.cermatCount ? item.cermatTotal / item.cermatCount : 0).toFixed(1)),
-          overallAvg: Number((totalCount ? totalScore / totalCount : 0).toFixed(1)),
+          overallAvg: totalCount ? totalScore / totalCount : 0,
           tryoutDetails: item.tryoutDetails.join(' | '),
           practiceDetails: item.practiceDetails.join(' | '),
           cermatDetails: item.cermatDetails.join(' | '),
@@ -2889,7 +2897,15 @@ export async function exportRankingAdminController(req: Request, res: Response, 
         return a.memberName.localeCompare(b.memberName);
       });
 
-    const csv = toCsv(rows);
+    const exportRows = rows.map((row) => activity === 'all'
+      ? { ...row, overallAvg: Number(row.overallAvg.toFixed(1)) }
+      : {
+          memberName: row.memberName, email: row.email,
+          [`${activity}Count`]: row[`${activity}Count`],
+          [`${activity}Avg`]: row[`${activity}Avg`],
+          [`${activity}Details`]: row[`${activity}Details`],
+        });
+    const csv = toCsv(exportRows);
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="ranking-summary.csv"');
     res.send(csv);
@@ -3095,10 +3111,12 @@ export async function uploadHeroImageController(req: Request, res: Response, nex
   }
 }
 
-export async function adminUsersController(_req: Request, res: Response, next: NextFunction) {
+export async function adminUsersController(req: Request, res: Response, next: NextFunction) {
   try {
+    const roleParam = typeof req.query.role === 'string' ? req.query.role.toUpperCase() : '';
+    const role = roleParam === 'ADMIN' || roleParam === 'MENTOR' || roleParam === 'MEMBER' ? roleParam : undefined;
     const data = await prisma.user.findMany({
-      where: { email: { notIn: hiddenAdminEmails } },
+      where: { email: { notIn: hiddenAdminEmails }, ...(role ? { role } : {}) },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -3202,17 +3220,30 @@ export async function updateUserStatusController(req: Request, res: Response, ne
 export async function resetUserPasswordController(req: Request, res: Response, next: NextFunction) {
   try {
     const id = getIdParam(req);
-    const target = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true } });
+    const targetScope = req.user?.role === 'MENTOR' ? { role: 'MEMBER' as const } : {};
+    const target = await prisma.user.findUnique({ where: { id, ...targetScope }, select: { name: true, email: true, role: true } });
     if (!target) {
       throw new HttpError('User tidak ditemukan', 404);
     }
     if (target.name === 'Super Admin' || target.email === 'developer@tacticaleducation.id') {
       throw new HttpError('Password Super Admin tidak dapat direset.', 400);
     }
-    const tempPassword = nanoid(10);
-    const passwordHash = await hashPassword(tempPassword);
-    await prisma.user.update({ where: { id }, data: { passwordHash } });
-    res.json({ status: 'success', data: { userId: id, tempPassword } });
+    const provided = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+    const newPassword = provided || nanoid(10);
+    const passwordHash = await hashPassword(newPassword);
+    await prisma.user.update({ where: { id, ...targetScope }, data: { passwordHash } });
+    console.info(
+      `[audit] reset password: actor=${req.user?.email ?? req.user?.id ?? 'unknown'} target=${target.email} role=${target.role} mode=${provided ? 'manual' : 'generated'}`,
+    );
+    res.json({
+      status: 'success',
+      data: {
+        userId: id,
+        name: target.name,
+        email: target.email,
+        tempPassword: newPassword,
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -3351,10 +3382,12 @@ export async function adminMonitoringUserDetailController(req: Request, res: Res
   }
 }
 
-export async function listExamBlocksAdminController(_req: Request, res: Response, next: NextFunction) {
+export async function listExamBlocksAdminController(req: Request, res: Response, next: NextFunction) {
   try {
+    await expireExamBlocks();
+    const history = req.user?.role === 'ADMIN' && req.query.status === 'otomatis';
     const blocks = await prisma.examBlock.findMany({
-      where: { resolvedAt: null },
+      where: { ...(history ? { resolution: 'AUTO' } : { resolvedAt: null }), ...(req.user?.role === 'MENTOR' ? { user: { role: 'MEMBER' } } : {}) },
       orderBy: { blockedAt: 'desc' },
       select: {
         id: true,
@@ -3363,6 +3396,8 @@ export async function listExamBlocksAdminController(_req: Request, res: Response
         code: true,
         violationCount: true,
         blockedAt: true,
+        expiresAt: true,
+        resolvedAt: true,
         user: { select: { id: true, name: true, email: true } },
       },
     });
@@ -3385,6 +3420,8 @@ export async function regenerateExamBlockAdminController(req: Request, res: Resp
         code: true,
         violationCount: true,
         blockedAt: true,
+        expiresAt: true,
+        resolvedAt: true,
         user: { select: { id: true, name: true, email: true } },
       },
     });
@@ -3400,9 +3437,10 @@ export async function regenerateExamBlockAdminController(req: Request, res: Resp
 export async function resolveExamBlockAdminController(req: Request, res: Response, next: NextFunction) {
   try {
     const id = getIdParam(req);
+    await expireExamBlocks();
     const block = await prisma.examBlock.update({
-      where: { id },
-      data: { resolvedAt: new Date() },
+      where: { id, resolvedAt: null, expiresAt: { gt: new Date() } },
+      data: { resolvedAt: new Date(), resolution: 'ADMIN', code: null },
     });
     res.json({ status: 'success', data: block });
   } catch (error) {
@@ -3431,6 +3469,26 @@ export async function adminOverviewController(_req: Request, res: Response, next
       prisma.transaction.aggregate({ where: { status: 'PAID' }, _sum: { amount: true } }),
     ]);
 
+    const now = new Date();
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    const start = new Date(day + 'T00:00:00+08:00');
+    const end = new Date(start.getTime() + 86400000);
+    const [meetings, members, openTryouts, openPractice, openCermat, live, sales, blocks] = await Promise.all([
+      prisma.attendanceMeeting.findMany({ where: { date: day }, select: { combined: true, _count: { select: { sessions: true } } } }),
+      prisma.user.count({ where: { role: 'MEMBER' } }),
+      prisma.tryoutResult.count({ where: { completedAt: null } }),
+      prisma.practiceResult.count({ where: { completedAt: null } }),
+      prisma.cermatAttempt.count({ where: { finishedAt: null } }),
+      prisma.liveSession.count({ where: { status: { notIn: ['DRAFT', 'FINISHED', 'CANCELLED'] } } }),
+      prisma.transaction.count({ where: { createdAt: { gte: start, lt: end } } }),
+      prisma.examBlock.count({ where: { resolvedAt: null, expiresAt: { gt: now } } }),
+    ]);
+    const portal = {
+      updatedAt: now.toISOString(), members, exams: openTryouts + openPractice + openCermat, live, sales, blocks,
+      packages: tryouts + practiceSets,
+      saved: meetings.reduce((sum, m) => sum + m._count.sessions, 0),
+      expected: meetings.reduce((sum, m) => sum + (m.combined ? 1 : 2), 0),
+    };
     const transactionAmount = transactionSum._sum.amount ?? 0;
     const chartSeries = [
       { label: 'Total Pengguna', value: users },
@@ -3449,6 +3507,7 @@ export async function adminOverviewController(_req: Request, res: Response, next
         materials,
         transactions,
         transactionAmount,
+        portal,
         chartSeries,
       },
     });

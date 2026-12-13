@@ -1,3 +1,4 @@
+import { expireExamBlocks } from './modules/exams/exam-block.service';
 import http from 'http';
 import { env } from './config/env';
 import app from './app';
@@ -10,7 +11,14 @@ const port = env.PORT;
 const server = http.createServer(app);
 const gateway = attachLiveGateway(server);
 
+function cleanExpiredBlocks() {
+  void expireExamBlocks().catch((error) => console.error('Gagal membersihkan blokir ujian:', error));
+}
+
+const cleanupTimer = setInterval(cleanExpiredBlocks, 60_000);
+cleanupTimer.unref();
 server.listen(port, () => {
+  cleanExpiredBlocks();
   // eslint-disable-next-line no-console
   console.log(`🚀 Tactical Education API is running on port ${port}`);
   liveEngine
@@ -28,6 +36,7 @@ server.listen(port, () => {
 });
 
 const shutdown = () => {
+  clearInterval(cleanupTimer);
   void gateway.close().finally(() => server.close(() => process.exit(0)));
   setTimeout(() => process.exit(0), 5000).unref();
 };

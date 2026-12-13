@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   MEMBER
+  MENTOR
 }
 
 enum TransactionStatus {
@@ -616,13 +617,17 @@ model ExamBlock {
   userId         String
   type           ExamBlockType
   reason         String?
-  code           String
+  code           String?
+  expiresAt      DateTime
+  resolution     String?
   violationCount Int           @default(1)
   blockedAt      DateTime      @default(now())
   resolvedAt     DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([resolvedAt, expiresAt])
 }
 
 model PsychCalculatorTemplate {
@@ -842,3 +847,78 @@ model LiveResult {
 
   @@index([sessionId, finalRank])
 }
+
+model AttendanceStudent {
+  active   Boolean @default(true)
+  id       String @id @default(cuid())
+  name     String
+  nameKey  String
+  ordinal  Int @default(1)
+  entries  AttendanceEntry[]
+  @@unique([nameKey, ordinal])
+}
+
+model AttendanceTeacher {
+  id       String @id @default(cuid())
+  name     String
+  active   Boolean @default(true)
+}
+
+model AttendanceSubject {
+  id       String @id @default(cuid())
+  name     String
+  combined Boolean
+  active   Boolean @default(true)
+  meetings AttendanceMeeting[]
+}
+
+model AttendanceMeeting {
+  id          String @id @default(cuid())
+  date        String @db.Char(10)
+  subjectId   String
+  subjectName String
+  combined    Boolean
+  closed      Boolean @default(false)
+  version     Int @default(0)
+  subject     AttendanceSubject @relation(fields: [subjectId], references: [id])
+  entries     AttendanceEntry[]
+  sessions    AttendanceSession[]
+  changes     AttendanceChange[]
+  @@unique([date, subjectId])
+}
+
+model AttendanceEntry {
+  meetingId String
+  studentId String
+  name      String
+  status    String @default("Belum diabsen")
+  slot      Int?
+  note      String @default("")
+  meeting   AttendanceMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  student   AttendanceStudent @relation(fields: [studentId], references: [id])
+  @@id([meetingId, studentId])
+}
+
+model AttendanceSession {
+  meetingId String
+  slot Int
+  teacherId String
+  teacherName String
+  actorName String
+  savedAt DateTime @updatedAt
+  meeting AttendanceMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  @@id([meetingId, slot])
+}
+
+model AttendanceChange {
+  id String @id @default(cuid())
+  meetingId String
+  actorId String
+  actorName String
+  action String
+  details Json
+  createdAt DateTime @default(now())
+  meeting AttendanceMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  @@index([meetingId, createdAt])
+}
+

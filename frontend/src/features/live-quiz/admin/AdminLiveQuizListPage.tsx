@@ -10,12 +10,12 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getApiErrorMessage } from '@/lib/api';
-import { liveQuizApi } from '../api';
+import { liveQuizApi, mentorQuizApi } from '../api';
 import { formatDateTime } from '../format';
 import type { QuizListItem } from '../types';
 import { StartSessionDialog } from './StartSessionDialog';
 
-export function AdminLiveQuizListPage() {
+export function AdminLiveQuizListPage({ mentor = false }: { mentor?: boolean }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [toDelete, setToDelete] = useState<QuizListItem | null>(null);
@@ -24,8 +24,8 @@ export function AdminLiveQuizListPage() {
   const startTrigger = useRef<HTMLButtonElement | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['live-quiz', 'quizzes', search],
-    queryFn: () => liveQuizApi.listQuizzes(search.trim() || undefined),
+    queryKey: [mentor ? 'mentor-live-quiz' : 'live-quiz', 'quizzes', search],
+    queryFn: () => (mentor ? mentorQuizApi : liveQuizApi).listQuizzes(search.trim() || undefined),
   });
 
   const duplicate = useMutation({
@@ -61,9 +61,9 @@ export function AdminLiveQuizListPage() {
       <PageHeader
         variant="panel"
         eyebrow="Live Quiz"
-        title="Kuis saya"
-        description="Buat kuis dari awal atau impor dari bank soal Tryout/Latihan, lalu mulai sesi live."
-        action={
+        title={mentor ? "Mulai Quiz" : "Kuis saya"}
+        description={mentor ? "Pilih kuis untuk memulai sesi bersama siswa." : "Buat kuis dari awal atau impor dari bank soal Tryout/Latihan, lalu mulai sesi live."}
+        action={!mentor &&
           <Button asChild>
             <Link to="/admin/live-quiz/kuis/baru">
               <Plus className="h-4 w-4" />
@@ -102,12 +102,12 @@ export function AdminLiveQuizListPage() {
                   <p className="mt-1 text-xs text-slate-400">Diubah {formatDateTime(quiz.updatedAt)}</p>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2">
-                  <Button asChild size="sm" variant="outline">
+                  {!mentor && <Button asChild size="sm" variant="outline">
                     <Link to={`/admin/live-quiz/kuis/${quiz.id}`}>
                       <Pencil className="h-3.5 w-3.5" />
                       Edit Kuis
                     </Link>
-                  </Button>
+                  </Button>}
                   <Button
                     size="sm"
                     onClick={(event) => {
@@ -119,7 +119,7 @@ export function AdminLiveQuizListPage() {
                     <Play className="h-3.5 w-3.5" />
                     Mulai Live Quiz
                   </Button>
-                  <Button asChild size="sm" variant="outline">
+                  {!mentor && <><Button asChild size="sm" variant="outline">
                     <Link to={`/admin/live-quiz/riwayat?quizId=${quiz.id}`}>
                       <History className="h-3.5 w-3.5" />
                       Lihat Riwayat
@@ -145,7 +145,7 @@ export function AdminLiveQuizListPage() {
                     onClick={() => duplicate.mutate(quiz.id)}
                   >
                     <Copy className="h-4 w-4" />
-                  </Button>
+                  </Button></>}
                 </div>
               </CardContent>
             </Card>
@@ -154,7 +154,7 @@ export function AdminLiveQuizListPage() {
       ) : (
         <Card>
           <CardContent className="py-12 text-center text-sm text-slate-500">
-            Belum ada kuis. Klik <strong>Buat kuis</strong> untuk memulai.
+            {mentor ? "Belum ada kuis yang tersedia." : <>Belum ada kuis. Klik <strong>Buat kuis</strong> untuk memulai.</>}
           </CardContent>
         </Card>
       )}
@@ -186,6 +186,7 @@ export function AdminLiveQuizListPage() {
         onCancel={closeDelete}
       />
       <StartSessionDialog
+        mentor={mentor}
         quiz={toStart}
         onClose={() => {
           setToStart(null);

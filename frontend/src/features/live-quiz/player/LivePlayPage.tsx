@@ -590,7 +590,7 @@ function PlayView({ sessionId, playerToken }: { sessionId: string; playerToken: 
 
   return (
     <div
-      className="mx-auto flex h-[100svh] max-h-[100svh] w-full max-w-lg flex-col overflow-hidden px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3"
+      className="mx-auto flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3"
       onPointerDown={() => liveAudio.unlock()}
     >
       <ReconnectBanner show={state.hasSynced && state.connection === 'reconnecting'} />
@@ -658,7 +658,7 @@ export function LivePlayPage() {
 function PlayShell({ children }: { children: React.ReactNode }) {
   const { level } = useMotionLevel(true);
   return (
-    <GameStage level={level} className="min-h-[100dvh]">
+    <GameStage level={level} className="lq-play min-h-[100dvh]">
       {children}
     </GameStage>
   );

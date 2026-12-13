@@ -7,7 +7,7 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiPost } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import type { AuthUser } from '@/store/auth';
+import { portalHome, type AuthUser } from '@/store/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -46,7 +46,7 @@ export function VerifyEmailPage() {
     onSuccess: (payload) => {
       setSession(payload);
       toast.success('Email berhasil diverifikasi. Selamat datang!');
-      const target = payload.user.role === 'ADMIN' ? '/admin' : '/app';
+      const target = portalHome(payload.user.role);
       navigate(target, { replace: true });
     },
     onError: () => toast.error('Token verifikasi tidak valid.'),

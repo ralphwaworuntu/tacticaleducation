@@ -21,6 +21,20 @@ export const publicNavLinks = [
   { label: 'Hubungi Kami', href: '/hubungi-kami' },
 ];
 
+export const mentorMenu: NavSection[] = [{
+  title: 'Portal Mentor',
+  items: [
+    { label: 'Dashboard Mentor', to: '/mentor/dashboard', exact: true },
+    { label: 'Isi Absensi', to: '/mentor/absensi', exact: true },
+    { label: 'Absensi Harian', to: '/mentor/absensi/harian' },
+    { label: 'Ranking Siswa', to: '/mentor/ranking' },
+    { label: 'Kontrol Ujian', to: '/mentor/exam-control' },
+    { label: 'Kode Buka Blokir', to: '/mentor/blokir' },
+    { label: 'Mulai Quiz', to: '/mentor/live-quiz' },
+    { label: 'Reset Password', to: '/mentor/reset-password' },
+  ],
+}];
+
 export const dashboardMenu: NavSection[] = [
   {
     title: 'Beranda',
@@ -67,10 +81,19 @@ export const dashboardMenu: NavSection[] = [
 ];
 
 export const adminMenu: NavSection[] = [
+  { title: 'Beranda', items: [{ label: 'Dashboard Admin', to: '/admin/dashboard', exact: true }] },
+  { title: 'Absensi', items: [
+    { label: 'Isi Absensi', to: '/admin/absensi', exact: true },
+    { label: 'Absensi Harian', to: '/admin/absensi/harian' },
+    { label: 'Data Siswa Absensi', to: '/admin/absensi/siswa' },
+    { label: 'Mata Pelajaran', to: '/admin/absensi/pelajaran' },
+    { label: 'Data Mentor Absensi', to: '/admin/absensi/mentor' },
+    { label: 'Rekap Absensi', to: '/admin/absensi/rekap' },
+  ] },
   {
     title: 'Umum',
     items: [
-      { label: 'Overview', to: '/admin', exact: true },
+      { label: 'Overview', to: '/admin/overview', exact: true },
       { label: 'Landing Content', to: '/admin/landing' },
       { label: 'Pengumuman', to: '/admin/announcements' },
       { label: 'Reporting', to: '/admin/reporting' },
@@ -80,7 +103,10 @@ export const adminMenu: NavSection[] = [
   },
   {
     title: 'Kontrol Ujian',
-    items: [{ label: 'Kontrol Ujian', to: '/admin/exam-control' }],
+    items: [
+      { label: 'Kontrol Ujian', to: '/admin/exam-control' },
+      { label: 'Kode Buka Blokir', to: '/admin/blokir' },
+    ],
   },
   {
     title: 'LIVE QUIZ',
@@ -111,9 +137,18 @@ export const adminMenu: NavSection[] = [
       { label: 'Manajemen User', to: '/admin/users' },
     ],
   },
+  {
+    title: 'Keamanan',
+    items: [
+      { label: 'Reset Password Admin', to: '/admin/reset-password/admin' },
+      { label: 'Reset Password Mentor', to: '/admin/reset-password/mentor' },
+    ],
+  },
 ];
 
 const EXTRA_TITLES: Array<{ prefix: string; exact?: boolean; label: string }> = [
+  { prefix: '/admin/absensi/edit', label: 'Edit daftar absensi' },
+  { prefix: '/mentor/absensi/edit', label: 'Edit daftar absensi' },
   { prefix: '/app/ujian/tryout', label: 'Ujian Tryout' },
   { prefix: '/app/ujian/soal', label: 'Ujian Soal' },
   { prefix: '/admin/live-quiz/host', label: 'Layar Tutor' },

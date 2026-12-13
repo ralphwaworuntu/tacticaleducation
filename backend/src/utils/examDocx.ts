@@ -8,6 +8,8 @@ import type { ConversionWarning, ParsedQuestion } from './examImport';
 import { validateQuestions } from './examImport';
 import { buildPublicUploadPath, examWordAssetsRoot } from '../config/upload';
 import { formatWordMatrixTables, preprocessDocxBuffer } from './wordMath';
+import { parseNestedListQuestions } from './examDocxLists';
+import { replaceHtmlTablesWithMarkdown } from './wordTableMarkup';
 
 const OPTION_LINE = /^(?:\(([A-Ea-e])\)|([A-Ea-e])[.)]|([A-Ea-e])[:：=\-])\s*(.+)$/i;
 const SOAL_SPLIT = /(?:^|\n)\s*(?:\[)?SOAL\s*(\d+)(?:\])?\s*(?:\n|$)/gi;
@@ -40,6 +42,7 @@ type ParseDocxResult = {
 
 type ExtractedWordContent = {
   text: string;
+  html: string | null;
   imageUrls: string[];
   assetDirectory: string | null;
 };
@@ -1938,7 +1941,7 @@ function decodeHtmlEntities(value: string) {
 
 function htmlToParserText(html: string) {
   const text = decodeHtmlEntities(
-    formatWordMatrixTables(html)
+    replaceHtmlTablesWithMarkdown(formatWordMatrixTables(html))
       .replace(
         /<img\b[^>]*\bsrc=["']word-image:\/\/(\d+)["'][^>]*>/gi,
         (_tag, index: string) => ` [[WORD_IMAGE:${index}]] `,
@@ -2023,7 +2026,7 @@ async function extractWordContent(filePath: string): Promise<ExtractedWordConten
   if (isLegacyDocFile(filePath)) {
     const extractor = new WordExtractor();
     const extracted = await extractor.extract(filePath);
-    return { text: extracted.getBody() ?? '', imageUrls: [], assetDirectory: null };
+    return { text: extracted.getBody() ?? '', html: null, imageUrls: [], assetDirectory: null };
   }
 
   const images: Array<{ buffer: Buffer; contentType: string }> = [];
@@ -2042,6 +2045,7 @@ async function extractWordContent(filePath: string): Promise<ExtractedWordConten
   const persisted = await persistWordImages(filePath, images);
   return {
     text: htmlToParserText(result.value),
+    html: result.value,
     imageUrls: persisted.imageUrls,
     assetDirectory: persisted.assetDirectory,
   };
@@ -2420,10 +2424,36 @@ export async function parseExamDocx(filePath: string): Promise<ParseDocxResult> 
 
     let questions: ParsedQuestion[] = [];
     let usedAutoMode = false;
-    for (const segment of segments) {
-      const parsed = parseTextSegment(segment, imageQueue);
-      questions.push(...parsed.questions);
-      usedAutoMode ||= parsed.parseMode === 'auto';
+    const nestedListQuestions = extracted.html ? parseNestedListQuestions(extracted.html) : [];
+    if (nestedListQuestions.length) {
+      questions = nestedListQuestions.map((question) => {
+        const images = applyImageMarkers(question.prompt, question.explanation ?? '', imageQueue);
+        const options = question.options.map((option) => {
+          const optionImages = applyImageMarkers(option.label, '', imageQueue);
+          return {
+            ...option,
+            label: optionImages.prompt,
+            imageUrl: option.imageUrl ?? optionImages.imageUrl,
+          };
+        });
+        return {
+          ...question,
+          prompt: images.prompt,
+          imageUrl: images.imageUrl,
+          explanation: images.explanation,
+          explanationImageUrl: images.explanationImageUrl,
+          requiresPromptImage: images.requiresPromptImage,
+          requiresExplanationImage: images.requiresExplanationImage,
+          options,
+        };
+      });
+      usedAutoMode = true;
+    } else {
+      for (const segment of segments) {
+        const parsed = parseTextSegment(segment, imageQueue);
+        questions.push(...parsed.questions);
+        usedAutoMode ||= parsed.parseMode === 'auto';
+      }
     }
 
     questions = questions.map((question, index) => ({ ...question, order: index + 1 }));

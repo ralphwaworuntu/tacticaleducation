@@ -360,6 +360,11 @@ export const userStatusSchema = z.object({
 
 export const userResetPasswordSchema = z.object({
   params: idParam.shape.params,
+  body: z
+    .object({
+      password: z.string().trim().min(8).max(72).optional(),
+    })
+    .optional(),
 });
 
 export const userImpersonateSchema = z.object({

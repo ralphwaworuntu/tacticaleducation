@@ -1,3 +1,4 @@
+import { adminMenu, mentorMenu } from '@/constants/navigation';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -19,7 +20,7 @@ export type AuthUser = {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: 'ADMIN' | 'MEMBER' | 'MENTOR';
   referralCode: string;
   isEmailVerified: boolean;
   avatarUrl?: string | null;
@@ -27,6 +28,10 @@ export type AuthUser = {
   memberArea?: MemberArea | null;
   membership?: MembershipStatus;
 };
+
+export function portalHome(role: AuthUser['role']) {
+  return { ADMIN: adminMenu[0].items[0].to, MENTOR: mentorMenu[0].items[0].to, MEMBER: '/app' }[role];
+}
 
 type AuthPayload = {
   user: AuthUser;

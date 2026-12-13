@@ -166,41 +166,34 @@ export function ExamTakingOverlay({
         </div>
 
         {/* Desktop / tablet — toolbar ringkas, brand & sesi terpisah jelas */}
-        <div className="mx-auto hidden w-full max-w-7xl items-center gap-4 px-5 py-3 sm:flex lg:px-6">
+        <div className="mx-auto hidden w-full max-w-[100rem] items-center gap-4 px-5 py-3 sm:flex xl:grid xl:grid-cols-[1fr_minmax(0,1.5fr)_1fr] md:px-6 xl:px-8">
           <div className="flex shrink-0 items-center gap-3">
             <BrandMark size="sm" variant="icon" framed className="shrink-0" />
-            <div className="min-w-0">
+            <div className="hidden min-w-0 lg:block">
               <p className="text-sm font-bold leading-none tracking-tight text-slate-900">Tactical Education</p>
               <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-400">Bimbel & Tryout</p>
             </div>
           </div>
 
-          <div className="h-10 w-px shrink-0 bg-slate-200" aria-hidden="true" />
+          <div className="h-10 w-px shrink-0 bg-slate-200 xl:hidden" aria-hidden="true" />
 
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-600">{eyebrow}</p>
-            <div className="mt-0.5 flex min-w-0 items-baseline gap-2">
-              <h2 className="truncate text-base font-semibold leading-snug text-slate-900 lg:text-[1.05rem]">
-                {title}
-              </h2>
-              {subtitle ? (
-                <span className="hidden truncate text-sm text-slate-400 xl:inline" title={subtitle}>
-                  {subtitle}
-                </span>
-              ) : null}
-            </div>
-            {subtitle ? (
-              <p className="mt-0.5 truncate text-xs text-slate-500 xl:hidden" title={subtitle}>
+          <div className="min-w-0 flex-1 xl:text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-brand-600">{eyebrow}</p>
+            <h2 className="truncate text-base font-semibold leading-tight text-slate-900 lg:text-[clamp(1.125rem,1vw,1.5rem)]" title={title}>
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="mt-0.5 truncate text-xs leading-tight text-slate-500 lg:text-sm" title={subtitle}>
                 {subtitle}
               </p>
-            ) : null}
+            )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 xl:justify-self-end">
             {timeLeftLabel ? (
               <div
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold tabular-nums',
+                  'inline-flex h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-bold tabular-nums',
                   'bg-brand-600 text-white shadow-sm',
                 )}
                 aria-live="polite"
@@ -214,7 +207,7 @@ export function ExamTakingOverlay({
             <Button
               type="button"
               variant="destructive"
-              className="px-4"
+              className="h-11 px-4"
               onClick={onFinish}
               disabled={submitPending}
               isLoading={submitPending}
@@ -227,7 +220,7 @@ export function ExamTakingOverlay({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="border-slate-200"
+                className="h-11 w-11 border-slate-200"
                 aria-label="Menu sesi"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((v) => !v)}
@@ -262,15 +255,15 @@ export function ExamTakingOverlay({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid w-full max-w-7xl gap-4 px-3 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-5 lg:py-5">
-          <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:p-7">
+        <div className="mx-auto grid w-full max-w-[100rem] gap-4 px-3 py-4 sm:px-5 md:px-6 xl:px-8 md:gap-6 lg:items-start lg:grid-cols-[minmax(0,1fr)_clamp(18.75rem,22%,21.25rem)] lg:py-[clamp(1rem,2vh,2.5rem)]">
+          <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 xl:p-8">
             {children}
 
             <div className="mt-6 flex items-center gap-2 border-t border-slate-100 pt-4">
               <Button
                 type="button"
                 variant="outline"
-                className="min-w-0 flex-1 sm:flex-none sm:min-w-[9.5rem]"
+                className="min-w-0 flex-1 sm:flex-none sm:min-w-[9.5rem] md:h-auto md:min-h-12 md:text-base"
                 onClick={onPrev}
                 disabled={isFirst}
               >
@@ -291,7 +284,7 @@ export function ExamTakingOverlay({
               <Button
                 type="button"
                 variant={isLast ? 'muted' : 'primary'}
-                className="min-w-0 flex-1 sm:flex-none sm:min-w-[9.5rem]"
+                className="min-w-0 flex-1 sm:flex-none sm:min-w-[9.5rem] md:h-auto md:min-h-12 md:text-base"
                 onClick={onNext}
                 disabled={isLast}
               >
@@ -356,10 +349,10 @@ export function ExamQuestionPanel({
           {index + 1}
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pertanyaan</p>
-          <p className="mt-1 whitespace-pre-wrap break-words text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 md:text-xs">Pertanyaan</p>
+          <div className="mt-1 whitespace-pre-wrap break-words text-base font-semibold leading-relaxed text-slate-900 sm:text-lg md:max-w-[85ch] md:text-xl md:leading-snug xl:text-2xl">
             <ExamMathText text={formatExamPrompt(prompt)} />
-          </p>
+          </div>
           {multipleCorrect ? (
             <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-xs font-medium text-brand-800">
               Multi-jawaban: pilih semua yang benar. Jawaban dihitung benar hanya jika seluruh pilihan tepat.
@@ -373,14 +366,14 @@ export function ExamQuestionPanel({
           <img
             src={imageUrl}
             alt="Ilustrasi soal"
-            className="mx-auto max-h-[min(42vh,360px)] w-auto max-w-full object-contain"
+            className="mx-auto max-h-[min(42vh,360px)] md:max-h-[42dvh] w-auto max-w-full object-contain"
             loading="lazy"
           />
         </div>
       ) : null}
 
       <div>
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pilihan jawaban</p>
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500 md:text-xs">Pilihan jawaban</p>
         {children}
       </div>
     </div>

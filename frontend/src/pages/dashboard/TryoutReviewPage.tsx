@@ -1,4 +1,5 @@
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { ResultCover } from '@/components/dashboard/ResultCover';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import type { TryoutPackageReview, TryoutReview } from '@/types/exam';
@@ -24,9 +25,11 @@ function tryoutListPath(categoryId?: string, subCategoryId?: string) {
 export function TryoutReviewPage() {
   const { resultId } = useParams<{ resultId: string }>();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const showCover = params.get('tampilan') !== 'rincian';
   const membership = useMembershipStatus();
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['tryout-review', resultId],
     queryFn: () => apiGet<TryoutReview>(`/exams/tryouts/results/${resultId}/review`),
     enabled: Boolean(resultId),
@@ -56,17 +59,18 @@ export function TryoutReviewPage() {
     );
   }
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return <Skeleton className="h-[420px]" />;
   }
 
-  if (isError) {
+  if (isError || !data) {
     if (isAxiosError(error) && error.response?.status === 403) {
       return <MembershipRequired status={membership.data} />;
     }
     return (
       <section className="space-y-4">
         <p className="text-sm text-red-600">Gagal memuat pembahasan. Coba kembali.</p>
+        <Button onClick={() => refetch()}>Coba lagi</Button>
         <Button variant="outline" onClick={() => navigate('/app/latihan/tryout')}>
           Kembali ke Tryout
         </Button>
@@ -78,8 +82,15 @@ export function TryoutReviewPage() {
     return <Skeleton className="h-[420px]" />;
   }
 
+  if (data.tryout.isPsikoSession && packageReviewQuery.isError) {
+    return <Button onClick={() => packageReviewQuery.refetch()}>Hasil paket belum dapat ditampilkan. Coba lagi</Button>;
+  }
+
   if (data.tryout.isPsikoSession && packageReviewQuery.data) {
     const packageData = packageReviewQuery.data;
+    if (showCover && data.completedAt) {
+      return <ResultCover title="Hasil Tryout" score={packageData.overall.averageScore} correct={packageData.overall.totalCorrect} total={packageData.overall.totalQuestions} />;
+    }
     const packageBack = tryoutListPath(packageData.package.categoryId, packageData.package.subCategoryId);
     return (
       <section className="page-shell space-y-6">
@@ -133,6 +144,10 @@ export function TryoutReviewPage() {
         </div>
       </section>
     );
+  }
+
+  if (showCover && data.completedAt) {
+    return <ResultCover title="Hasil Tryout" score={data.score} correct={data.questions.filter((question) => question.isCorrect).length} total={data.questions.length} />;
   }
 
   return (

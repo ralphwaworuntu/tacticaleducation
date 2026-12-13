@@ -1,3 +1,4 @@
+import type { Role } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
@@ -8,14 +9,14 @@ import { isPremiumUser } from '../utils/membership';
 type JwtPayload = {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: Role;
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
   sessionVersion: number;
 };
 
-export async function authenticate(req: Request, _res: Response, next: NextFunction) {
+export async function authenticateAccount(req: Request, _res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
 
@@ -27,11 +28,12 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as JwtPayload;
     const account = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { isActive: true, sessionVersion: true },
+      select: { isActive: true, sessionVersion: true, role: true },
     });
     if (!account || !account.isActive) {
       return next(new HttpError('Akun Anda dinonaktifkan atau tidak ditemukan.', 403));
     }
+    if (account.role !== payload.role) return next(new HttpError('Silakan login kembali.', 401));
     if (payload.sessionVersion !== account.sessionVersion) {
       const premium = await isPremiumUser(payload.sub);
       if (!premium) {
@@ -52,7 +54,16 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 }
 
-export function authorize(roles: Array<'ADMIN' | 'MEMBER'>) {
+// Existing feature routes serve admin and member accounts. Mentors use their own router.
+export function authenticate(req: Request, res: Response, next: NextFunction) {
+  return authenticateAccount(req, res, (error) => {
+    if (error) return next(error);
+    if (req.user?.role === 'MENTOR') return next(new HttpError('Forbidden', 403));
+    return next();
+  });
+}
+
+export function authorize(roles: Array<Role>) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
       return next(new HttpError('Forbidden', 403));

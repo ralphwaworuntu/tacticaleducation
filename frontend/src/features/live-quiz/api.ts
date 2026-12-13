@@ -17,6 +17,15 @@ import type {
 
 const base = '/admin/live-quiz';
 
+export const mentorQuizApi = {
+  listQuizzes: (search?: string) => apiGet<QuizListItem[]>('/mentor/live-quiz/quizzes', { params: { search } }),
+  getQuiz: (id: string) => apiGet<Pick<QuizDetail, 'settings'>>(`/mentor/live-quiz/quizzes/${id}/settings`),
+  getSettings: () => apiGet<{ settings: QuizSettings; defaults: QuizSettings }>('/mentor/live-quiz/settings'),
+  createSession: (quizId: string, settings?: Partial<QuizSettings>) =>
+    apiPost<{ id: string; pin: string }>('/mentor/live-quiz/sessions', { quizId, settings }),
+  sessionMeta: (id: string) => apiGet<SessionMeta>(`/mentor/live-quiz/sessions/${id}`),
+};
+
 export type QuizPayload = {
   title: string;
   description?: string | null;

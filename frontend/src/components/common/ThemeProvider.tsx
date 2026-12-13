@@ -3,15 +3,16 @@ import { useLocation } from "react-router-dom";
 import { ThemeContext } from "@/components/common/themeContext";
 
 type Theme = "dark" | "light";
-const THEME_STORAGE_KEY = "tactical-education-theme";
+// The legacy key also stored the old automatic dark default.
+const THEME_STORAGE_KEY = "tactical-education-theme-choice";
 
 function getInitialTheme(): Theme {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === "light" ? "light" : "dark";
+    return saved === "dark" ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 
@@ -26,7 +27,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     pathname === "/app/ujian/soal/mulai" ||
     pathname === "/live/join" ||
     pathname.startsWith("/live/play/") ||
-    pathname.startsWith("/admin/live-quiz/host/");
+    pathname.startsWith("/admin/live-quiz/host/") ||
+    pathname.startsWith("/mentor/live-quiz/host/");
   const isAutoLightRoute = isAutoLightPath || temporaryLightMode;
   const activeTheme: Theme = isAutoLightRoute ? "light" : theme;
 
@@ -36,22 +38,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.colorScheme = activeTheme;
   }, [activeTheme]);
 
-  useLayoutEffect(() => {
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Theme still works for the current page when storage is unavailable.
-    }
-  }, [theme]);
-
   const value = useMemo(
     () => ({
       theme,
       activeTheme,
       isAutoLightRoute,
       setTemporaryLightMode,
-      toggleTheme: () =>
-        setTheme((current) => (current === "dark" ? "light" : "dark")),
+      toggleTheme: () => {
+        const next = theme === "dark" ? "light" : "dark";
+        setTheme(next);
+        try {
+          window.localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch {
+          // The manual choice still applies to this visit.
+        }
+      },
     }),
     [activeTheme, isAutoLightRoute, setTemporaryLightMode, theme],
   );

@@ -1,3 +1,4 @@
+import { ExamBlockDeadline } from '@/components/dashboard/ExamBlockDeadline';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -400,6 +401,7 @@ export function ExamPracticePage() {
             </Button>
           </div>
           <p className="mt-2 text-xs text-slate-500">Terakhir pelanggaran: {new Date(practiceBlock.blockedAt).toLocaleString('id-ID')}</p>
+          <ExamBlockDeadline expiresAt={practiceBlock.expiresAt} />
         </div>
       </section>
     );

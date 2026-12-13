@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/common/PageHeader";
+import { ResetPasswordDialog } from "@/components/common/ResetPasswordDialog";
 import type { AuthUser } from "@/store/auth";
 
 type AdminUser = {
@@ -17,7 +18,7 @@ type AdminUser = {
   name: string;
   email: string;
   phone?: string | null;
-  role: "ADMIN" | "MEMBER";
+  role: AuthUser["role"];
   isActive: boolean;
   createdAt: string;
   memberArea?: { slug: string } | null;
@@ -34,10 +35,6 @@ export function AdminUsersPage() {
     nextStatus: boolean;
   } | null>(null);
   const [resetConfirm, setResetConfirm] = useState<AdminUser | null>(null);
-  const [resetResult, setResetResult] = useState<{
-    userId: string;
-    tempPassword: string;
-  } | null>(null);
   const [impersonateConfirm, setImpersonateConfirm] =
     useState<AdminUser | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -69,19 +66,6 @@ export function AdminUsersPage() {
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
     },
     onError: () => toast.error("Gagal memperbarui status akun"),
-  });
-
-  const resetMutation = useMutation({
-    mutationFn: (payload: { id: string }) =>
-      apiPost<{ userId: string; tempPassword: string }>(
-        `/admin/users/${payload.id}/reset-password`,
-      ),
-    onSuccess: (payload) => {
-      toast.success("Password baru berhasil dibuat");
-      setResetConfirm(null);
-      setResetResult(payload);
-    },
-    onError: () => toast.error("Gagal mereset password"),
   });
 
   const impersonateMutation = useMutation({
@@ -267,6 +251,7 @@ export function AdminUsersPage() {
                             })
                           }
                         >
+                          {user.role === "MENTOR" && <option value="MENTOR" disabled>MENTOR</option>}
                           <option value="MEMBER">MEMBER</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
@@ -300,7 +285,7 @@ export function AdminUsersPage() {
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={roleDisabled || resetMutation.isPending}
+                            disabled={roleDisabled}
                             onClick={() => setResetConfirm(user)}
                           >
                             Reset Password
@@ -363,34 +348,14 @@ export function AdminUsersPage() {
           setStatusConfirm(null);
         }}
       />
-      <ConfirmDialog
-        open={Boolean(resetConfirm)}
-        title="Reset password member?"
-        description="Sistem akan membuat password baru. Bagikan password ini secara aman kepada member."
-        confirmText="Reset"
-        cancelText="Batal"
-        loading={resetMutation.isPending}
-        onConfirm={() => {
-          if (!resetConfirm) return;
-          resetMutation.mutate({ id: resetConfirm.id });
-        }}
-        onCancel={() => {
-          if (resetMutation.isPending) return;
-          setResetConfirm(null);
-        }}
-      />
-      <ConfirmDialog
-        open={Boolean(resetResult)}
-        title="Password baru siap"
-        description={
-          resetResult ? `Password sementara: ${resetResult.tempPassword}` : ""
-        }
-        confirmText="Saya sudah catat"
-        cancelText="Tutup"
-        loading={false}
-        onConfirm={() => setResetResult(null)}
-        onCancel={() => setResetResult(null)}
-      />
+      {resetConfirm && (
+        <ResetPasswordDialog
+          open
+          target={resetConfirm}
+          endpoint={`/admin/users/${resetConfirm.id}/reset-password`}
+          onClose={() => setResetConfirm(null)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(impersonateConfirm)}
         title="Masuk sebagai member?"

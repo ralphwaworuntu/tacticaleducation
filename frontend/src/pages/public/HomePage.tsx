@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { API_BASE_ORIGIN, apiGet } from "@/lib/api";
@@ -46,213 +53,302 @@ export function HomePage() {
     <div className="page-shell space-y-16">
       <section className="grid items-center gap-10 md:grid-cols-2">
         <div>
-          <p className="eyebrow-label">No.1 NTT Bimbel Taktis</p>
-          <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 md:text-5xl">
-            {data.hero.title}
-          </h1>
-          <p className="mt-4 text-lg leading-relaxed text-slate-600">
-            {data.hero.subtitle}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button size="lg" asChild>
-              <Link to={data.hero.ctaPrimary.href}>
-                {data.hero.ctaPrimary.label}
-              </Link>
-            </Button>
-            <Button variant="outline" size="lg" asChild>
-              <Link to={data.hero.ctaSecondary.href}>
-                {data.hero.ctaSecondary.label}
-              </Link>
-            </Button>
-          </div>
+          <Reveal delay={0}>
+            <p className="eyebrow-label">No.1 NTT Bimbel Taktis</p>
+          </Reveal>
+          <Reveal delay={550}>
+            <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 md:text-5xl">
+              {data.hero.title}
+            </h1>
+          </Reveal>
+          <Reveal delay={1100}>
+            <p className="mt-4 text-lg leading-relaxed text-slate-600">
+              {data.hero.subtitle}
+            </p>
+          </Reveal>
+          <Reveal delay={1650}>
+            <div className="mt-8 grid w-full max-w-[34rem] grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <Button size="lg" asChild>
+                <Link
+                  to={data.hero.ctaPrimary.href}
+                  className="w-full justify-center"
+                >
+                  {data.hero.ctaPrimary.label}
+                </Link>
+              </Button>
+              <Button variant="outline" size="lg" asChild>
+                <Link
+                  to={data.hero.ctaSecondary.href}
+                  className="w-full justify-center"
+                >
+                  {data.hero.ctaSecondary.label}
+                </Link>
+              </Button>
+            </div>
+          </Reveal>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {data.stats.map((stat) => (
-              <div key={stat.label} className="surface-card px-4 py-3 sm:px-4">
-                <p className="text-2xl font-bold text-slate-900">
-                  {stat.value.toLocaleString("id-ID")}
-                </p>
-                <p className="text-sm text-slate-500">{stat.label}</p>
-              </div>
+            {data.stats.map((stat, index) => (
+              <Reveal key={stat.label} delay={2200 + index * 350}>
+                <div className="surface-card px-4 py-3 sm:px-4">
+                  <p className="text-2xl font-bold text-slate-900">
+                    {stat.value.toLocaleString("id-ID")}
+                  </p>
+                  <p className="text-sm text-slate-500">{stat.label}</p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
-        <HeroImageSlider
-          key={heroSlides.map((slide) => slide.id).join(":")}
-          slides={heroSlides}
-        />
+        <Reveal delay={0}>
+          <HeroImageSlider
+            key={heroSlides.map((slide) => slide.id).join(":")}
+            slides={heroSlides}
+          />
+        </Reveal>
       </section>
 
       <section className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardContent className="p-6">
-            <SectionHeader
-              eyebrow="Kenapa Harus Bimbel?"
-              title="Problem casis yang paling sering ditemui"
-            />
-            <ul className="mt-4 space-y-3 text-slate-600">
-              {[
-                "Informasi pendaftaran yang berubah-ubah",
-                "Kuota terbatas & persaingan ketat",
-                "Kurang latihan soal & evaluasi berkala",
-                "Belum terbiasa dengan sistem CAT modern",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-brand-500" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6">
-            <SectionHeader
-              eyebrow="Kenapa Tactical?"
-              title="Solusi terintegrasi dalam satu dashboard"
-            />
-            <ul className="mt-4 space-y-3 text-slate-600">
-              {data.reasons.map((reason) => (
-                <li key={reason} className="flex items-start gap-2">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-emerald-500" />
-                  <span>{reason}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <Reveal>
+          <Card>
+            <CardContent className="p-6">
+              <SectionHeader
+                eyebrow="Kenapa Harus Bimbel?"
+                title="Problem casis yang paling sering ditemui"
+              />
+              <ul className="mt-4 space-y-3 text-slate-600">
+                {[
+                  "Informasi pendaftaran yang berubah-ubah",
+                  "Kuota terbatas & persaingan ketat",
+                  "Kurang latihan soal & evaluasi berkala",
+                  "Belum terbiasa dengan sistem CAT modern",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <span className="mt-1 h-2 w-2 rounded-full bg-brand-500" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </Reveal>
+        <Reveal delay={350}>
+          <Card>
+            <CardContent className="p-6">
+              <SectionHeader
+                eyebrow="Kenapa Tactical?"
+                title="Solusi terintegrasi dalam satu dashboard"
+              />
+              <ul className="mt-4 space-y-3 text-slate-600">
+                {data.reasons.map((reason) => (
+                  <li key={reason} className="flex items-start gap-2">
+                    <span className="mt-1 h-2 w-2 rounded-full bg-emerald-500" />
+                    <span>{reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </Reveal>
       </section>
 
       <section>
-        <SectionHeader
-          eyebrow="Paket Bimbel"
-          title="Pilih jalur sesuai fokus tes kamu"
-          action={
-            <Button variant="ghost" asChild className="hidden md:inline-flex">
-              <Link to="/paket-bimbel">Lihat semua paket</Link>
-            </Button>
-          }
-        />
+        <Reveal>
+          <SectionHeader
+            eyebrow="Paket Bimbel"
+            title="Pilih jalur sesuai fokus tes kamu"
+            action={
+              <Button variant="ghost" asChild className="hidden md:inline-flex">
+                <Link to="/paket-bimbel">Lihat semua paket</Link>
+              </Button>
+            }
+          />
+        </Reveal>
         <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {data.packages.map((pkg) => (
-            <Card key={pkg.name} className="relative overflow-hidden">
-              <CardContent className="space-y-4 p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs uppercase tracking-widest text-slate-500">
-                      {pkg.category}
-                    </p>
-                    <h3 className="text-xl font-semibold text-slate-900">
-                      {pkg.name}
-                    </h3>
+          {data.packages.map((pkg, index) => (
+            <Reveal key={pkg.name} delay={500 + index * 350}>
+              <Card className="relative overflow-hidden">
+                <CardContent className="space-y-4 p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs uppercase tracking-widest text-slate-500">
+                        {pkg.category}
+                      </p>
+                      <h3 className="text-xl font-semibold text-slate-900">
+                        {pkg.name}
+                      </h3>
+                    </div>
+                    {pkg.badgeLabel && <Badge>{pkg.badgeLabel}</Badge>}
                   </div>
-                  {pkg.badgeLabel && <Badge>{pkg.badgeLabel}</Badge>}
-                </div>
-                <p className="text-sm text-slate-600">{pkg.description}</p>
-                <p className="text-3xl font-bold text-slate-900">
-                  {formatCurrency(pkg.price)}
-                </p>
-                <div className="flex gap-3">
-                  <Button asChild className="flex-1">
-                    <Link to="/auth/register">Daftar Disini</Link>
-                  </Button>
-                  <Button variant="outline" asChild className="flex-1">
-                    <Link to="/paket-bimbel">Click Here</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                  <p className="text-sm text-slate-600">{pkg.description}</p>
+                  <p className="text-3xl font-bold text-slate-900">
+                    {formatCurrency(pkg.price)}
+                  </p>
+                  <div className="flex gap-3">
+                    <Button asChild className="flex-1">
+                      <Link to="/auth/register">Daftar Disini</Link>
+                    </Button>
+                    <Button variant="outline" asChild className="flex-1">
+                      <Link to="/paket-bimbel">Click Here</Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </Reveal>
           ))}
         </div>
       </section>
 
       <section className="grid gap-10 md:grid-cols-2">
         <div>
-          <SectionHeader
-            eyebrow="Kelas Bimbel Itu Apa Sih?"
-            title="Satu tempat untuk teori, simulasi, dan mentoring"
-            titleClassName="text-2xl sm:text-3xl"
-          />
-          <p className="mt-4 text-slate-600">
-            Tactical Education lahir dari kebutuhan casis yang ingin belajar
-            secara fokus, personal, dan terukur. Kami menyatukan materi video,
-            modul interaktif, tryout CAT, hingga pendampingan mentor dalam satu
-            PWA.
-          </p>
-          <p className="mt-3 text-slate-600">
-            Sistem adaptif kami membaca progresmu dan menyiapkan rekomendasi
-            latihan berikutnya sehingga setiap menit belajar tetap efektif.
-          </p>
+          <Reveal>
+            <SectionHeader
+              eyebrow="Kelas Bimbel Itu Apa Sih?"
+              title="Satu tempat untuk teori, simulasi, dan mentoring"
+              titleClassName="text-2xl sm:text-3xl"
+            />
+          </Reveal>
+          <Reveal delay={350}>
+            <p className="mt-4 text-slate-600">
+              Tactical Education lahir dari kebutuhan casis yang ingin belajar
+              secara fokus, personal, dan terukur. Kami menyatukan materi video,
+              modul interaktif, tryout CAT, hingga pendampingan mentor dalam satu
+              PWA.
+            </p>
+          </Reveal>
+          <Reveal delay={700}>
+            <p className="mt-3 text-slate-600">
+              Sistem adaptif kami membaca progresmu dan menyiapkan rekomendasi
+              latihan berikutnya sehingga setiap menit belajar tetap efektif.
+            </p>
+          </Reveal>
         </div>
-        <Card className="bg-slate-900 text-white">
-          <CardContent className="space-y-4 p-6">
-            <h3 className="text-2xl font-semibold">Keunggulan Platform</h3>
-            <ul className="space-y-3 text-slate-200">
-              {[
-                "Dashboard tryout & pembahasan otomatis",
-                "Tracking skor dan rekomendasi belajar",
-                "Akses materi lintas perangkat (PWA)",
-                "Komunitas dan afiliasi member get member",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-brand-300" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <Reveal delay={350}>
+          <Card className="bg-slate-900 text-white">
+            <CardContent className="space-y-4 p-6">
+              <h3 className="text-2xl font-semibold">Keunggulan Platform</h3>
+              <ul className="space-y-3 text-slate-200">
+                {[
+                  "Dashboard tryout & pembahasan otomatis",
+                  "Tracking skor dan rekomendasi belajar",
+                  "Akses materi lintas perangkat (PWA)",
+                  "Komunitas dan afiliasi member get member",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <span className="mt-1 h-2 w-2 rounded-full bg-brand-300" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </Reveal>
       </section>
 
       <section>
-        <SectionHeader eyebrow="Testimoni" title="Cerita dari para alumni" />
+        <Reveal>
+          <SectionHeader eyebrow="Testimoni" title="Cerita dari para alumni" />
+        </Reveal>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {data.testimonials.map((item) => (
-            <Card key={item.id}>
-              <CardContent className="space-y-3 p-6">
-                <p className="text-sm text-slate-600">“{item.message}”</p>
-                <div>
+          {data.testimonials.map((item, index) => (
+            <Reveal key={item.id} delay={500 + index * 300}>
+              <Card>
+                <CardContent className="space-y-3 p-6">
+                  <p className="text-sm text-slate-600">“{item.message}”</p>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {item.name}
+                    </p>
+                    {item.role && (
+                      <p className="text-xs text-slate-500">{item.role}</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <Reveal>
+          <SectionHeader
+            eyebrow="Video Pembelajaran"
+            title="Simak highlight kelas kami"
+          />
+        </Reveal>
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
+          {data.videos.map((video, index) => (
+            <Reveal key={video.id} delay={500 + index * 300}>
+              <div className="surface-card overflow-hidden">
+                <div className="aspect-video">
+                  <iframe
+                    title={video.title}
+                    src={video.embedUrl}
+                    className="h-full w-full"
+                    allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+                <div className="p-4">
                   <p className="text-sm font-semibold text-slate-900">
-                    {item.name}
+                    {video.title}
                   </p>
-                  {item.role && (
-                    <p className="text-xs text-slate-500">{item.role}</p>
+                  {video.description && (
+                    <p className="text-xs text-slate-500">{video.description}</p>
                   )}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </Reveal>
           ))}
         </div>
       </section>
+    </div>
+  );
+}
 
-      <section>
-        <SectionHeader
-          eyebrow="Video Pembelajaran"
-          title="Simak highlight kelas kami"
-        />
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {data.videos.map((video) => (
-            <div key={video.id} className="surface-card overflow-hidden">
-              <div className="aspect-video">
-                <iframe
-                  title={video.title}
-                  src={video.embedUrl}
-                  className="h-full w-full"
-                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-              <div className="p-4">
-                <p className="text-sm font-semibold text-slate-900">
-                  {video.title}
-                </p>
-                {video.description && (
-                  <p className="text-xs text-slate-500">{video.description}</p>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+function Reveal({
+  children,
+  delay = 0,
+}: {
+  children: ReactNode;
+  delay?: number;
+}) {
+  const elementRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const element = elementRef.current;
+    if (!element) return;
+
+    if (typeof window.IntersectionObserver !== "function") {
+      const frame = window.requestAnimationFrame(() => setIsVisible(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setIsVisible(true);
+        observer.unobserve(entry.target);
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -32px 0px" },
+    );
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const style = {
+    "--te-reveal-delay": `${Math.min(Math.max(delay, 0), 4200)}ms`,
+  } as CSSProperties;
+
+  return (
+    <div
+      ref={elementRef}
+      className={`te-reveal${isVisible ? " is-visible" : ""}`}
+      style={style}
+    >
+      {children}
     </div>
   );
 }

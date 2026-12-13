@@ -121,9 +121,9 @@ export function LiveJoinPage() {
   const slide = { initial: animate ? { opacity: 0, x: 24 } : false, animate: { opacity: 1, x: 0 }, exit: animate ? { opacity: 0, x: -24 } : { opacity: 0 }, transition: { duration: 0.22 } } as const;
 
   return (
-    <GameStage level={level} className="flex min-h-[100dvh] flex-col items-center justify-center px-5 py-8">
-      <div className="w-full max-w-sm">
-        <div className="mb-5 flex flex-col items-center text-center">
+    <GameStage level={level} className="lq-join flex min-h-[100dvh] flex-col items-center justify-center px-4 py-4 sm:px-5 sm:py-8">
+      <div className="lq-join-content w-full max-w-sm">
+        <div className="mb-4 flex flex-col sm:mb-5 items-center text-center">
           <LiveBrand variant="join" />
           <p className="mt-3 text-sm font-semibold text-sky-100">
             {step === 1 ? 'Masukkan PIN dan namamu' : 'Pilih karakter jagoanmu'}
@@ -150,7 +150,7 @@ export function LiveJoinPage() {
           </button>
         )}
 
-        <div className="lq-card-light overflow-hidden rounded-[2rem] p-6">
+        <div className="lq-card-light overflow-hidden rounded-3xl p-4 sm:rounded-[2rem] sm:p-6">
           <AnimatePresence mode="wait" initial={false}>
             {step === 1 ? (
               <motion.form key="s1" onSubmit={goNext} className="space-y-4" {...slide}>

@@ -1,9 +1,17 @@
+import { portalHome } from '@/store/auth';
+import { DailyAttendancePage } from '@/features/attendance/DailyAttendancePage';
+import { AttendancePage, EditAttendancePage } from '@/features/attendance/AttendancePage';
+import { DirectoryPage, AttendanceStudentsPage } from '@/features/attendance/Directory';
+import { AttendanceReportPage } from '@/features/attendance/ReportPage';
+import { ExamBlocksPage } from '@/components/dashboard/ExamBlocksPage';
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { PublicLayout } from "@/layouts/PublicLayout";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { ProtectedRoute } from "@/layouts/ProtectedRoute";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
+import { MentorExamControlPage } from "@/pages/mentor/MentorExamControlPage";
+import { MentorPasswordPage } from "@/pages/mentor/MentorStudents";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { HomePage } from "@/pages/public/HomePage";
 import { ProfilePage } from "@/pages/public/ProfilePage";
@@ -27,6 +35,7 @@ import { TryoutListPage } from "@/pages/dashboard/TryoutListPage";
 import { TryoutDetailPage } from "@/pages/dashboard/TryoutDetailPage";
 import { TryoutHistoryPage } from "@/pages/dashboard/TryoutHistoryPage";
 import { TryoutReviewPage } from "@/pages/dashboard/TryoutReviewPage";
+import { PracticeAccessGate } from "@/components/dashboard/PracticeAccessGate";
 import { PracticePage } from "@/pages/dashboard/PracticePage";
 import { PracticeCategoriesPage } from "@/pages/dashboard/PracticeCategoriesPage";
 import { PracticeSubCategoriesPage } from "@/pages/dashboard/PracticeSubCategoriesPage";
@@ -58,6 +67,7 @@ import { MembershipPage } from "@/pages/dashboard/MembershipPage";
 import { TransactionsPage } from "@/pages/dashboard/TransactionsPage";
 import { ReferralPage } from "@/pages/dashboard/ReferralPage";
 import { PaymentConfirmationPage } from "@/pages/dashboard/PaymentConfirmationPage";
+import { PortalSummaryPage } from "@/pages/admin/PortalSummaryPage";
 import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
 import { AdminLandingPage } from "@/pages/admin/AdminLandingPage";
 import { AdminAnnouncementsPage } from "@/pages/admin/AdminAnnouncementsPage";
@@ -74,6 +84,8 @@ import { AdminCalculatorsPage } from "@/pages/admin/AdminCalculatorsPage";
 import { AdminReportingPage } from "@/pages/admin/AdminReportingPage";
 import { AdminExamControlPage } from "@/pages/admin/AdminExamControlPage";
 import { AdminRankingPage } from "@/pages/admin/AdminRankingPage";
+import { AdminRankingDetailPage } from "@/pages/admin/AdminRankingDetailPage";
+import { AdminAccountPasswordPage } from "@/pages/admin/AdminAccountPasswordPage";
 import { AdminWordConverterPage } from "@/pages/admin/AdminWordConverterPage";
 import { AdminKecermatanPage } from "@/pages/admin/AdminKecermatanPage";
 const AdminLiveQuizDashboardPage = lazy(() =>
@@ -193,11 +205,10 @@ export default function App() {
                 path="latihan-soal/kategori/:categorySlug/sub/:subCategoryId/subsub/:subSubId"
                 element={<PracticeSetsPage />}
               />
-              <Route path="latihan-soal/mulai" element={<PracticePage />} />
-              <Route
-                path="latihan-soal/detail/:slug"
-                element={<PracticeDetailPage />}
-              />
+              <Route element={<PracticeAccessGate />}>
+                <Route path="latihan-soal/mulai" element={<PracticePage />} />
+                <Route path="latihan-soal/detail/:slug" element={<PracticeDetailPage />} />
+              </Route>
               <Route
                 path="latihan-soal/riwayat"
                 element={<PracticeHistoryPage />}
@@ -280,14 +291,40 @@ export default function App() {
             </Route>
           </Route>
 
+          <Route path="/mentor" element={<ProtectedRoute roles={["MENTOR"]} />}>
+            <Route path="live-quiz/host/:sessionId" element={<LiveHostPage mentor />} />
+            <Route element={<AdminLayout />}>
+              <Route index element={<Navigate to={portalHome("MENTOR")} replace />} />
+              <Route path="dashboard" element={<AttendancePage dashboard />} />
+              <Route path="ranking" element={<AdminRankingPage mentor />} />
+              <Route path="ranking/detail" element={<AdminRankingDetailPage mentor />} />
+              <Route path="absensi" element={<AttendancePage />} />
+              <Route path="absensi/edit/:id" element={<EditAttendancePage />} />
+              <Route path="absensi/harian" element={<DailyAttendancePage />} />
+              <Route path="exam-control" element={<MentorExamControlPage />} />
+              <Route path="blokir" element={<ExamBlocksPage portal="mentor" />} />
+              <Route path="live-quiz" element={<AdminLiveQuizListPage mentor />} />
+              <Route path="reset-password" element={<MentorPasswordPage />} />
+              <Route path="*" element={<Navigate to={portalHome("MENTOR")} replace />} />
+            </Route>
+          </Route>
           <Route path="/admin" element={<ProtectedRoute roles={["ADMIN"]} />}>
             <Route element={<AdminLayout />}>
-              <Route index element={<AdminDashboardPage />} />
+              <Route index element={<Navigate to={portalHome("ADMIN")} replace />} />
+              <Route path="dashboard" element={<PortalSummaryPage />} />
+              <Route path="overview" element={<AdminDashboardPage />} />
               <Route path="landing" element={<AdminLandingPage />} />
               <Route
                 path="announcements"
                 element={<AdminAnnouncementsPage />}
               />
+              <Route path="absensi" element={<AttendancePage admin />} />
+              <Route path="absensi/edit/:id" element={<EditAttendancePage admin />} />
+              <Route path="absensi/harian" element={<DailyAttendancePage />} />
+              <Route path="absensi/siswa" element={<AttendanceStudentsPage />} />
+              <Route path="absensi/pelajaran" element={<DirectoryPage key="subjects" kind="subjects" />} />
+              <Route path="absensi/mentor" element={<DirectoryPage key="teachers" kind="teachers" />} />
+              <Route path="absensi/rekap" element={<AttendanceReportPage />} />
               <Route path="exam-control" element={<AdminExamControlPage />} />
               <Route
                 path="live-quiz"
@@ -330,6 +367,7 @@ export default function App() {
                 path="activation"
                 element={<AdminMemberActivationPage />}
               />
+              <Route path="blokir" element={<ExamBlocksPage portal="admin" />} />
               <Route path="monitoring" element={<AdminMemberProgressPage />} />
               <Route
                 path="system-monitoring"
@@ -337,9 +375,18 @@ export default function App() {
               />
               <Route path="reporting" element={<AdminReportingPage />} />
               <Route path="ranking" element={<AdminRankingPage />} />
+              <Route path="ranking/detail" element={<AdminRankingDetailPage />} />
               <Route path="contacts" element={<AdminContactsPage />} />
               <Route path="calculators" element={<AdminCalculatorsPage />} />
               <Route path="users" element={<AdminUsersPage />} />
+              <Route
+                path="reset-password/admin"
+                element={<AdminAccountPasswordPage role="ADMIN" />}
+              />
+              <Route
+                path="reset-password/mentor"
+                element={<AdminAccountPasswordPage role="MENTOR" />}
+              />
             </Route>
           </Route>
 

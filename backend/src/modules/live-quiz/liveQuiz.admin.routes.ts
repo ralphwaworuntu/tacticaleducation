@@ -35,6 +35,7 @@ import {
 } from './liveQuiz.service';
 
 export const liveQuizAdminRouter = Router();
+export const liveQuizHostRouter = Router();
 
 const ok = (res: Response, data: unknown, status = 200) => res.status(status).json({ status: 'success', data });
 const param = (req: Request, key: string) => String(req.params[key] ?? '');
@@ -46,13 +47,13 @@ const parseBankType = (value: unknown): BankSourceType => {
 
 /* Dashboard & pengaturan */
 liveQuizAdminRouter.get('/dashboard', async (_req, res) => ok(res, await dashboardStats()));
-liveQuizAdminRouter.get('/settings', async (_req, res) => ok(res, await getGlobalSettings()));
+liveQuizHostRouter.get('/settings', async (_req, res) => ok(res, await getGlobalSettings()));
 liveQuizAdminRouter.put('/settings', validateResource(globalSettingsSchema), async (req, res) =>
   ok(res, await saveGlobalSettings((req.body as { settings: unknown }).settings)),
 );
 
 /* Kuis */
-liveQuizAdminRouter.get('/quizzes', async (req, res) => {
+liveQuizHostRouter.get('/quizzes', async (req, res) => {
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : undefined;
   ok(res, await listQuizzes(search || undefined));
 });
@@ -89,7 +90,7 @@ liveQuizAdminRouter.get('/bank/sources/:type/:sourceId/questions', async (req, r
 );
 
 /* Sesi */
-liveQuizAdminRouter.post('/sessions', validateResource(createSessionSchema), async (req, res) => {
+liveQuizHostRouter.post('/sessions', validateResource(createSessionSchema), async (req, res) => {
   const body = req.body as { quizId: string; settings?: Record<string, unknown> };
   const created = await liveEngine.createSession({
     hostId: req.user!.id,
@@ -108,7 +109,14 @@ liveQuizAdminRouter.get('/sessions', async (req, res) => {
 liveQuizAdminRouter.delete('/sessions/:id', async (req, res) => {
   ok(res, await deleteSessionHistory(param(req, 'id')));
 });
-liveQuizAdminRouter.get('/sessions/:id', async (req, res) => ok(res, await getSessionMeta(param(req, 'id'))));
+liveQuizHostRouter.get('/sessions/:id', async (req, res) => {
+  const session = await getSessionMeta(param(req, 'id'));
+  if (req.user?.role === 'MENTOR' && session.hostId !== req.user.id) {
+    throw new HttpError('Sesi ini bukan milik Anda.', 403);
+  }
+  ok(res, session);
+});
+liveQuizAdminRouter.use(liveQuizHostRouter);
 liveQuizAdminRouter.get('/sessions/:id/report', async (req, res) => ok(res, await buildReport(param(req, 'id'))));
 liveQuizAdminRouter.get('/sessions/:id/players/:playerId', async (req, res) =>
   ok(res, await buildPlayerDetail(param(req, 'id'), param(req, 'playerId'))),

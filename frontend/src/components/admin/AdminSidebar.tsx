@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   Calculator,
+  CalendarDays,
   ClipboardList,
   FolderOpen,
   LayoutDashboard,
@@ -25,7 +26,7 @@ import {
   History,
   Settings2,
 } from "lucide-react";
-import { adminMenu, sectionContainsPath } from "@/constants/navigation";
+import { adminMenu, mentorMenu, sectionContainsPath } from "@/constants/navigation";
 import { BrandMark } from "@/components/common/BrandMark";
 import { CollapsibleNavSection } from "@/components/navigation/CollapsibleNavSection";
 import { SidebarToggleButton } from "@/components/dashboard/SidebarToggleButton";
@@ -34,11 +35,29 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAdminSidebarStore } from "@/store/adminSidebar";
 
 const menuIcons: Record<string, LucideIcon> = {
-  "/admin": LayoutDashboard,
+  "/mentor/absensi/harian": CalendarDays,
+  "/admin/absensi/harian": CalendarDays,
+  "/mentor/absensi": ClipboardList,
+  "/admin/absensi": ClipboardList,
+  "/admin/absensi/siswa": Users,
+  "/admin/absensi/pelajaran": BookOpen,
+  "/admin/absensi/mentor": UserCog,
+  "/admin/absensi/rekap": BarChart3,
+  "/mentor/ranking": Trophy,
+  "/mentor/exam-control": ClipboardList,
+  "/admin/blokir": ShieldCheck,
+  "/mentor/blokir": ShieldCheck,
+  "/mentor/live-quiz": Radio,
+  "/mentor/reset-password": UserCog,
+  "/admin/dashboard": LayoutDashboard,
+  "/mentor/dashboard": LayoutDashboard,
+  "/admin/overview": LayoutDashboard,
   "/admin/landing": LayoutTemplate,
   "/admin/announcements": Megaphone,
   "/admin/reporting": BarChart3,
   "/admin/ranking": Trophy,
+  "/admin/reset-password/admin": ShieldCheck,
+  "/admin/reset-password/mentor": UserCog,
   "/admin/contacts": Mail,
   "/admin/exam-control": ShieldCheck,
   "/admin/live-quiz": Radio,
@@ -111,6 +130,7 @@ type AdminSidebarPanelProps = {
   onToggleDesktop?: () => void;
   onToggleMobile?: () => void;
   showMobileToggle?: boolean;
+  mobileMenu?: boolean;
 };
 
 function AdminSidebarPanel({
@@ -119,6 +139,7 @@ function AdminSidebarPanel({
   onToggleDesktop,
   onToggleMobile,
   showMobileToggle = false,
+  mobileMenu = false,
 }: AdminSidebarPanelProps) {
   const { user } = useAuth();
   const location = useLocation();
@@ -155,11 +176,14 @@ function AdminSidebarPanel({
       </div>
 
       <nav className="sidebar-nav min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3">
-        {adminMenu.map((section) => (
+        {(user?.role === "MENTOR" ? mentorMenu : adminMenu).map((section) => (
           <CollapsibleNavSection
             key={section.title}
             title={section.title}
-            active={sectionContainsPath(section, location.pathname)}
+            active={
+              sectionContainsPath(section, location.pathname) ||
+              (mobileMenu && user?.role === "MENTOR")
+            }
           >
             {section.items.map((item) => (
               <AdminSidebarNavLink
@@ -236,6 +260,7 @@ export function AdminSidebar() {
                   showMobileToggle
                   onToggleMobile={toggleMobile}
                   onNavigate={() => setMobileOpen(false)}
+                  mobileMenu
                 />
               </aside>
             </>
@@ -245,3 +270,4 @@ export function AdminSidebar() {
     </>
   );
 }
+

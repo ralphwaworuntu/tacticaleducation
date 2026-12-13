@@ -878,3 +878,21 @@
   outline: 3px solid var(--lq-gold);
   outline-offset: 3px;
 }
+
+/* Match the mobile document canvas to the stage as Safari's toolbars move. */
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  html:has(.lq-join, .lq-play),
+  html body:has(.lq-join, .lq-play),
+  .te-route-enter:has(.lq-join, .lq-play) {
+    min-height: 100dvh;
+    background-color: #0b1120;
+  }
+  .lq-stage.lq-join {
+    justify-content: flex-start;
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  .lq-join-content { flex: none; margin-block: auto; }
+}

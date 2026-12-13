@@ -30,27 +30,16 @@ export function ExamFullscreenGateModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex h-[100dvh] min-h-[100dvh] w-screen items-center justify-center px-4"
+      className="fixed inset-0 z-[10000] flex flex-col items-center overflow-y-auto overscroll-contain bg-[#0B1120] px-4"
       style={{
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingTop: "max(1rem, env(safe-area-inset-top))",
+        paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
       }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="exam-fullscreen-gate-title"
     >
-      {/* Backdrop: gelap + blur kuat agar teks modal jelas */}
-      <div aria-hidden="true" className="absolute inset-0 bg-slate-950/80" />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-950/50"
-      />
-
-      <div className="relative z-10 w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
+      <div className="my-auto w-full max-w-md shrink-0 rounded-3xl bg-white p-6 text-center shadow-2xl">
         <p className="text-xs uppercase tracking-[0.4em] text-brand-500">
           {eyebrow}
         </p>

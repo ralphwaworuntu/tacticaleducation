@@ -98,6 +98,7 @@ import {
   adminReportingExportController,
   exportCalculatorsAdminController,
   getRankingAdminController,
+  getRankingOptionsController,
   exportRankingAdminController,
   getPaymentSettingAdminController,
   updatePaymentSettingAdminController,
@@ -196,6 +197,7 @@ adminRouter.get('/reporting/members', adminReportingMembersController);
 adminRouter.get('/reporting/users', adminReportingUsersController);
 adminRouter.get('/reporting/export', adminReportingExportController);
 adminRouter.get('/ranking', getRankingAdminController);
+adminRouter.get('/ranking/options', getRankingOptionsController);
 adminRouter.get('/ranking/export', exportRankingAdminController);
 adminRouter.get('/landing', adminLandingOverviewController);
 

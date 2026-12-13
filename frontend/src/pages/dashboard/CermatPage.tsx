@@ -1,3 +1,4 @@
+import { ExamBlockDeadline } from '@/components/dashboard/ExamBlockDeadline';
 import {
   useCallback,
   useEffect,
@@ -136,23 +137,6 @@ export function CermatPage() {
   const [breakLeft, setBreakLeft] = useState(0);
   const [isBreaking, setIsBreaking] = useState(false);
   const [answers, setAnswers] = useState<Record<number, string | null>>({});
-  const [result, setResult] = useState<{
-    attemptId?: string;
-    mode?: CermatMode;
-    averageScore: number;
-    totalCorrect: number;
-    totalQuestions: number;
-    sessions: Array<{
-      sessionIndex: number;
-      score: number;
-      correct: number;
-      total: number;
-    }>;
-  } | null>(null);
-  const [resultCountdown, setResultCountdown] = useState(0);
-  const [pendingResultAttemptId, setPendingResultAttemptId] = useState<
-    string | null
-  >(null);
   const [pendingMode, setPendingMode] = useState<CermatMode | null>(null);
   const [pendingNext, setPendingNext] = useState<CermatSession | null>(null);
   const [pendingSession, setPendingSession] = useState<CermatSession | null>(
@@ -253,7 +237,6 @@ export function CermatPage() {
     },
     onSuccess: (payload) => {
       if (payload.completed && payload.summary) {
-        setResult(payload.summary);
         setSession(null);
         setCurrentIndex(0);
         setTimeLeft(60);
@@ -262,11 +245,9 @@ export function CermatPage() {
         setPendingNext(null);
         endTimeRef.current = null;
         exitFullscreen();
-        setPendingResultAttemptId(payload.summary.attemptId);
-        setResultCountdown(5);
-        toast.success(
-          `Tes selesai. Rata-rata ${payload.summary.averageScore}%`,
-        );
+        navigate(payload.summary.attemptId
+          ? `/app/tes-kecermatan/riwayat/${payload.summary.attemptId}`
+          : "/app/tes-kecermatan/riwayat", { replace: true });
         return;
       }
       if (payload.nextSession) {
@@ -306,8 +287,7 @@ export function CermatPage() {
       countdownOpen ||
       session ||
       pendingNext ||
-      isBreaking ||
-      resultCountdown > 0,
+      isBreaking,
   );
 
   useLayoutEffect(() => {
@@ -347,33 +327,13 @@ export function CermatPage() {
   }, [answers]);
 
   useEffect(() => {
-    if (resultCountdown <= 0 || !pendingResultAttemptId) return undefined;
-    const timer = window.setTimeout(() => {
-      if (resultCountdown <= 1) {
-        const attemptId = pendingResultAttemptId;
-        setResultCountdown(0);
-        setPendingResultAttemptId(null);
-        setResult(null);
-        navigate(
-          attemptId
-            ? `/app/tes-kecermatan/riwayat/${attemptId}`
-            : "/app/tes-kecermatan/riwayat",
-        );
-        return;
-      }
-      setResultCountdown((prev) => prev - 1);
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [navigate, pendingResultAttemptId, resultCountdown]);
-
-  useEffect(() => {
-    if (!session && !countdownOpen && resultCountdown <= 0) return undefined;
+    if (!session && !countdownOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [session, countdownOpen, resultCountdown]);
+  }, [session, countdownOpen]);
 
   useEffect(() => {
     if (!session || isBreaking) {
@@ -449,12 +409,9 @@ export function CermatPage() {
       setTimeLeft(60);
       setBreakLeft(0);
       setAnswers({});
-      setResult(null);
       setIsBreaking(false);
       setPendingNext(null);
       setPendingSession(null);
-      setResultCountdown(0);
-      setPendingResultAttemptId(null);
       endTimeRef.current = null;
       exitFullscreen();
       if (cermatBlockEnabled && reason) {
@@ -557,6 +514,7 @@ export function CermatPage() {
             Terakhir pelanggaran:{" "}
             {new Date(cermatBlock.blockedAt).toLocaleString("id-ID")}
           </p>
+          <ExamBlockDeadline expiresAt={cermatBlock.expiresAt} />
         </div>
       </section>
     );
@@ -656,55 +614,6 @@ export function CermatPage() {
         />
       )}
 
-      {resultCountdown > 0 &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div className="fixed inset-0 z-[9999] flex h-[100dvh] w-screen items-center justify-center bg-[#0B1120] px-4">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(37,99,235,0.10),_transparent_55%)]"
-            />
-            <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white px-6 py-8 text-center shadow-xl sm:px-8 sm:py-10">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-brand-500">
-                Tes Selesai
-              </p>
-              <h2 className="mt-3 text-3xl font-bold text-slate-900">
-                Melihat hasil
-              </h2>
-              <p className="mt-2 text-base text-slate-600">
-                Rata-rata {result?.averageScore ?? 0}% —{" "}
-                {result?.totalCorrect ?? 0}/{result?.totalQuestions ?? 0} benar
-              </p>
-              <div className="mx-auto mt-8 flex h-32 w-32 items-center justify-center rounded-full border-8 border-blue-100 bg-slate-50 text-6xl font-bold tabular-nums text-blue-700 sm:h-36 sm:w-36 sm:text-7xl">
-                {resultCountdown}
-              </div>
-              <p className="mt-4 text-sm font-medium text-slate-500">
-                Mengalihkan ke halaman rincian hasil dalam {resultCountdown}{" "}
-                detik
-              </p>
-              <div className="mt-6">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const attemptId = pendingResultAttemptId;
-                    setResultCountdown(0);
-                    setPendingResultAttemptId(null);
-                    setResult(null);
-                    navigate(
-                      attemptId
-                        ? `/app/tes-kecermatan/riwayat/${attemptId}`
-                        : "/app/tes-kecermatan/riwayat",
-                    );
-                  }}
-                >
-                  Lihat Hasil Sekarang
-                </Button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
-
       {pendingNext &&
         breakLeft > 0 &&
         isBreaking &&
@@ -743,9 +652,6 @@ export function CermatPage() {
           }
           setSession(pendingSession);
           setAnswers({});
-          setResult(null);
-          setResultCountdown(0);
-          setPendingResultAttemptId(null);
           setCurrentIndex(0);
           endTimeRef.current =
             Date.now() + (pendingSession.timerSeconds ?? 60) * 1000;

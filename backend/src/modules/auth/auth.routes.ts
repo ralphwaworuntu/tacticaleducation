@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authRateLimiter } from '../../middlewares/rateLimiter';
-import { authenticate } from '../../middlewares/auth';
+import { authenticateAccount } from '../../middlewares/auth';
 import { avatarUpload, optimizeUploadedImages } from '../../config/upload';
 import { validateResource } from '../../middlewares/validateResource';
 import {
@@ -37,8 +37,8 @@ authRouter.post(
 );
 authRouter.post('/login', authRateLimiter, validateResource(loginSchema), loginController);
 authRouter.post('/refresh', validateResource(refreshSchema), refreshController);
-authRouter.post('/logout', authenticate, logoutController);
-authRouter.get('/me', authenticate, profileController);
-authRouter.patch('/me', authenticate, validateResource(updateProfileSchema), updateProfileController);
-authRouter.post('/password', authenticate, validateResource(changePasswordSchema), changePasswordController);
-authRouter.post('/avatar', authenticate, avatarUpload.single('avatar'), optimizeUploadedImages, uploadAvatarController);
+authRouter.post('/logout', authenticateAccount, logoutController);
+authRouter.get('/me', authenticateAccount, profileController);
+authRouter.patch('/me', authenticateAccount, validateResource(updateProfileSchema), updateProfileController);
+authRouter.post('/password', authenticateAccount, validateResource(changePasswordSchema), changePasswordController);
+authRouter.post('/avatar', authenticateAccount, avatarUpload.single('avatar'), optimizeUploadedImages, uploadAvatarController);

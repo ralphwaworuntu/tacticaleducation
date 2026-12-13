@@ -295,6 +295,7 @@ export type ExamBlock = {
   type: 'TRYOUT' | 'PRACTICE' | 'CERMAT';
   reason?: string | null;
   blockedAt: string;
+  expiresAt: string;
   violationCount: number;
 };
 

@@ -1,10 +1,11 @@
+import type { Role } from '@prisma/client';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 
 export function generateAccessToken(payload: {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: Role;
   name: string;
   referralCode: string;
   isEmailVerified: boolean;
@@ -18,7 +19,7 @@ export function generateAccessToken(payload: {
 export function generateRefreshToken(payload: {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: Role;
   sessionVersion: number;
 }) {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {

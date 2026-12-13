@@ -16,7 +16,7 @@ export function QuestionNavigator({ questions, answers, activeIndex, onJump }: Q
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-900">Navigasi Soal</p>
+        <p className="text-sm font-semibold text-slate-900 md:text-base xl:text-lg">Navigasi Soal</p>
         <span className="text-xs tabular-nums text-slate-500">{questions.length} nomor</span>
       </div>
 
@@ -32,7 +32,7 @@ export function QuestionNavigator({ questions, answers, activeIndex, onJump }: Q
         </span>
       </div>
 
-      <div className="mt-3 grid grid-cols-5 gap-1.5">
+      <div className="mt-3 grid grid-cols-5 gap-1.5 md:grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] lg:grid-cols-5">
         {questions.map((question, index) => {
           const answered = (answers[question.id]?.length ?? 0) > 0;
           const active = index === activeIndex;
@@ -42,7 +42,7 @@ export function QuestionNavigator({ questions, answers, activeIndex, onJump }: Q
               type="button"
               variant="ghost"
               className={cn(
-                'h-9 rounded-lg border p-0 text-sm font-semibold transition-colors',
+                'h-9 md:h-11 md:text-base rounded-lg border p-0 text-sm font-semibold transition-colors',
                 active
                   ? 'border-brand-600 bg-brand-600 text-white hover:bg-brand-700 hover:text-white'
                   : answered

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiGet, apiPost } from '@/lib/api';
@@ -10,10 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
+import type { PracticeAccess } from '@/components/dashboard/PracticeAccessGate';
 import { useMembershipStatus } from '@/hooks/useMembershipStatus';
 import { isDocumentFullscreen, useFullscreenExam } from '@/hooks/useFullscreenExam';
-import { useExamBlocks } from '@/hooks/useExamBlocks';
 import { useExamBlockConfig } from '@/hooks/useExamBlockConfig';
 import { ExamCountdownModal } from '@/components/dashboard/ExamCountdownModal';
 import { ExamFullscreenGateModal } from '@/components/dashboard/ExamFullscreenGateModal';
@@ -33,8 +32,8 @@ export function PracticePage() {
     queryKey: ['practice-categories'],
     queryFn: () => apiGet<PracticeCategory[]>('/exams/practice/categories'),
   });
-  const { data: blocks, refetch: refetchBlocks } = useExamBlocks(Boolean(membership.data?.isActive));
-  const { data: blockConfig } = useExamBlockConfig(Boolean(membership.data?.isActive));
+  const { reportViolation, checkBlocks } = useOutletContext<PracticeAccess>();
+  const { data: blockConfig } = useExamBlockConfig();
   const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null);
   const [activeSubCategoryId, setActiveSubCategoryId] = useState<string | null>(null);
   const [activeSubSubCategoryId, setActiveSubSubCategoryId] = useState<string | null>(null);
@@ -46,7 +45,6 @@ export function PracticePage() {
   const [countdownToken, setCountdownToken] = useState(0);
   const [fullscreenGateOpen, setFullscreenGateOpen] = useState(false);
   const [pendingGateSet, setPendingGateSet] = useState<PracticeSet | null>(null);
-  const [unlockCode, setUnlockCode] = useState('');
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
   const [recentSet, setRecentSet] = useState<{ title: string; category: string } | null>(null);
@@ -57,27 +55,11 @@ export function PracticePage() {
   const endTimeRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
   const autoSubmitRef = useRef(false);
-  const practiceBlock = blocks?.find((block) => block.type === 'PRACTICE');
   const practiceBlockEnabled = blockConfig?.practiceEnabled ?? true;
   const { request: requestFullscreen, exit: exitFullscreen, setViolationHandler, isSupported: fullscreenSupported } =
     useFullscreenExam({
       active: examActive && practiceBlockEnabled,
     });
-
-  const violationMutation = useMutation({
-    mutationFn: (reason: string) => apiPost('/exams/blocks', { type: 'PRACTICE', reason }),
-    onSuccess: () => refetchBlocks(),
-  });
-
-  const unlockMutation = useMutation({
-    mutationFn: (code: string) => apiPost('/exams/blocks/unlock', { type: 'PRACTICE', code }),
-    onSuccess: () => {
-      toast.success('Blokir latihan terbuka kembali');
-      setUnlockCode('');
-      refetchBlocks();
-    },
-    onError: () => toast.error('Kode buka blokir tidak valid'),
-  });
 
   useEffect(() => {
     if (!practiceBlockEnabled) {
@@ -87,19 +69,16 @@ export function PracticePage() {
     const handler = (reason: string) => {
       setExamActive(false);
       setDetail(null);
-      exitFullscreen();
-      toast.error(`Latihan dibatalkan: ${reason}`);
-      setCurrentQuestionIndex(0);
-      setAnswers({});
-      setResult(null);
-      setFinishConfirmOpen(false);
-      violationMutation.mutate(reason);
-      const fallback = returnToRef.current ?? '/app/latihan-soal';
-      navigate(fallback);
+      endTimeRef.current = null;
+      autoSubmitRef.current = true;
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      setTimeLeft(null);
+      void exitFullscreen();
+      reportViolation(reason);
     };
     setViolationHandler(handler);
     return () => setViolationHandler(null);
-  }, [exitFullscreen, navigate, practiceBlockEnabled, setViolationHandler, violationMutation]);
+  }, [exitFullscreen, practiceBlockEnabled, reportViolation, setViolationHandler]);
 
 
 
@@ -217,12 +196,12 @@ export function PracticePage() {
               : null;
           toast.error(message ?? 'Gagal memuat latihan soal. Coba ulangi lagi.');
           if (isAxiosError(error) && error.response?.status === 423) {
-            refetchBlocks();
+            checkBlocks();
           }
         },
       });
     },
-    [beginCountdown, hasActiveMembership, loadSet, navigate, refetchBlocks],
+    [beginCountdown, hasActiveMembership, loadSet, navigate, checkBlocks],
   );
 
   useEffect(() => {
@@ -255,18 +234,11 @@ export function PracticePage() {
   useEffect(() => {
     const slug = pendingStartRef.current;
     if (!slug || autoStartRef.current) return;
-    if (practiceBlock) {
-      toast.error('Akses latihan diblokir. Masukkan kode buka blokir dari admin.');
-      pendingStartRef.current = null;
-      const fallback = returnToRef.current ?? `/app/latihan-soal/detail/${slug}`;
-      navigate(fallback);
-      return;
-    }
     autoStartRef.current = true;
     pendingStartRef.current = null;
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
     window.setTimeout(() => handleStartFromSlug(slug), 0);
-  }, [handleStartFromSlug, location.pathname, location.search, navigate, practiceBlock]);
+  }, [handleStartFromSlug, location.pathname, location.search, navigate]);
 
 
   const questions = detail?.questions ?? [];
@@ -425,31 +397,6 @@ export function PracticePage() {
     return (
       <section className="rounded-3xl border border-brand-200 bg-brand-50 p-6 text-sm text-brand-800">
         Paket membership kamu tidak mencakup akses latihan soal. Hubungi admin untuk upgrade paket.
-      </section>
-    );
-  }
-
-  if (practiceBlock) {
-    return (
-      <section className="space-y-4">
-        <div className="rounded-3xl border border-red-200 bg-red-50 p-6">
-          <p className="text-sm font-semibold text-red-800">Akses latihan kamu sedang diblokir.</p>
-          <p className="mt-2 text-xs text-red-600">
-            Sistem mendeteksi kamu meninggalkan halaman pengerjaan. Hubungi admin melalui WhatsApp untuk mendapatkan kode buka blokir, lalu masukkan di bawah ini.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Input
-              placeholder="Kode 6 digit"
-              value={unlockCode}
-              onChange={(event) => setUnlockCode(event.target.value)}
-              className="max-w-xs"
-            />
-            <Button onClick={() => unlockMutation.mutate(unlockCode)} disabled={unlockMutation.isPending || unlockCode.length < 6}>
-              {unlockMutation.isPending ? 'Membuka...' : 'Buka Blokir'}
-            </Button>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">Terakhir pelanggaran: {new Date(practiceBlock.blockedAt).toLocaleString('id-ID')}</p>
-        </div>
       </section>
     );
   }

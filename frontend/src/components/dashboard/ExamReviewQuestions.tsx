@@ -202,9 +202,9 @@ function ExamReviewQuestionCard({
       <div className="space-y-5 p-4 sm:p-5 lg:p-6">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pertanyaan</p>
-          <h3 className="mt-1.5 whitespace-pre-wrap break-words text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
+          <div className="mt-1.5 whitespace-pre-wrap break-words text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
             <ExamMathText text={formatExamPrompt(question.prompt)} />
-          </h3>
+          </div>
           {question.imageUrl ? (
             <div className="mt-3">
               <ReviewMedia src={question.imageUrl} alt={`Ilustrasi soal ${question.order}`} />
@@ -294,13 +294,13 @@ function ExamReviewQuestionCard({
               </p>
             </div>
           )}
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700 sm:text-[15px]">
+          <div className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700 sm:text-[15px]">
             {question.explanation?.trim() ? (
               <ExamMathText text={formatExamPrompt(question.explanation)} />
             ) : (
               'Pembahasan belum tersedia untuk soal ini.'
             )}
-          </p>
+          </div>
           {question.explanationImageUrl ? (
             <div className="mt-3">
               <ReviewMedia src={question.explanationImageUrl} alt="Ilustrasi pembahasan" />

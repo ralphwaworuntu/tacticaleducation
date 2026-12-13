@@ -6,11 +6,11 @@ import { SidebarToggleButton } from "@/components/dashboard/SidebarToggleButton"
 import { BrandMark } from "@/components/common/BrandMark";
 import { parseNameInitials } from "@/utils/format";
 import { useAdminSidebarStore } from "@/store/adminSidebar";
-import { adminMenu, findNavLabel } from "@/constants/navigation";
+import { adminMenu, mentorMenu, findNavLabel } from "@/constants/navigation";
 import { cn } from "@/utils/cn";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
-export function AdminTopbar() {
+export function AdminTopbar({ canLeave }: { canLeave: () => boolean }) {
   const { user, logout } = useAuth();
   const sidebarOpen = useAdminSidebarStore((state) => state.isOpen);
   const toggleSidebar = useAdminSidebarStore((state) => state.toggle);
@@ -19,7 +19,8 @@ export function AdminTopbar() {
   );
   const showBrandInTopbar = !sidebarOpen;
   const location = useLocation();
-  const pageTitle = findNavLabel(location.pathname, adminMenu) ?? "Admin Panel";
+  const mentor = user?.role === "MENTOR";
+  const pageTitle = findNavLabel(location.pathname, mentor ? mentorMenu : adminMenu) ?? "Admin Panel";
 
   return (
     <header className="relative z-20 h-16 shrink-0 border-b border-slate-200/80">
@@ -59,7 +60,7 @@ export function AdminTopbar() {
 
           <div className="min-w-0 flex-1">
             <p className="hidden text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-500 sm:block">
-              Admin
+              {mentor ? "Mentor" : "Admin"}
             </p>
             <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
               {pageTitle}
@@ -68,7 +69,7 @@ export function AdminTopbar() {
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <ThemeToggle className="h-9 w-9 sm:h-10 sm:w-10" />
-          <Button
+          {!mentor && <Button
             variant="outline"
             size="sm"
             className="hidden md:inline-flex"
@@ -77,12 +78,12 @@ export function AdminTopbar() {
             <Link to="/app">
               <LayoutDashboard className="mr-2 h-4 w-4" /> Member Area
             </Link>
-          </Button>
+          </Button>}
           <div className="hidden min-w-0 text-right lg:block">
             <p className="truncate text-sm font-semibold text-slate-900">
               {user?.name}
             </p>
-            <p className="text-xs text-slate-500">Administrator</p>
+            <p className="text-xs text-slate-500">{mentor ? "Mentor" : "Administrator"}</p>
           </div>
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700 ring-1 ring-brand-100 sm:h-10 sm:w-10">
             {parseNameInitials(user?.name)}
@@ -90,7 +91,7 @@ export function AdminTopbar() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={logout}
+            onClick={() => { if (canLeave()) logout(); }}
             className="hidden lg:inline-flex"
           >
             <LogOut className="mr-2 h-4 w-4" /> Keluar
@@ -98,7 +99,7 @@ export function AdminTopbar() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={logout}
+            onClick={() => { if (canLeave()) logout(); }}
             className="h-10 w-10 text-slate-600 lg:hidden"
             aria-label="Keluar"
           >

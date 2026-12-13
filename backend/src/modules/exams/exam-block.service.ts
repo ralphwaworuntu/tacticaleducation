@@ -1,4 +1,4 @@
-import { ExamBlockType } from '@prisma/client';
+import { ExamBlockType, Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { HttpError } from '../../middlewares/errorHandler';
 
@@ -44,7 +44,7 @@ export async function getExamBlockConfig(): Promise<ExamBlockConfig> {
 }
 
 export async function updateExamBlockConfig(input: ExamBlockConfig): Promise<ExamBlockConfig> {
-  await Promise.all([
+  await prisma.$transaction([
     prisma.siteSetting.upsert({
       where: { key: examBlockConfigKeys.practice },
       update: { value: String(input.practiceEnabled) },
@@ -78,11 +78,28 @@ function isExamBlockEnabled(config: ExamBlockConfig, type: ExamBlockType, contex
   return config.tryoutEnabled;
 }
 
+// Compare calendar dates in WIB, while persisting UTC timestamps.
+export function examBlockExpiry(start: Date) {
+  const offset = 7 * 60 * 60 * 1000;
+  const local = new Date(start.getTime() + offset);
+  const day = local.getUTCDate();
+  local.setUTCMonth(local.getUTCMonth() + 2, 0);
+  local.setUTCDate(Math.min(day, local.getUTCDate()));
+  return new Date(local.getTime() - offset);
+}
+
+export function expireExamBlocks(userId?: string, db: Prisma.TransactionClient = prisma) {
+  return db.$executeRaw`UPDATE ExamBlock SET resolvedAt = expiresAt, code = NULL, resolution = 'AUTO'
+    WHERE resolvedAt IS NULL AND expiresAt <= UTC_TIMESTAMP(3)
+    ${userId ? Prisma.sql`AND userId = ${userId}` : Prisma.empty}`;
+}
+
 export async function ensureExamAccess(userId: string, type: ExamBlockType, context: ExamBlockContext = 'STANDARD') {
   const config = await getExamBlockConfig();
   if (!isExamBlockEnabled(config, type, context)) {
     return;
   }
+  await expireExamBlocks(userId);
   const activeBlock = await prisma.examBlock.findFirst({ where: { userId, type, resolvedAt: null } });
   if (activeBlock) {
     throw new HttpError('Akses ujian sedang diblokir. Hubungi admin untuk kode buka blokir.', 423);
@@ -99,20 +116,22 @@ export async function recordExamViolation(
   if (!isExamBlockEnabled(config, type, context)) {
     return null;
   }
-  const existing = await prisma.examBlock.findFirst({ where: { userId, type, resolvedAt: null } });
-  const code = generateCode();
-  if (existing) {
-    return prisma.examBlock.update({
-      where: { id: existing.id },
-      data: {
-        violationCount: { increment: 1 },
-        code,
-        blockedAt: new Date(),
-        reason: reason ?? existing.reason,
-      },
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+    await expireExamBlocks(userId, tx);
+    const existing = await tx.examBlock.findFirst({ where: { userId, type, resolvedAt: null } });
+    if (existing) {
+      if (context === 'STANDARD' && type === ExamBlockType.PRACTICE) return existing;
+      return tx.examBlock.update({
+        where: { id: existing.id, resolvedAt: null },
+        data: { violationCount: { increment: 1 }, code: generateCode(), reason: reason ?? existing.reason },
+      });
+    }
+    const blockedAt = new Date();
+    return tx.examBlock.create({
+      data: { userId, type, reason: reason ?? null, code: generateCode(), blockedAt, expiresAt: examBlockExpiry(blockedAt) },
     });
-  }
-  return prisma.examBlock.create({ data: { userId, type, reason: reason ?? null, code } });
+  });
 }
 
 export async function listUserExamBlocks(userId: string, context: ExamBlockContext = 'STANDARD') {
@@ -131,6 +150,7 @@ export async function listUserExamBlocks(userId: string, context: ExamBlockConte
   if (enabledTypes.length === 0) {
     return [];
   }
+  await expireExamBlocks(userId);
   return prisma.examBlock.findMany({
     where: { userId, resolvedAt: null, type: { in: enabledTypes } },
     orderBy: { blockedAt: 'desc' },
@@ -139,30 +159,27 @@ export async function listUserExamBlocks(userId: string, context: ExamBlockConte
       type: true,
       reason: true,
       blockedAt: true,
+      expiresAt: true,
       violationCount: true,
     },
   });
 }
 
 export async function unlockExamBlock(userId: string, type: ExamBlockType, code: string) {
+  await expireExamBlocks(userId);
   const block = await prisma.examBlock.findFirst({ where: { userId, type, resolvedAt: null } });
-  if (!block) {
-    throw new HttpError('Tidak ada blokir aktif untuk ujian ini.', 404);
-  }
-  if (block.code !== code) {
-    throw new HttpError('Kode buka blokir salah.', 400);
-  }
-  await prisma.examBlock.update({
-    where: { id: block.id },
-    data: { resolvedAt: new Date(), code: generateCode() },
+  if (!block) throw new HttpError('Tidak ada blokir aktif untuk ujian ini.', 404);
+  const updated = await prisma.examBlock.updateMany({
+    where: { id: block.id, code, resolvedAt: null, expiresAt: { gt: new Date() } },
+    data: { resolvedAt: new Date(), code: null, resolution: 'CODE' },
   });
+  if (!updated.count) throw new HttpError('Kode buka blokir salah atau sudah tidak aktif.', 400);
 }
 
 export async function regenerateExamBlockCode(blockId: string) {
-  const block = await prisma.examBlock.findUnique({ where: { id: blockId } });
-  if (!block || block.resolvedAt) {
-    throw new HttpError('Blokir ujian tidak ditemukan atau sudah selesai.', 404);
-  }
-  const code = generateCode();
-  return prisma.examBlock.update({ where: { id: blockId }, data: { code } });
+  const updated = await prisma.examBlock.updateMany({
+    where: { id: blockId, resolvedAt: null, expiresAt: { gt: new Date() } },
+    data: { code: generateCode() },
+  });
+  if (!updated.count) throw new HttpError('Blokir ujian tidak ditemukan atau sudah selesai.', 404);
 }

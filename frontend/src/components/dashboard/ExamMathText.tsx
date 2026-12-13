@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { cn } from "@/utils/cn";
+import { parseExamContentBlocks } from "@/utils/examTables";
 
 type MatrixDisplay = "inline" | "block";
 type Segment =
@@ -147,6 +148,88 @@ export function ExamMathText({
   matrixDisplay?: MatrixDisplay;
   className?: string;
 }) {
+  const blocks = parseExamContentBlocks(text);
+  if (blocks.some((block) => block.kind === "table")) {
+    return (
+      <div className={cn("whitespace-pre-wrap break-words", className)}>
+        {blocks.map((block, blockIndex) => {
+          if (block.kind === "text") {
+            return (
+              <div key={`text-${blockIndex}`} className="whitespace-pre-wrap break-words">
+                {splitMatrices(block.value).map((segment, segmentIndex) => {
+                  if (segment.kind === "text") {
+                    return (
+                      <Fragment key={segmentIndex}>
+                        {renderTextWithFractions(segment.value, `block-${blockIndex}-${segmentIndex}`)}
+                      </Fragment>
+                    );
+                  }
+                  return (
+                    <span
+                      key={segmentIndex}
+                      role="img"
+                      aria-label={`Matriks ${segment.cells[0]}, ${segment.cells[1]}; ${segment.cells[2]}, ${segment.cells[3]}`}
+                      className={cn(
+                        "exam-math-matrix mx-1 my-1 min-w-[13.5rem] align-middle text-center font-semibold leading-7 text-slate-900",
+                      )}
+                    >
+                      {segment.cells.map((cell, cellIndex) => (
+                        <span key={cellIndex} className="min-w-7 whitespace-nowrap">
+                          {renderTextWithFractions(cell, `block-matrix-${blockIndex}-${segmentIndex}-${cellIndex}`)}
+                        </span>
+                      ))}
+                    </span>
+                  );
+                })}
+              </div>
+            );
+          }
+
+          return (
+            <div key={`table-${blockIndex}`} className="exam-content-table-wrap my-3 w-full">
+              <table className="exam-content-table">
+                <thead>
+                  <tr>
+                    {block.headers.map((cell, cellIndex) => (
+                      <th key={cellIndex} scope="col" className="exam-content-table-header">
+                        {renderTextWithFractions(cell, `header-${blockIndex}-${cellIndex}`)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {block.rows.map((row, rowIndex) => (
+                    <tr key={rowIndex}>
+                      {row.map((cell, cellIndex) => (
+                        <td key={cellIndex} className="exam-content-table-cell">
+                          {splitMatrices(cell).map((segment, segmentIndex) =>
+                            segment.kind === "text" ? (
+                              <Fragment key={segmentIndex}>
+                                {renderTextWithFractions(segment.value, `cell-${blockIndex}-${rowIndex}-${cellIndex}-${segmentIndex}`)}
+                              </Fragment>
+                            ) : (
+                              <span key={segmentIndex} className="exam-math-matrix mx-1 min-w-[13.5rem] align-middle text-center font-semibold leading-7 text-slate-900">
+                                {segment.cells.map((matrixCell, matrixCellIndex) => (
+                                  <span key={matrixCellIndex} className="min-w-7 whitespace-nowrap">
+                                    {renderTextWithFractions(matrixCell, `table-matrix-${blockIndex}-${rowIndex}-${cellIndex}-${matrixCellIndex}`)}
+                                  </span>
+                                ))}
+                              </span>
+                            ),
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   const segments = splitMatrices(text);
   const Container = matrixDisplay === "block" ? "div" : "span";
   return (

@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getAssetUrl } from "@/lib/media";
 import { ExamMathText } from "@/components/dashboard/ExamMathText";
+import { containsExamTable } from "@/utils/examTables";
 
 type ParsedOption = {
   label: string;
@@ -65,6 +66,8 @@ const NON_BLOCKING_WARNING_FIELDS = new Set(["auto"]);
 const IMAGE_OPTION_LABEL = /^gambar\s*[a-e]$/i;
 const hasFractionMarkup = (value?: string | null) =>
   /\\(?:dfrac|frac|genfrac)\{/.test(value ?? "");
+const hasRichPreview = (value?: string | null) =>
+  hasFractionMarkup(value) || containsExamTable(value);
 
 type RowFilter = "all" | "error" | "ok";
 
@@ -1195,10 +1198,10 @@ Kunci Jawaban: B`}</pre>
                                 : ""
                             }`}
                           />
-                          {hasFractionMarkup(question.prompt) && (
+                          {hasRichPreview(question.prompt) && (
                             <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-base text-slate-800">
                               <span className="mr-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                                Pratinjau rumus
+                                Pratinjau format
                               </span>
                               <ExamMathText text={question.prompt} />
                             </div>
@@ -1252,23 +1255,36 @@ Kunci Jawaban: B`}</pre>
                                     >
                                       {letter}
                                     </span>
-                                    <Input
-                                      value={option.label}
-                                      onChange={(event) =>
-                                        updateOption(
-                                          questionIndex,
-                                          optionIndex,
-                                          event.target.value,
-                                        )
-                                      }
-                                      className={`min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 ${
-                                        hasFieldError(rowNumber, "options") ||
-                                        hasFieldError(rowNumber, "correct")
-                                          ? "text-red-900"
-                                          : ""
-                                      }`}
-                                      placeholder={`Teks opsi ${letter}`}
-                                    />
+                                    {containsExamTable(option.label) ? (
+                                      <Textarea
+                                        value={option.label}
+                                        onChange={(event) =>
+                                          updateOption(questionIndex, optionIndex, event.target.value)
+                                        }
+                                        rows={Math.max(3, option.label.split("\n").length)}
+                                        className={`min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 ${
+                                          hasFieldError(rowNumber, "options") ||
+                                          hasFieldError(rowNumber, "correct")
+                                            ? "text-red-900"
+                                            : ""
+                                        }`}
+                                        placeholder={`Teks opsi ${letter}`}
+                                      />
+                                    ) : (
+                                      <Input
+                                        value={option.label}
+                                        onChange={(event) =>
+                                          updateOption(questionIndex, optionIndex, event.target.value)
+                                        }
+                                        className={`min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 ${
+                                          hasFieldError(rowNumber, "options") ||
+                                          hasFieldError(rowNumber, "correct")
+                                            ? "text-red-900"
+                                            : ""
+                                        }`}
+                                        placeholder={`Teks opsi ${letter}`}
+                                      />
+                                    )}
                                     <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-600">
                                       <input
                                         type="checkbox"
@@ -1292,8 +1308,11 @@ Kunci Jawaban: B`}</pre>
                                       </span>
                                     </span>
                                   </label>
-                                  {hasFractionMarkup(option.label) && (
+                                  {hasRichPreview(option.label) && (
                                     <div className="ml-11 mt-1 text-base text-slate-800">
+                                      <span className="mr-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                        Pratinjau format
+                                      </span>
                                       <ExamMathText text={option.label} />
                                     </div>
                                   )}
@@ -1342,10 +1361,10 @@ Kunci Jawaban: B`}</pre>
                                 : ""
                             }`}
                           />
-                          {hasFractionMarkup(question.explanation) && (
+                          {hasRichPreview(question.explanation) && (
                             <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-base text-slate-800">
                               <span className="mr-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                                Pratinjau rumus
+                                Pratinjau format
                               </span>
                               <ExamMathText text={question.explanation ?? ""} />
                             </div>

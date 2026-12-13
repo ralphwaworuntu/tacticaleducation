@@ -39,7 +39,7 @@ export async function deleteTestUsers() {
   await prisma.user.deleteMany({ where: { email: { startsWith: 'lq-test-' } } });
 }
 
-export async function createUserWithToken(role: 'ADMIN' | 'MEMBER', label: string) {
+export async function createUserWithToken(role: 'ADMIN' | 'MEMBER' | 'MENTOR', label: string) {
   const user = await prisma.user.create({
     data: {
       name: `LQ ${label}`,

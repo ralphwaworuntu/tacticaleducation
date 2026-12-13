@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useExamControlStatus } from '@/hooks/useExamControl';
-import type { ExamBlockConfig } from '@/types/exam';
+import { ExamBlockSettings } from '@/components/dashboard/ExamBlockSettings';
 import type { PackageOption } from '@/types/landing';
 import type { PracticeSet, Tryout } from '@/types/exam';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -33,22 +33,11 @@ type ExamControlPayload = {
   endAt?: string | null;
 };
 
-type ExamBlockForm = {
-  practiceEnabled: boolean;
-  tryoutEnabled: boolean;
-  examEnabled: boolean;
-  cermatEnabled: boolean;
-};
-
 export function AdminExamControlPage() {
   const queryClient = useQueryClient();
   const { data: control, isLoading } = useQuery({
     queryKey: ['admin-exam-control'],
     queryFn: () => apiGet<ExamControlPayload>('/admin/site/exam-control'),
-  });
-  const { data: blockConfig, isLoading: blockConfigLoading } = useQuery({
-    queryKey: ['admin-exam-block-config'],
-    queryFn: () => apiGet<ExamBlockConfig>('/admin/site/exam-block-config'),
   });
   const { data: packages } = useQuery({
     queryKey: ['admin-packages'],
@@ -74,15 +63,6 @@ export function AdminExamControlPage() {
       endAt: '',
     },
   });
-  const blockForm = useForm<ExamBlockForm>({
-    defaultValues: {
-      practiceEnabled: true,
-      tryoutEnabled: true,
-      examEnabled: true,
-      cermatEnabled: true,
-    },
-  });
-
   const toInputDateTime = (value?: string | null) => {
     if (!value) return '';
     const date = new Date(value);
@@ -106,17 +86,6 @@ export function AdminExamControlPage() {
     }
   }, [control, form]);
 
-  useEffect(() => {
-    if (blockConfig) {
-      blockForm.reset({
-        practiceEnabled: blockConfig.practiceEnabled,
-        tryoutEnabled: blockConfig.tryoutEnabled,
-        examEnabled: blockConfig.examEnabled,
-        cermatEnabled: blockConfig.cermatEnabled ?? true,
-      });
-    }
-  }, [blockConfig, blockForm]);
-
   const saveControl = useMutation({
     mutationFn: (values: ExamControlForm) => apiPut('/admin/site/exam-control', values),
     onSuccess: () => {
@@ -127,19 +96,7 @@ export function AdminExamControlPage() {
     onError: () => toast.error('Gagal menyimpan kontrol ujian'),
   });
 
-  const saveBlockConfig = useMutation({
-    mutationFn: (values: ExamBlockForm) => apiPut('/admin/site/exam-block-config', values),
-    onSuccess: () => {
-      toast.success('Pengaturan blokir ujian diperbarui');
-      queryClient.invalidateQueries({ queryKey: ['admin-exam-block-config'] });
-      queryClient.invalidateQueries({ queryKey: ['exam-block-config', '/exams'] });
-      queryClient.invalidateQueries({ queryKey: ['exam-block-config', '/ujian'] });
-    },
-    onError: () => toast.error('Gagal menyimpan pengaturan blokir'),
-  });
-
   const onSubmit = form.handleSubmit((values) => saveControl.mutate(values));
-  const onSubmitBlockConfig = blockForm.handleSubmit((values) => saveBlockConfig.mutate(values));
   const targetAll = Boolean(useWatch({ control: form.control, name: 'targetAll', defaultValue: true }));
   const targetPackageIds = (useWatch({
     control: form.control,
@@ -167,7 +124,7 @@ export function AdminExamControlPage() {
     onError: () => toast.error('Gagal memperbarui gratis tryout'),
   });
 
-  if (isLoading || blockConfigLoading) {
+  if (isLoading) {
     return <Skeleton className="h-72" />;
   }
 
@@ -192,40 +149,7 @@ export function AdminExamControlPage() {
         title="Kontrol Ujian"
         description="Atur blokir fullscreen, kuota ujian, dan akses gratis untuk latihan serta tryout."
       />
-      <Card>
-        <CardContent className="space-y-4 p-6">
-          <div>
-            <p className="eyebrow-label">Keamanan ujian</p>
-            <h3 className="mt-1 text-lg font-semibold text-slate-900">Blokir fullscreen</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Jika dimatikan, member tidak akan terblokir saat keluar dari fullscreen.
-            </p>
-          </div>
-          <form className="grid gap-3 md:grid-cols-2" onSubmit={onSubmitBlockConfig}>
-            <label className="admin-check-row">
-              <input type="checkbox" {...blockForm.register('practiceEnabled')} />
-              Blokir Latihan Soal
-            </label>
-            <label className="admin-check-row">
-              <input type="checkbox" {...blockForm.register('tryoutEnabled')} />
-              Blokir Tryout
-            </label>
-            <label className="admin-check-row">
-              <input type="checkbox" {...blockForm.register('examEnabled')} />
-              Blokir Ujian
-            </label>
-            <label className="admin-check-row">
-              <input type="checkbox" {...blockForm.register('cermatEnabled')} />
-              Blokir Kecermatan
-            </label>
-            <div className="md:col-span-2">
-              <Button type="submit" disabled={saveBlockConfig.isPending}>
-                {saveBlockConfig.isPending ? 'Menyimpan...' : 'Simpan Pengaturan Blokir'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+      <ExamBlockSettings portal="admin" />
       <form className="space-y-4" onSubmit={onSubmit}>
       <Card>
         <CardContent className="space-y-4 p-6">

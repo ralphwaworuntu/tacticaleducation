@@ -35,16 +35,6 @@ type MonitoringDetail = {
 
 const formatScore = (value?: number | null) => (typeof value === 'number' ? `${value.toFixed(1)}%` : '-');
 
-type ExamBlockItem = {
-  id: string;
-  type: 'TRYOUT' | 'PRACTICE' | 'CERMAT';
-  reason?: string | null;
-  code: string;
-  violationCount: number;
-  blockedAt: string;
-  user: { id: string; name: string; email: string };
-};
-
 export function AdminMemberProgressPage() {
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const [grantUserId, setGrantUserId] = useState('');
@@ -61,24 +51,6 @@ export function AdminMemberProgressPage() {
     queryKey: ['admin-monitoring-detail', selectedUser],
     queryFn: () => apiGet<MonitoringDetail>(`/admin/monitoring/users/${selectedUser}`),
     enabled: Boolean(selectedUser),
-  });
-
-  const {
-    data: blocks,
-    isLoading: blocksLoading,
-    refetch: refetchBlocks,
-  } = useQuery({
-    queryKey: ['admin-exam-blocks'],
-    queryFn: () => apiGet<ExamBlockItem[]>('/admin/exams/blocks'),
-  });
-
-  const regenerateBlock = useMutation<ExamBlockItem, unknown, string>({
-    mutationFn: (blockId) => apiPost<ExamBlockItem>(`/admin/exams/blocks/${blockId}/regenerate`),
-    onSuccess: (updated) => {
-      toast.success('Kode blokir diperbarui', { description: `${updated.user.name} • ${updated.code}` });
-      refetchBlocks();
-    },
-    onError: () => toast.error('Gagal membuat kode baru'),
   });
 
   const grantQuota = useMutation({
@@ -240,63 +212,6 @@ export function AdminMemberProgressPage() {
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardContent className="space-y-4 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-widest text-slate-500">Daftar Blokir Ujian</p>
-              <h3 className="text-xl font-semibold text-slate-900">Member Membutuhkan Kode</h3>
-              <p className="text-xs text-slate-500">Gunakan tombol di setiap kartu untuk mengirim kode 6 digit baru.</p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => refetchBlocks()} disabled={blocksLoading}>
-              {blocksLoading ? 'Memuat...' : 'Refresh'}
-            </Button>
-          </div>
-          {blocksLoading && <Skeleton className="h-32" />}
-          <div className="space-y-3">
-            {(blocks ?? []).map((block) => {
-              const isPending = regenerateBlock.isPending && regenerateBlock.variables === block.id;
-              return (
-                <div key={block.id} className="rounded-2xl border border-slate-100 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-slate-900">{block.user.name}</p>
-                      <p className="text-xs text-slate-500">{block.user.email}</p>
-                    </div>
-                    <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
-                      {block.type === 'TRYOUT' ? 'Tryout' : block.type === 'CERMAT' ? 'Kecermatan' : 'Latihan'} •{' '}
-                      {block.violationCount} pelanggaran
-                    </span>
-                  </div>
-                  <div className="mt-3 grid gap-2 text-sm text-slate-600 md:grid-cols-2">
-                    <p>
-                      Kode Aktif:{' '}
-                      <span className="rounded-lg bg-slate-900 px-2 py-1 font-mono text-base font-semibold text-white">
-                        {block.code}
-                      </span>
-                    </p>
-                    <p>Terblokir: {new Date(block.blockedAt).toLocaleString('id-ID')}</p>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-500">Alasan: {block.reason ?? 'Tidak tercatat'}</p>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <Button
-                      size="sm"
-                      onClick={() => regenerateBlock.mutate(block.id)}
-                      disabled={isPending}
-                    >
-                      {isPending ? 'Mengirim...' : 'Generate Kode Baru'}
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-            {!blocksLoading && (blocks ?? []).length === 0 && (
-              <p className="text-sm text-slate-500">Belum ada member yang diblokir ujian.</p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardContent className="space-y-4 p-6">

@@ -6,16 +6,19 @@ import { toast } from "sonner";
 import { Radio, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
-import { liveQuizApi } from "../api";
+import { liveQuizApi, mentorQuizApi } from "../api";
 import type { QuizListItem, QuizSettings } from "../types";
 import { SettingsForm } from "./SettingsForm";
 
 type Props = {
+  mentor?: boolean;
   quiz: QuizListItem | null;
   onClose: () => void;
 };
 
-export function StartSessionDialog({ quiz, onClose }: Props) {
+export function StartSessionDialog({ quiz, onClose, mentor = false }: Props) {
+  const api = mentor ? mentorQuizApi : liveQuizApi;
+  const portal = mentor ? "mentor" : "admin";
   const navigate = useNavigate();
   const [draft, setDraft] = useState<{
     quizId: string;
@@ -30,13 +33,13 @@ export function StartSessionDialog({ quiz, onClose }: Props) {
   if (draft && draft.quizId !== quizId) setDraft(null);
 
   const defaults = useQuery({
-    queryKey: ["live-quiz", "settings"],
-    queryFn: liveQuizApi.getSettings,
+    queryKey: [mentor ? "mentor-live-quiz" : "live-quiz", "settings"],
+    queryFn: api.getSettings,
     enabled: open,
   });
   const detail = useQuery({
-    queryKey: ["live-quiz", "quiz", quiz?.id],
-    queryFn: () => liveQuizApi.getQuiz(quiz!.id),
+    queryKey: [mentor ? "mentor-live-quiz" : "live-quiz", "quiz", quiz?.id],
+    queryFn: () => api.getQuiz(quiz!.id),
     enabled: open,
   });
 
@@ -74,9 +77,9 @@ export function StartSessionDialog({ quiz, onClose }: Props) {
     if (!quiz || !settings) return;
     setSubmitting(true);
     try {
-      const session = await liveQuizApi.createSession(quiz.id, settings);
+      const session = await api.createSession(quiz.id, settings);
       toast.success(`Sesi dibuat. PIN: ${session.pin}`);
-      navigate(`/admin/live-quiz/host/${session.id}`);
+      navigate(`/${portal}/live-quiz/host/${session.id}`);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Gagal membuat sesi."));
       setSubmitting(false);

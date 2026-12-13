@@ -1,3 +1,4 @@
+import { ExamBlockDeadline } from '@/components/dashboard/ExamBlockDeadline';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -396,6 +397,7 @@ export function ExamTryoutPage() {
             Sistem mendeteksi pelanggaran aturan anti-cheat. Masukkan kode buka blokir dari admin Tactical Education agar dapat mengerjakan kembali.
           </p>
           <p className="mt-2 text-xs text-slate-500">Terakhir pelanggaran: {new Date(tryoutBlock.blockedAt).toLocaleString('id-ID')}</p>
+          <ExamBlockDeadline expiresAt={tryoutBlock.expiresAt} />
         </div>
         <div className="flex flex-wrap gap-3">
           <Input

@@ -91,11 +91,11 @@ export function LiveBrand({ variant = 'stage', className }: { variant?: 'stage' 
         alt="Tactical Edukasi"
         className={cn(
           'shrink-0 rounded-2xl bg-white object-contain shadow-lg',
-          phone ? 'h-8 w-8 p-0.5' : join ? 'h-16 w-16 p-2' : 'h-14 w-14 p-1.5',
+          phone ? 'h-8 w-8 p-0.5' : join ? 'h-12 w-12 p-1.5 sm:h-16 sm:w-16 sm:p-2' : 'h-14 w-14 p-1.5',
         )}
       />
       <div className="min-w-0 leading-tight">
-        <p className={cn('truncate font-black uppercase text-white', phone ? 'text-[13px] tracking-wide' : join ? 'text-2xl tracking-wide' : 'text-[clamp(1.5rem,2vw,1.75rem)] tracking-wide')}>
+        <p className={cn('truncate font-black uppercase text-white', phone ? 'text-[13px] tracking-wide' : join ? 'text-xl tracking-wide sm:text-2xl' : 'text-[clamp(1.5rem,2vw,1.75rem)] tracking-wide')}>
           Tactical Edukasi
         </p>
         <p className={cn('font-black uppercase tracking-[0.22em] text-amber-300', phone ? 'text-[10px]' : 'text-xs')}>Live Quiz</p>
