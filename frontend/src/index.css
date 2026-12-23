@@ -1413,37 +1413,39 @@ html.dark textarea:focus-visible {
 }
 
 .ranking-date-hint { display: none; }
-@media (max-width: 639px) {
-  .ranking-date-field {
-    position: relative;
-    display: flex;
-    align-items: center;
-    height: 2.75rem;
-    padding-inline: 1rem;
-    overflow: hidden;
-    border: 1px solid #3b6cb3;
-    border-radius: 1rem;
-    background: #eff6ff;
-    color: #173b74;
-  }
-  html.dark .ranking-date-field { background: #193862; border-color: #74a9ec; color: #deebff; }
-  .ranking-date-field:focus-within { outline: 2px solid #3b82f6; outline-offset: 1px; }
-  .ranking-date-field input.ranking-filter-control {
-    display: block;
-    appearance: none;
-    -webkit-appearance: none;
-    width: 100%;
-    min-inline-size: 0;
-    height: 100%;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    outline: none;
-    box-shadow: none;
-  }
-  .ranking-date-field:not(:focus-within):has(.ranking-date-hint) input { opacity: 0; }
-  .ranking-date-field:not(:focus-within) .ranking-date-hint {
-    display: block; position: absolute; pointer-events: none; font-size: 1rem;
-  }
+
+/* Gaya kolom tanggal berlaku di semua ukuran layar agar konsisten & tidak tampak kosong. */
+.ranking-date-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  padding-inline: 1rem;
+  overflow: hidden;
+  border: 1px solid #3b6cb3;
+  border-radius: 1rem;
+  background: #eff6ff;
+  color: #173b74;
+}
+html.dark .ranking-date-field { background: #193862; border-color: #74a9ec; color: #deebff; }
+.ranking-date-field:focus-within { outline: 2px solid #3b82f6; outline-offset: 1px; }
+.ranking-date-field input.ranking-filter-control {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-inline-size: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+}
+.ranking-date-field:not(:focus-within):has(.ranking-date-hint) input { opacity: 0; }
+.ranking-date-field:not(:focus-within) .ranking-date-hint {
+  display: block; position: absolute; pointer-events: none; font-size: 1rem;
 }
