@@ -10,9 +10,10 @@ export function FloatingWhatsapp() {
   return (
     <a
       href={whatsappLink}
+      aria-label="Hubungi kami lewat WhatsApp (tab baru)"
       target="_blank"
       rel="noreferrer"
-      className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-2xl shadow-emerald-500/40 transition-transform hover:scale-105"
+      className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white shadow-sm transition-transform hover:scale-105 hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 min-[1120px]:ml-0 xl:fixed xl:bottom-5 xl:right-4 xl:h-14 xl:w-14 xl:shadow-lg"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

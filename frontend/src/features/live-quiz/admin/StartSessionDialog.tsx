@@ -106,23 +106,22 @@ export function StartSessionDialog({ quiz, onClose, mentor = false }: Props) {
             if (submitting) event.preventDefault();
           }}
         >
-          <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-6">
+          <div className="flex max-h-[30dvh] shrink-0 items-start justify-between gap-3 overflow-y-auto border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
             <div className="min-w-0">
               <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-brand-500">
                 Mulai sesi live
               </p>
-              <Dialog.Title className="mt-1 break-words text-[22px] font-bold leading-snug text-slate-900 sm:text-2xl">
+              <Dialog.Title className="mt-1 text-lg font-bold leading-snug text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
                 {quiz?.title}
               </Dialog.Title>
               <Dialog.Description className="mt-1.5 text-[13px] leading-relaxed text-slate-500 sm:text-sm">
-                {quiz?.questionCount ?? 0} soal. Atur pengaturan sesi ini; PIN
-                dan kode QR dibuat setelah sesi dibuat.
+                {quiz?.questionCount ?? 0} soal. PIN dan kode QR muncul setelah sesi dibuat.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                className="sticky top-0 grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 aria-label="Tutup"
                 disabled={submitting}
               >

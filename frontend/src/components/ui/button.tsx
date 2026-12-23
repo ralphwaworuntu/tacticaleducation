@@ -9,18 +9,20 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-blue-600 text-white shadow-sm hover:bg-blue-700",
+        plain: "",
+        primary: "bg-blue-700 text-white shadow-sm hover:bg-blue-800",
         outline:
           "border border-slate-300 bg-white text-slate-900 shadow-sm hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700",
         ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
         muted: "bg-slate-100 text-slate-700 hover:bg-slate-200",
-        destructive: "bg-red-600 text-white shadow-sm hover:bg-red-700",
+        success: "bg-green-700 text-white shadow-sm hover:bg-green-800",
+        destructive: "bg-red-700 text-white shadow-sm hover:bg-red-800",
       },
       size: {
-        sm: "h-9 px-4 text-xs",
-        md: "h-11 px-5",
+        sm: "h-11 px-3 text-sm xl:h-10 xl:px-4",
+        md: "h-12 px-4 sm:h-[46px] xl:h-11 xl:px-5",
         lg: "h-12 px-6 text-base",
-        icon: "h-10 w-10 px-0",
+        icon: "h-11 w-11 px-0 xl:h-10 xl:w-10",
       },
     },
     defaultVariants: {

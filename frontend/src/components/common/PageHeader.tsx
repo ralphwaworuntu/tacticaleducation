@@ -27,14 +27,14 @@ export function PageHeader({
         className,
       )}
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_18rem] [overflow-wrap:anywhere]">
         {eyebrow && <p className="eyebrow-label">{eyebrow}</p>}
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
         {description && (
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">{description}</p>
         )}
       </div>
-      {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
+      {action ? <div className="page-actions flex min-w-0 max-w-full flex-wrap items-center gap-2">{action}</div> : null}
     </div>
   );
 }
@@ -58,7 +58,7 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <div className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_18rem] [overflow-wrap:anywhere]">
         {eyebrow && (
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-500">{eyebrow}</p>
         )}

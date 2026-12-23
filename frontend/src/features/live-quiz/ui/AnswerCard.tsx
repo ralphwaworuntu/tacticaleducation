@@ -10,12 +10,12 @@ import { OptionContent } from './shared';
  * (aksesibel untuk buta warna) dan tetap terbaca di proyektor.
  */
 export const ANSWER_THEMES = [
-  { letter: 'A', top: '#4D8DFF', bottom: '#1F5FD6', shape: 'triangle' },
-  { letter: 'B', top: '#3EE0B5', bottom: '#14A883', shape: 'diamond' },
-  { letter: 'C', top: '#FFB45E', bottom: '#E77F1E', shape: 'circle' },
-  { letter: 'D', top: '#F78AC4', bottom: '#D44C98', shape: 'square' },
-  { letter: 'E', top: '#9A77F5', bottom: '#6A3DD6', shape: 'pentagon' },
-  { letter: 'F', top: '#43D7EF', bottom: '#0FA3C4', shape: 'hexagon' },
+  { letter: 'A', top: '#2869DB', bottom: '#1748B6', shape: 'triangle' },
+  { letter: 'B', top: '#008369', bottom: '#006452', shape: 'diamond' },
+  { letter: 'C', top: '#BE570E', bottom: '#9F4005', shape: 'circle' },
+  { letter: 'D', top: '#C33380', bottom: '#A51F68', shape: 'square' },
+  { letter: 'E', top: '#7851DA', bottom: '#5825C8', shape: 'pentagon' },
+  { letter: 'F', top: '#087E99', bottom: '#005F7A', shape: 'hexagon' },
 ] as const;
 
 export type AnswerTheme = (typeof ANSWER_THEMES)[number];

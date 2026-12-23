@@ -66,7 +66,7 @@ function PlayerLobby({
   };
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center text-white">
+    <div className="flex flex-1 flex-col items-center gap-3 text-center text-white [justify-content:safe_center] sm:gap-5">
       <p className="text-sm font-black uppercase tracking-[0.3em] text-amber-300">Kamu sudah masuk!</p>
       <motion.div
         key={state.me?.avatarId}
@@ -74,7 +74,7 @@ function PlayerLobby({
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 240, damping: 14 }}
       >
-        <PlayerAvatar avatarId={state.me?.avatarId} seed={state.me?.id ?? ''} size={150} ring idle={view.animate} />
+        <PlayerAvatar avatarId={state.me?.avatarId} seed={state.me?.id ?? ''} size={150} className="!size-[clamp(5rem,19dvh,9.375rem)]" ring idle={view.animate} />
       </motion.div>
       <p className="max-w-full break-words text-4xl font-black">{state.me?.name}</p>
       <p className="max-w-xs text-sky-100">Lihat karaktermu di layar tutor. Permainan segera dimulai!</p>

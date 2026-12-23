@@ -48,7 +48,7 @@ export function AdminAccountPasswordPage({ role }: { role: 'ADMIN' | 'MENTOR' })
         onChange={(event) => setSearch(event.target.value)}
       />
       <Card>
-        <CardContent className="p-6">
+        <CardContent className="p-3 sm:p-5">
           {query.isError ? (
             <p role="alert">
               Gagal memuat akun.{' '}
@@ -57,7 +57,7 @@ export function AdminAccountPasswordPage({ role }: { role: 'ADMIN' | 'MENTOR' })
           ) : query.isLoading ? (
             <p>Memuat akun…</p>
           ) : (
-            <div className="admin-table-wrap">
+            <div className="admin-table-wrap accounts-wrap">
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -72,7 +72,7 @@ export function AdminAccountPasswordPage({ role }: { role: 'ADMIN' | 'MENTOR' })
                     <tr key={user.id}>
                       <td>{user.name}</td>
                       <td>{user.email}</td>
-                      <td>{user.isActive ? 'Aktif' : 'Nonaktif'}</td>
+                      <td data-label="Status">{user.isActive ? 'Aktif' : 'Nonaktif'}</td>
                       <td>
                         <Button
                           size="sm"

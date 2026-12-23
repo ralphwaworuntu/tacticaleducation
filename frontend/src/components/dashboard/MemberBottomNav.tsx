@@ -52,7 +52,7 @@ export function MemberBottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-sm lg:hidden"
       aria-label="Navigasi utama"
     >
-      <ul className="flex">
+      <ul className="flex px-1 py-1">
         {visible.map((item) => {
           const Icon = item.icon;
           return (
@@ -62,8 +62,10 @@ export function MemberBottomNav() {
                 end={"exact" in item ? item.exact : false}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold",
-                    isActive ? "text-brand-600" : "text-slate-500",
+                    "flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs sm:text-sm",
+                    isActive
+                      ? "bg-brand-100 font-bold text-brand-600"
+                      : "font-semibold text-slate-600",
                   )
                 }
               >
@@ -77,7 +79,7 @@ export function MemberBottomNav() {
           <button
             type="button"
             onClick={toggleMobile}
-            className="flex min-h-[52px] w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold text-slate-500"
+            className="flex min-h-[52px] w-full flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-slate-600 sm:text-sm"
           >
             <Menu className="h-5 w-5" aria-hidden />
             Lainnya

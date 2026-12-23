@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -159,8 +160,15 @@ export function AccountSettingsModal({ open, onOpenChange }: AccountSettingsModa
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-900/60" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(96vw,720px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
-          <Dialog.Title className="text-2xl font-semibold text-slate-900">Pengaturan Akun</Dialog.Title>
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(96vw,720px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-2xl supports-[height:100dvh]:max-h-[90dvh] sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <Dialog.Title className="text-xl font-semibold text-slate-900 sm:text-2xl">Pengaturan Akun</Dialog.Title>
+            <Dialog.Close asChild>
+              <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Tutup pengaturan akun">
+                <X className="h-5 w-5" aria-hidden />
+              </Button>
+            </Dialog.Close>
+          </div>
           <Dialog.Description className="mt-1 text-sm text-slate-500">
             Lengkapi data pribadi dan orang tua sesuai kebutuhan pendaftaran.
           </Dialog.Description>
@@ -271,7 +279,7 @@ export function AccountSettingsModal({ open, onOpenChange }: AccountSettingsModa
                 {...form.register('healthIssues')}
               />
             </div>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex flex-wrap justify-end gap-2 sm:gap-3">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                 Batal
               </Button>

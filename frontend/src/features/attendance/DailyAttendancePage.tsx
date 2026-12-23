@@ -9,12 +9,12 @@ import { downloadDailyAttendanceImage } from "./imageExport";
 import {
   dateWita,
   root,
-  Shell,
   shiftDay,
   slotName,
   useTask,
   type Meeting,
 } from "./shared";
+import { Shell } from "./Shell";
 
 const meetingDateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -58,7 +58,7 @@ function AttendanceDetails({ id }: { id: string }) {
         <Button
           size="sm"
           disabled={busy || sessions.length === 0}
-          className="border-transparent bg-green-600 text-white shadow-sm hover:bg-green-700"
+          variant="success"
           onClick={() =>
             void run(async () => {
               await downloadDailyAttendanceImage(meeting);
@@ -71,7 +71,7 @@ function AttendanceDetails({ id }: { id: string }) {
         </Button>
       </div>
       <div className="att-scroll">
-        <table aria-label="Daftar absensi siswa">
+        <table className="att-details-table" aria-label="Daftar absensi siswa">
           <thead>
             <tr>
               <th scope="col">No.</th>
@@ -89,7 +89,7 @@ function AttendanceDetails({ id }: { id: string }) {
                   {e.status === "Alpa" ? "Tidak hadir" : e.status}
                   {e.slot !== null && " · " + slotName(e.slot)}
                 </td>
-                <td>{e.note || "—"}</td>
+                <td data-label="Keterangan">{e.note || "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -172,21 +172,23 @@ export function DailyAttendancePage() {
                     {" · "}{m.closed ? "Ditutup" : "Terbuka"}
                   </small>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="att-daily-actions">
                   <Button
                     variant="outline"
                     size="sm"
+                    aria-label={`${opened === m.id ? "Tutup" : "Lihat"} daftar ${m.subjectName}`}
                     aria-expanded={opened === m.id}
                     onClick={() => setOpened(opened === m.id ? null : m.id)}
                   >
-                    {opened === m.id ? "Tutup daftar" : "Lihat daftar"}
+                    {opened === m.id ? "Tutup" : "Lihat"}<span className="hidden sm:inline">daftar</span>
                   </Button>
                   <Button asChild size="sm">
                     <Link to={`../absensi/edit/${encodeURIComponent(m.id)}`} aria-label={`Edit daftar ${m.subjectName}`}>
-                      Edit daftar
+                      Edit<span className="hidden sm:inline">daftar</span>
                     </Link>
                   </Button>
                   <Button
+                    aria-label={`Hapus daftar ${m.subjectName}`}
                     variant="destructive"
                     size="sm"
                     disabled={busy}
@@ -220,7 +222,7 @@ export function DailyAttendancePage() {
                       });
                     }}
                   >
-                    Hapus daftar
+                    Hapus<span className="hidden sm:inline">daftar</span>
                   </Button>
                 </div>
               </div>

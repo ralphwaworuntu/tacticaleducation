@@ -23,12 +23,12 @@ export function PackagesPage() {
         title="Kelas online & hybrid untuk semua jalur seleksi"
         description="Pilih paket sesuai fokus tes: POLRI dan TNI."
       />
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {data.map((pkg) => (
-          <Card key={pkg.id} className="relative overflow-hidden">
+          <Card key={pkg.id} className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
             <CardHeader title={pkg.name} subtitle={pkg.tagline || pkg.category} />
-            <CardContent className="space-y-4">
-              <p className="text-3xl font-bold text-slate-900">{formatCurrency(pkg.price)}</p>
+            <CardContent className="flex flex-1 flex-col gap-4">
+              <p className="text-2xl font-bold tabular-nums text-slate-900 md:text-3xl">{formatCurrency(pkg.price)}</p>
               <p className="text-sm text-slate-600">Durasi {pkg.durationDays} hari • {pkg.description}</p>
               <ul className="space-y-2 text-sm text-slate-600">
                 {(pkg.features ?? []).map((feature) => (
@@ -38,7 +38,7 @@ export function PackagesPage() {
                   </li>
                 ))}
               </ul>
-              <Button className="w-full" asChild>
+              <Button className="mt-auto w-full" asChild>
                 <Link to="/auth/register">Ambil Paket</Link>
               </Button>
             </CardContent>

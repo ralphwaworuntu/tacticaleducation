@@ -8,13 +8,13 @@ import {
   dateWita,
   shiftDay,
   root,
-  Shell,
   slotName,
   timeWita,
   useCatalog,
   useTask,
   type Meeting,
 } from "./shared";
+import { Shell } from "./Shell";
 import {
   downloadSpreadsheet,
   downloadReport,
@@ -154,7 +154,7 @@ export function AttendanceReportPage() {
           ))}
         </div>
         <form
-          className="att-tools"
+          className="att-tools att-report-fields"
           onSubmit={(e) => {
             e.preventDefault();
             setFilters({ ...draft });
@@ -217,7 +217,7 @@ export function AttendanceReportPage() {
               onChange={(e) => field("student", e.target.value)}
             />
           </label>
-          <Button className="border-transparent bg-green-600 text-white shadow-sm hover:bg-green-700">Tampilkan Rekap</Button>
+          <Button variant="success">Tampilkan Rekap</Button>
         </form>
       </div>
       <div className="att-panel">
@@ -239,7 +239,7 @@ export function AttendanceReportPage() {
               <div className="att-tools">
                 <Button
                   disabled={busy || !meetings.length}
-                  className="border-transparent bg-green-600 text-white shadow-sm hover:bg-green-700"
+                  variant="success"
                   onClick={() =>
                     void run(async () => {
                       await downloadAttendanceSummaryImage(

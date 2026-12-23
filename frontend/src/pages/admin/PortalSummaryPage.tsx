@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, CalendarCheck, CircleAlert, CreditCard, Radio, ShieldCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -23,7 +24,8 @@ export function PortalSummaryPage() {
     refetchInterval: 60000,
   });
   const data = query.data?.portal;
-  const date = new Date(data?.updatedAt ?? Date.now());
+  const [openedAt] = useState(() => new Date());
+  const date = data?.updatedAt ? new Date(data.updatedAt) : openedAt;
   const zone = 'Asia/Makassar';
   const cards = [
     { label: 'Absensi', value: data && `${data.saved} dari ${data.expected}`, hint: 'sesi tersimpan hari ini', to: 'absensi/harian', Icon: CalendarCheck, tone: 'bg-emerald-50 text-emerald-600' },

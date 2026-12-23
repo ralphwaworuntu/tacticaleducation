@@ -205,9 +205,9 @@ function HostLobby({
   const avatarSize = dense ? 56 : players.length > 12 ? 68 : 84;
 
   return (
-    <div className="grid h-full min-h-0 gap-5 lg:grid-cols-[minmax(300px,420px)_1fr]">
-      <div className="lq-glass flex min-h-0 flex-col items-center justify-center gap-3 overflow-y-auto rounded-[2rem] p-5 text-center text-white">
-        <p className="text-lg font-semibold text-sky-100">
+    <div className="lq-host-lobby grid h-full min-h-0 gap-3 lg:grid-cols-[minmax(300px,420px)_1fr] lg:gap-5">
+      <div className="lq-glass flex min-h-0 min-w-0 flex-col items-center gap-3 rounded-[2rem] p-3 text-center text-white sm:p-5 lg:overflow-y-auto lg:[justify-content:safe_center]">
+        <p className="max-w-full text-sm font-semibold text-sky-100 [overflow-wrap:anywhere] sm:text-lg">
           Buka{" "}
           <span className="font-black text-white">
             {url ? stripProtocol(url) : "…"}
@@ -217,7 +217,7 @@ function HostLobby({
           PIN Game
         </p>
         <p
-          className="rounded-2xl bg-white/10 px-5 py-1 text-6xl font-black tracking-widest text-amber-300 sm:text-7xl"
+          className="whitespace-nowrap rounded-2xl bg-white/10 px-3 py-1 text-[clamp(1.75rem,9vw,3.75rem)] font-black leading-tight tracking-wider text-amber-300"
           aria-label={`PIN ${join?.pin ?? state.session?.pin ?? ""}`}
         >
           {(join?.pin ?? state.session?.pin)
@@ -244,8 +244,8 @@ function HostLobby({
       </div>
 
       <div className="flex min-h-0 flex-col rounded-[2rem] bg-white/5 p-5 text-white">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-2xl font-black">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex min-w-0 items-center gap-2 text-base font-black sm:text-2xl">
             <Users className="h-6 w-6 text-amber-300" />
             <AnimatedNumber value={players.length} animate={false} /> pemain
             bergabung
@@ -309,7 +309,7 @@ function HostLobby({
                     <button
                       type="button"
                       onClick={() => onKick(player)}
-                      className="absolute right-1 top-1 hidden rounded-full bg-rose-500 p-1 text-white shadow group-hover:block"
+                      className="absolute right-1 top-1 rounded-full bg-rose-700 p-2 text-white shadow"
                       aria-label={`Keluarkan ${player.name}`}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -409,14 +409,14 @@ function HostQuestion({
               : "lq-answer-grid-host-1";
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-3 text-white">
+    <div className="lq-host-question flex h-full min-h-0 flex-1 flex-col gap-3 text-white">
       <div className="flex max-h-[38%] shrink-0 items-stretch gap-4">
         <motion.div
           key={question.index}
           initial={view.animate ? { opacity: 0, y: -16 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="lq-glass flex min-h-0 min-w-0 flex-1 flex-col justify-center overflow-y-auto rounded-[1.5rem] px-5 py-3"
+          className="lq-glass flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto rounded-[1.5rem] px-4 py-3 [justify-content:safe_center] [overflow-wrap:anywhere]"
         >
           <p className="mb-1 shrink-0 text-sm font-black uppercase tracking-widest text-sky-200">
             Soal {question.index + 1} dari {question.total}
@@ -446,7 +446,7 @@ function HostQuestion({
             />
           )}
         </motion.div>
-        <div className="flex shrink-0 flex-col items-center justify-center gap-3">
+        <div className="lq-host-stats flex shrink-0 flex-col items-center justify-center gap-3">
           <TimerRing
             remainingMs={remaining}
             totalMs={payload.durationMs}
@@ -1300,7 +1300,7 @@ export function LiveHostPage({ mentor = false }: { mentor?: boolean }) {
   return (
     <GameStage
       level={mo.level}
-      className="flex h-[100dvh] flex-col overflow-hidden"
+      className="lq-host flex h-[100dvh] flex-col overflow-hidden"
     >
       <LiveIntro sessionId={sessionId} active={status === "LOBBY"} />
       <VipCrownOverlay event={vip.event} reduced={!view.fancy} />
@@ -1309,9 +1309,9 @@ export function LiveHostPage({ mentor = false }: { mentor?: boolean }) {
           show={state.hasSynced && state.connection === "reconnecting"}
         />
 
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 text-white">
+        <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-3 text-white sm:px-6">
           <div className="flex min-w-0 items-center gap-4">
-            <LiveBrand className="shrink-0" />
+            <LiveBrand className="md:shrink-0" />
             <p className="hidden min-w-0 truncate border-l border-white/20 pl-4 text-lg font-bold md:block">
               {state.session?.title ?? meta.data?.title ?? "…"}
             </p>
@@ -1362,15 +1362,15 @@ export function LiveHostPage({ mentor = false }: { mentor?: boolean }) {
         </header>
 
         {/* Konten + kolom khusus reaksi (reaksi tidak pernah menimpa konten) */}
-        <div className="flex min-h-0 flex-1 gap-2 px-6 pb-3">
-          <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 gap-2 px-3 pb-3 sm:px-6">
+          <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
             {body}
           </main>
           {laneVisible && <ReactionLane ref={laneRef} lite={!view.fancy} />}
         </div>
 
         {state.hasSynced && !ended && (
-          <footer className="flex shrink-0 flex-wrap items-center justify-center gap-3 px-6 pb-4">
+          <footer className="flex shrink-0 flex-wrap items-center justify-center gap-3 px-3 pb-4 sm:px-6">
             {status === "LOBBY" && (
               <>
                 <button

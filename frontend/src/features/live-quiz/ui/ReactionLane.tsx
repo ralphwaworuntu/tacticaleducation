@@ -68,7 +68,7 @@ export const ReactionLane = forwardRef<ReactionLaneHandle, { lite?: boolean }>(f
   useImperativeHandle(ref, () => ({ push, clear }), [push, clear]);
 
   return (
-    <div className="pointer-events-none relative h-full w-[92px] shrink-0" aria-hidden data-testid="reaction-lane">
+    <div className="lq-reaction-lane pointer-events-none relative h-full w-[92px] shrink-0" aria-hidden data-testid="reaction-lane">
       {active.map((reaction) => (
         <div
           key={reaction.id}

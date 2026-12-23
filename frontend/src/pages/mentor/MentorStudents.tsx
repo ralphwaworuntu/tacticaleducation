@@ -44,7 +44,7 @@ export function MentorPasswordPage() {
       />
       <StudentSearch value={search} onChange={setSearch} />
       <Card>
-        <CardContent className="p-6">
+        <CardContent className="p-3 sm:p-5">
           {query.isError ? (
             <p role="alert">
               Gagal memuat siswa. <Button onClick={() => void query.refetch()}>Coba lagi</Button>
@@ -52,7 +52,7 @@ export function MentorPasswordPage() {
           ) : query.isLoading ? (
             <p>Memuat siswa…</p>
           ) : (
-            <div className="admin-table-wrap">
+            <div className="admin-table-wrap accounts-wrap">
               <table className="admin-table">
                 <thead>
                   <tr>

@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import {
   dateWita,
   root,
-  Shell,
   shiftDay,
   slotName,
   timeWita,
@@ -25,6 +24,7 @@ import {
   type Entry,
   type Meeting,
 } from "./shared";
+import { Shell } from "./Shell";
 
 export function EditAttendancePage({ admin = false }: { admin?: boolean }) {
   const { id } = useParams();
@@ -52,18 +52,30 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
   const [review, setReview] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const reviewPanel = useRef<HTMLDivElement>(null);
-  const filterPanel = useRef<HTMLDivElement>(null);
+  const roster = useRef<HTMLDivElement>(null);
+  const scrollBeforeReview = useRef<{ main: number; list: number } | null>(null);
+  const workspace = useRef<HTMLDivElement>(null);
   const meetingId = meeting?.id;
   useLayoutEffect(() => {
-    if (window.matchMedia("(max-width: 640px)").matches) {
-      filterPanel.current
-        ?.closest("main")
-        ?.scrollTo({ top: 0, behavior: "instant" });
-    }
+    workspace.current?.closest("main")?.scrollTo({ top: 0, behavior: "instant" });
   }, [meetingId]);
-  useEffect(() => {
-    if (review && window.matchMedia("(max-width: 640px)").matches)
-      reviewPanel.current?.scrollIntoView({ block: "start" });
+  useLayoutEffect(() => {
+    const main = workspace.current?.closest("main");
+    const list = roster.current;
+    if (!main || !list) return;
+    if (review && reviewPanel.current) {
+      const panel = reviewPanel.current;
+      panel.focus({ preventScroll: true });
+      const top = panel.getBoundingClientRect().top;
+      const bounds = main.getBoundingClientRect();
+      if (top < bounds.top || top > bounds.bottom - 160) {
+        panel.scrollIntoView({ block: "start", behavior: "instant" });
+      }
+    } else if (scrollBeforeReview.current) {
+      main.scrollTop = scrollBeforeReview.current.main;
+      list.scrollTop = scrollBeforeReview.current.list;
+      scrollBeforeReview.current = null;
+    }
   }, [review]);
   const [search, setSearch] = useState("");
   const catalog = useCatalog();
@@ -87,21 +99,14 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
     enabled: !!meeting && !dirty && !editing && !busy,
     refetchInterval: 15000,
   });
-  useEffect(() => {
-    const fresh = latest.data;
-    if (
-      !meeting ||
-      dirty ||
-      editing ||
-      busy ||
-      !fresh ||
-      fresh.id !== meeting.id ||
-      fresh.version <= meeting.version
-    )
-      return;
+  const fresh = latest.data;
+  if (
+    meeting && fresh && fresh.id === meeting.id &&
+    fresh.version > meeting.version && !dirty && !editing && !busy
+  ) {
     setMeeting(fresh);
     setTeacher(fresh.sessions[0]?.teacherId ?? "");
-  }, [latest.data, meeting, dirty, editing, busy, slot]);
+  }
 
   const mustSave = dirty || editing;
   const setNavigationSaveLabel = useOutletContext<(label: string) => void>();
@@ -169,9 +174,12 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
     if (!canEditAttendance()) return;
     setChanges((prev) => ({ ...prev, [row.studentId]: { ...row, ...values } }));
   }
-  const pending = rows.filter((e) =>
-    ["Belum diabsen", "Tidak hadir Sesi 1"].includes(e.status),
-  ).length;
+  const pendingRows = rows.flatMap((row, index) =>
+    row.status === "Belum diabsen" || row.status === "Tidak hadir Sesi 1"
+      ? [{ ...row, number: index + 1 }]
+      : [],
+  );
+  const pending = pendingRows.length;
   async function open() {
     const m = await apiPost<Meeting>(root + "/meetings", {
       subjectId: subject,
@@ -210,32 +218,42 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
   }
   return (
     <Shell
+      compact={!!meeting}
       title={initialMeeting ? "Edit daftar absensi" : dashboard && !meeting ? "Dashboard Mentor" : "Isi Absensi"}
       description={dashboard && !meeting ? new Date().toLocaleDateString("id-ID", { dateStyle: "full", timeZone: "Asia/Makassar" }) + " · WITA" : undefined}
-      action={
-        initialMeeting ? <Button asChild variant="outline"><Link to={admin ? "/admin/absensi/harian" : "/mentor/absensi/harian"}>Absensi Harian</Link></Button> : dashboard && meeting ? <Button variant="outline" onClick={() => { if (permit()) { reset(); void existing.refetch(); } }}>Kembali ke dashboard</Button> : admin && (
-          <Button asChild variant="outline">
-            <Link to="/admin/absensi/rekap">Rekap Absensi</Link>
-          </Button>
-        )
-      }
-    >
-      {!initialMeeting && <div ref={filterPanel} className="att-panel att-entry">
-        {dashboard && !meeting && <h2 className="mb-4">Isi Absensi</h2>}
-        {meeting && (
+      action={(admin || meeting) && <>
+        {meeting && !initialMeeting && (
           <Button
-            className="att-filter-toggle"
             variant="outline"
+            size="sm"
             aria-expanded={showFilters}
             aria-controls="attendance-filters"
             onClick={() => setShowFilters(!showFilters)}
           >
-            {showFilters ? "Tutup pengaturan" : "Ubah tanggal atau pelajaran"}
+            {showFilters ? "Tutup pengaturan" : "Ubah jadwal"}
           </Button>
         )}
+        {initialMeeting ? (
+          <Button asChild variant="outline" size="sm">
+            <Link to={admin ? "/admin/absensi/harian" : "/mentor/absensi/harian"}>
+              <ChevronLeft size={16} /> Absensi Harian
+            </Link>
+          </Button>
+        ) : dashboard && meeting ? (
+          <Button variant="outline" size="sm" onClick={() => {
+            if (permit()) { reset(); void existing.refetch(); }
+          }}>Dashboard</Button>
+        ) : admin && (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/admin/absensi/rekap">Rekap Absensi</Link>
+          </Button>
+        )}
+      </>}
+    >
+      {!initialMeeting && <div hidden={!!meeting && !showFilters} className="att-panel att-entry">
+        {dashboard && !meeting && <h2 className="mb-4">Isi Absensi</h2>}
         <fieldset
           id="attendance-filters"
-          data-collapsed={!!meeting && !showFilters}
           disabled={busy}
           className="att-tools att-filters"
         >
@@ -355,7 +373,7 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
         </>
       )}
       {meeting && (
-        <div className="att-panel att-entry">
+        <div ref={workspace} className="att-panel att-entry att-workspace">
           <h2>
             {meeting.subjectName} ·{" "}
             {new Intl.DateTimeFormat("id-ID", {
@@ -428,7 +446,7 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
               {editable && !teacher && (
                 <p id="mentor-required-hint" className="text-sm" role="status">
                   {teachers.length
-                    ? "Pilih nama mentor untuk mengisi atau mengedit absensi."
+                    ? "Pilih mentor untuk mengisi atau mengedit absensi."
                     : "Belum ada pengajar aktif. Tambahkan melalui menu admin Data Mentor Absensi."}
                 </p>
               )}
@@ -442,12 +460,17 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
             </label>
           </fieldset>
           <div
+            ref={roster}
+            hidden={review}
             className="att-roster"
             role="region"
             aria-label="Daftar hadir siswa"
             tabIndex={0}
           >
             <fieldset disabled={busy}>
+              {nameFilter && !rows.some((row) => row.name.toLocaleLowerCase().includes(nameFilter)) && (
+                <p role="status" className="py-4 text-center text-sm">Nama siswa tidak ditemukan.</p>
+              )}
               {rows.map((row, index) => {
                 if (!row.name.toLocaleLowerCase().includes(nameFilter))
                   return null;
@@ -519,15 +542,13 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
                                 update(row, { status: value, slot: null });
                             }}
                           >
-                            {[1, 2].map((n) => (
+                            {(meeting.combined ? [0] : [1, 2]).map((n) => (
                               <option key={n} value={n}>
                                 Hadir di {slotName(n)}
                               </option>
                             ))}
                             <option
-                              value={
-                                row.status === "Alpa" ? "Alpa" : absenceStatus
-                              }
+                              value={row.status === "Alpa" ? "Alpa" : absenceStatus}
                             >
                               Tidak hadir
                             </option>
@@ -570,7 +591,7 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
                         <div className="att-tools">
                           <Button
                             size="sm"
-                            variant="ghost"
+                            variant="plain"
                             className="att-action att-present"
                             onClick={() =>
                               update(row, { status: "Hadir", slot })
@@ -580,7 +601,7 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
                           </Button>
                           <Button
                             size="sm"
-                            variant="ghost"
+                            variant="plain"
                             className="att-action att-absent"
                             onClick={() =>
                               update(row, {
@@ -602,7 +623,7 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
                                 <Button
                                   key={status}
                                   size="sm"
-                                  variant="ghost"
+                                  variant="plain"
                                   className={
                                     status === "Izin"
                                       ? "att-action att-permission"
@@ -618,7 +639,7 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
                               ))}
                               <Button
                                 size="sm"
-                                variant="ghost"
+                                variant="plain"
                                 className="att-action att-reset"
                                 onClick={() =>
                                   update(row, {
@@ -650,21 +671,21 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
             </fieldset>
           </div>
           {review && (
-            <div ref={reviewPanel} className="att-review">
+            <div ref={reviewPanel} tabIndex={-1} className="att-review">
+              <h3 className="font-bold">Tinjau Absensi</h3>
               <p>
                 {dirty && "Pratinjau perubahan yang belum disimpan · "}
                 {rows.filter((row) => row.status === "Hadir").length} hadir ·{" "}
                 {pending} siswa belum diabsen · {meeting.sessions.length} sesi
                 tersimpan
               </p>
-              <p>
-                {rows
-                  .filter((e) =>
-                    ["Belum diabsen", "Tidak hadir Sesi 1"].includes(e.status),
-                  )
-                  .map((e) => e.name)
-                  .join(", ")}
-              </p>
+              {pending > 0 && (
+                <ol className="att-pending-list" aria-label="Siswa belum diabsen">
+                  {pendingRows.map((row) => (
+                    <li key={row.studentId} value={row.number}>{row.name}</li>
+                  ))}
+                </ol>
+              )}
               <Button
                 disabled={
                   busy ||
@@ -712,13 +733,22 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
             {!meeting.closed && (
               <Button
                 variant="outline"
-                aria-label="Tinjau Absensi"
+                aria-label={review ? "Kembali ke daftar" : "Tinjau Absensi"}
                 disabled={busy}
                 aria-expanded={review}
-                onClick={() => setReview(!review)}
+                onClick={() => {
+                  if (!review && roster.current) {
+                    scrollBeforeReview.current = {
+                      main: roster.current.closest("main")?.scrollTop ?? 0,
+                      list: roster.current.scrollTop,
+                    };
+                  }
+                  setReview(!review);
+                }}
               >
-                <ListChecks aria-hidden="true" size={16} /> Tinjau
-                <span className="hidden sm:inline">Absensi</span>
+                {review ? <><ChevronLeft size={16} /> Kembali</> : (
+                  <><ListChecks aria-hidden="true" size={16} /> Tinjau<span className="hidden sm:inline">Absensi</span></>
+                )}
               </Button>
             )}
             {editable && (!session || dirty || editing) ? (
@@ -735,7 +765,7 @@ export function AttendancePage({ admin = false, dashboard = false, initialMeetin
               <Button disabled={busy} onClick={() => {
                 if (canEditAttendance()) setEditing(true);
               }}>
-                <Pencil aria-hidden="true" size={16} /> Edit Absensi
+                <Pencil aria-hidden="true" size={16} /> Edit<span className="hidden sm:inline">Absensi</span>
               </Button>
             )}
           </div>

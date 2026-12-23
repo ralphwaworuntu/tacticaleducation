@@ -110,8 +110,8 @@ export function RegisterPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <button type="button" onClick={() => navigate('/')} className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900">
+    <div className="space-y-3">
+      <button type="button" onClick={() => navigate('/')} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
         <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
       </button>
       <PageHeader
@@ -120,8 +120,8 @@ export function RegisterPage() {
       />
       <div className="space-y-4">
         <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-slate-400">
-            <span>Step {step + 1} dari {totalSteps}</span>
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-slate-700" aria-live="polite">
+            <span>Langkah {step + 1} dari {totalSteps}</span>
             <span>{steps[step]?.title}</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-white">
@@ -161,7 +161,7 @@ export function RegisterPage() {
                 {form.formState.errors.parentName && <p className="mt-1 text-xs text-red-500">{form.formState.errors.parentName.message}</p>}
               </div>
               <div>
-                <Input placeholder="Nomor Telp/WA Ayah/Ibu/Wali" {...form.register('parentPhone')} />
+                <Input type="tel" placeholder="No. telepon/WA wali" {...form.register('parentPhone')} />
                 {form.formState.errors.parentPhone && <p className="mt-1 text-xs text-red-500">{form.formState.errors.parentPhone.message}</p>}
               </div>
               <div>
@@ -177,7 +177,7 @@ export function RegisterPage() {
 
           {step === 2 && (
             <>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4">
                 <div>
                   <Input placeholder="Tinggi badan (cm)" type="number" {...form.register('heightCm', numberInputOptions)} />
                   {showError('heightCm') && (
@@ -207,7 +207,7 @@ export function RegisterPage() {
             </>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col-reverse gap-2 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
             <Button type="button" variant="ghost" onClick={handleBack} disabled={step === 0 || mutation.isPending}>
               Kembali
             </Button>
@@ -225,7 +225,7 @@ export function RegisterPage() {
       </div>
       <p className="text-center text-sm text-slate-500">
         Sudah punya akun?{' '}
-        <Link to="/auth/login" className="font-semibold text-brand-600">
+        <Link to="/auth/login" className="inline-flex min-h-11 items-center font-semibold text-brand-600 underline underline-offset-4">
           Masuk di sini
         </Link>
       </p>

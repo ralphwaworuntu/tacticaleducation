@@ -51,7 +51,7 @@ export function AdminRankingDetailPage({ mentor = false }: { mentor?: boolean })
         }
       />
 
-      <div className={activity === 'all' ? 'grid gap-4 lg:grid-cols-3' : 'grid gap-4'}>
+      <div className={activity === 'all' ? 'grid gap-4 md:grid-cols-2 2xl:grid-cols-3' : 'grid gap-4'}>
         {showTryout && (
           <Card>
             <CardContent className="space-y-4 p-4 sm:p-6">
@@ -69,7 +69,7 @@ export function AdminRankingDetailPage({ mentor = false }: { mentor?: boolean })
                         Mulai {toInputDateTime(item.startedAt)} - Selesai{' '}
                         {item.completedAt ? toInputDateTime(item.completedAt) : '-'}
                       </div>
-                      <div className="mt-2 font-semibold text-accent-amber">
+                      <div className="mt-2 font-semibold text-amber-800">
                         {(item.score ?? 0).toFixed(1)}%
                       </div>
                     </div>
@@ -100,7 +100,7 @@ export function AdminRankingDetailPage({ mentor = false }: { mentor?: boolean })
                         Mulai {toInputDateTime(item.createdAt)} - Selesai{' '}
                         {item.completedAt ? toInputDateTime(item.completedAt) : '-'}
                       </div>
-                      <div className="mt-2 font-semibold text-accent-amber">
+                      <div className="mt-2 font-semibold text-amber-800">
                         {(item.score ?? 0).toFixed(1)}%
                       </div>
                     </div>
@@ -133,7 +133,7 @@ export function AdminRankingDetailPage({ mentor = false }: { mentor?: boolean })
                         Mulai {toInputDateTime(item.startedAt)} - Selesai{' '}
                         {item.finishedAt ? toInputDateTime(item.finishedAt) : '-'}
                       </div>
-                      <div className="mt-2 font-semibold text-accent-amber">
+                      <div className="mt-2 font-semibold text-amber-800">
                         {(item.averageScore ?? 0).toFixed(1)}%
                       </div>
                     </div>

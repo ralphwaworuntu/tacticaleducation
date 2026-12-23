@@ -12,10 +12,11 @@ export function Footer() {
   const companyAddress = contact?.companyAddress ?? 'Alamat belum diatur';
 
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-4">
+    <footer className="mt-8 border-t border-slate-200 bg-white sm:mt-12">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 [overflow-wrap:anywhere] sm:grid-cols-2 sm:py-10 lg:grid-cols-4 [&_li>a]:inline-flex [&_li>a]:min-h-9 [&_li>a]:items-center">
         <div>
-          <BrandMark size="lg" tagline="Bimbingan belajar terintegrasi untuk persiapan POLRI dan TNI." framed />
+          <BrandMark size="sm" showTagline={false} framed />
+          <p className="mt-3 text-sm text-slate-600">Bimbingan belajar terintegrasi untuk persiapan POLRI dan TNI.</p>
           <p className="mt-4 text-sm leading-relaxed text-slate-500">
             Pendekatan data-driven untuk membantu casis fokus, terukur, dan siap menghadapi seleksi.
           </p>
@@ -55,7 +56,7 @@ export function Footer() {
           </p>
         </div>
       </div>
-      <div className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+      <div className="border-t border-slate-200 px-16 py-5 text-center text-xs text-slate-500 sm:px-20">
         © {new Date().getFullYear()} Tactical Education. All rights reserved.
       </div>
     </footer>

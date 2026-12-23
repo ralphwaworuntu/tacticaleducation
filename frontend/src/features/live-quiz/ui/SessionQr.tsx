@@ -10,7 +10,7 @@ const DEFAULT_SIZE = 240;
 
 function readStoredSize() {
   try {
-    const value = Number(localStorage.getItem(STORAGE_KEY));
+    const value = Number(localStorage.getItem(STORAGE_KEY) ?? DEFAULT_SIZE);
     if (!Number.isFinite(value)) return DEFAULT_SIZE;
     return Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(value)));
   } catch {
@@ -68,11 +68,11 @@ export function SessionQr({ url, pin, title }: { url: string; pin: string; title
   }, [full]);
 
   const setSize = (next: number) => setPreferred(Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(next))));
-  const shown = fitSize(preferred, frameWidth - 8);
-  const fullSize = fitSize(Math.max(preferred, 420), Math.min(viewport.w - 48, viewport.h - 280));
+  const shown = fitSize(preferred, frameWidth - 24);
+  const fullSize = fitSize(Math.max(preferred, 420), Math.min(viewport.w - 64, viewport.h - 280));
 
   return (
-    <div className="flex w-full min-w-0 flex-col items-center gap-3">
+    <div className="flex w-full min-w-0 shrink-0 flex-col items-center gap-3">
       <div ref={frameRef} className="flex w-full min-w-0 justify-center overflow-hidden">
         <div className="rounded-3xl bg-white p-3 shadow-2xl">
           <QRCodeSVG value={url} size={shown} level="H" marginSize={4} bgColor="#ffffff" fgColor="#102A43" title="QR masuk Live Quiz" />
@@ -84,7 +84,7 @@ export function SessionQr({ url, pin, title }: { url: string; pin: string; title
           <Minus className="h-4 w-4" />
         </button>
         <input
-          className="h-2 min-w-[8rem] flex-1 accent-[#17336B]"
+          className="h-10 min-w-[6rem] flex-1 accent-amber-300"
           type="range"
           min={MIN_SIZE}
           max={MAX_SIZE}
@@ -107,7 +107,7 @@ export function SessionQr({ url, pin, title }: { url: string; pin: string; title
       </div>
 
       {full && (
-        <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#081b33] px-4 py-6 text-center text-white">
+        <div className="fixed inset-0 z-[80] flex flex-col items-center gap-4 overflow-y-auto bg-[#081b33] px-4 py-6 text-center text-white [justify-content:safe_center] [overflow-wrap:anywhere] [&>*]:shrink-0">
           <p className="max-w-3xl text-2xl font-black sm:text-4xl">{title}</p>
           <p className="text-sm font-black uppercase tracking-[0.35em] text-sky-200">PIN Game</p>
           <p className="text-5xl font-black tracking-widest text-amber-300 sm:text-7xl">{formatPin(pin)}</p>

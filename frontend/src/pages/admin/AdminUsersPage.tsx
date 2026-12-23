@@ -153,7 +153,7 @@ export function AdminUsersPage() {
         }
       />
       <Card>
-        <CardContent className="space-y-4 p-6">
+        <CardContent className="space-y-4 p-3 sm:p-5">
           {isLoading && <Skeleton className="h-48" />}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <label className="relative block w-full sm:max-w-md">
@@ -174,7 +174,7 @@ export function AdminUsersPage() {
                   type="button"
                   onClick={() => setSearchTerm("")}
                   aria-label="Hapus pencarian"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+                  className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded text-slate-400 hover:text-slate-700"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -234,14 +234,15 @@ export function AdminUsersPage() {
                       key={user.id}
                       className={roleDisabled ? "user-row-locked" : undefined}
                     >
-                      <td className="whitespace-nowrap font-medium text-slate-900">
+                      <td className="font-semibold text-slate-900">
                         {user.name}
                       </td>
-                      <td className="whitespace-nowrap">{user.email}</td>
-                      <td className="whitespace-nowrap">{user.phone ?? "-"}</td>
-                      <td>
+                      <td>{user.email}</td>
+                      <td data-label="Telepon">{user.phone ?? "-"}</td>
+                      <td data-label="Peran">
                         <select
-                          className="min-w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+                          aria-label={`Peran ${user.name}`}
+                          className="min-h-11 min-w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
                           value={user.role}
                           disabled={roleDisabled || mutation.isPending}
                           onChange={(event) =>
@@ -256,10 +257,10 @@ export function AdminUsersPage() {
                           <option value="ADMIN">ADMIN</option>
                         </select>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <button
                           type="button"
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                             user.isActive
                               ? "status-chip status-chip-success"
                               : "status-chip bg-slate-100 text-slate-600"
@@ -275,8 +276,8 @@ export function AdminUsersPage() {
                           {user.isActive ? "Aktif" : "Nonaktif"}
                         </button>
                       </td>
-                      <td>{user.memberArea?.slug ?? "-"}</td>
-                      <td className="whitespace-nowrap">
+                      <td data-label="Kode akses">{user.memberArea?.slug ?? "-"}</td>
+                      <td data-label="Bergabung">
                         {new Date(user.createdAt).toLocaleDateString("id-ID")}
                       </td>
                       <td>

@@ -138,7 +138,7 @@ export function TimerRing({
       role="timer"
       aria-label={`Sisa waktu ${Math.ceil(remainingMs / 1000)} detik`}
     >
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.16)" strokeWidth={stroke} fill="rgba(8,27,51,0.55)" />
         <circle
           cx={size / 2}

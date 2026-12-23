@@ -86,10 +86,10 @@ export function HomePage() {
               </Button>
             </div>
           </Reveal>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4">
             {data.stats.map((stat, index) => (
               <Reveal key={stat.label} delay={2200 + index * 350}>
-                <div className="surface-card px-4 py-3 sm:px-4">
+                <div className="surface-card h-full px-3 py-3">
                   <p className="text-2xl font-bold text-slate-900">
                     {stat.value.toLocaleString("id-ID")}
                   </p>
@@ -166,9 +166,9 @@ export function HomePage() {
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {data.packages.map((pkg, index) => (
             <Reveal key={pkg.name} delay={500 + index * 350}>
-              <Card className="relative overflow-hidden">
-                <CardContent className="space-y-4 p-6">
-                  <div className="flex items-center justify-between">
+              <Card className="h-full">
+                <CardContent className="flex h-full flex-col gap-4 p-4 [overflow-wrap:anywhere] sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs uppercase tracking-widest text-slate-500">
                         {pkg.category}
@@ -180,15 +180,15 @@ export function HomePage() {
                     {pkg.badgeLabel && <Badge>{pkg.badgeLabel}</Badge>}
                   </div>
                   <p className="text-sm text-slate-600">{pkg.description}</p>
-                  <p className="text-3xl font-bold text-slate-900">
+                  <p className="text-2xl font-bold tabular-nums text-slate-900 sm:text-3xl">
                     {formatCurrency(pkg.price)}
                   </p>
-                  <div className="flex gap-3">
-                    <Button asChild className="flex-1">
-                      <Link to="/auth/register">Daftar Disini</Link>
+                  <div className="mt-auto grid grid-cols-2 gap-2">
+                    <Button asChild className="px-2">
+                      <Link to="/auth/register">Daftar</Link>
                     </Button>
-                    <Button variant="outline" asChild className="flex-1">
-                      <Link to="/paket-bimbel">Click Here</Link>
+                    <Button variant="outline" asChild className="px-2">
+                      <Link to="/paket-bimbel">Lihat paket</Link>
                     </Button>
                   </div>
                 </CardContent>
@@ -410,15 +410,18 @@ function HeroImageSlider({ slides }: { slides: HeroSlideItem[] }) {
       <div className="pointer-events-none absolute inset-3 rounded-[1.6rem] border border-white/30 shadow-[inset_0_40px_80px_rgba(255,255,255,0.1)] sm:inset-4 sm:rounded-[2rem]" />
       <div className="pointer-events-none absolute -inset-3 -z-10 rounded-[3rem] bg-gradient-to-br from-brand-100 via-blue-100/50 to-teal-100/60 blur-3xl" />
       {slides.length > 1 && (
-        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 gap-2">
+          <div className="absolute inset-x-2 bottom-3 flex flex-wrap items-center justify-center">
           {slides.map((slide, index) => (
             <button
               type="button"
               key={slide.id}
               onClick={() => setActiveSlide(index)}
-              className={`h-2 w-6 rounded-full transition ${index === activeSlide ? "bg-brand-500" : "bg-white/60"}`}
+                className="flex h-10 w-8 items-center justify-center bg-slate-950/60 first:rounded-l-xl last:rounded-r-xl focus-visible:outline-white"
               aria-label={`Slide ${index + 1}`}
-            />
+                aria-pressed={index === activeSlide}
+              >
+                <span className={`h-2 rounded-full transition-all ${index === activeSlide ? "w-6 bg-white" : "w-2 bg-white/70"}`} />
+              </button>
           ))}
         </div>
       )}

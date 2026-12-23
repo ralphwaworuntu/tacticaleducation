@@ -26,7 +26,7 @@ export function AdminLayout() {
       <AdminSidebar />
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <AdminTopbar canLeave={canLeave} />
-        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8">
+        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 sm:px-5 sm:py-5 xl:px-8">
           <div className="mx-auto w-full min-w-0 max-w-[1500px]">
             <Outlet context={setSaveLabel} />
           </div>

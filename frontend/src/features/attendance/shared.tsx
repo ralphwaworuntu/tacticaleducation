@@ -1,9 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, getApiErrorMessage } from "@/lib/api";
-import { PageHeader } from "@/components/common/PageHeader";
-import "./attendance.css";
 
 export const root = "/attendance";
 export const statuses = [
@@ -80,28 +78,4 @@ export function useTask() {
     }
   }
   return { busy, run };
-}
-export function Shell({
-  title,
-  action,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className={"page-shell attendance" + (description ? " attendance-dashboard" : "")}>
-      <PageHeader
-        variant="panel"
-        eyebrow={location.pathname.startsWith("/mentor") ? "Mentor" : "Admin"}
-        description={description}
-        title={title}
-        action={action}
-      />
-      {children}
-    </section>
-  );
 }

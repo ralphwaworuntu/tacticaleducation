@@ -28,11 +28,11 @@ export function AdminTopbar({ canLeave }: { canLeave: () => boolean }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-white shadow-sm"
       />
-      <div className="relative flex h-full items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+      <div className="relative flex h-full items-center justify-between gap-1 px-2 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <SidebarToggleButton
             onClick={toggleMobileSidebar}
-            className="lg:hidden"
+            className="h-11 w-11 lg:hidden"
             ariaLabel="Buka menu sidebar"
           />
           <SidebarToggleButton
@@ -45,7 +45,7 @@ export function AdminTopbar({ canLeave }: { canLeave: () => boolean }) {
             size="sm"
             variant="icon"
             framed
-            className="shrink-0 lg:hidden [&_.brand-logo]:!h-8 [&_div]:!rounded-xl [&_div]:!p-1"
+            className="max-[360px]:hidden shrink-0 lg:hidden [&_.brand-logo]:!h-8 [&_div]:!rounded-xl [&_div]:!p-1"
           />
 
           {showBrandInTopbar ? (
@@ -54,7 +54,7 @@ export function AdminTopbar({ canLeave }: { canLeave: () => boolean }) {
               variant="compact"
               showTagline={false}
               framed
-              className="hidden min-w-0 shrink-0 lg:flex"
+              className="hidden min-w-0 shrink-0 xl:flex"
             />
           ) : null}
 
@@ -62,13 +62,13 @@ export function AdminTopbar({ canLeave }: { canLeave: () => boolean }) {
             <p className="hidden text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-500 sm:block">
               {mentor ? "Mentor" : "Admin"}
             </p>
-            <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
+            <h1 className="text-[15px] font-semibold leading-tight tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-lg">
               {pageTitle}
             </h1>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <ThemeToggle className="h-9 w-9 sm:h-10 sm:w-10" />
+        <div className="flex shrink-0 items-center sm:gap-3">
+          <ThemeToggle className="h-11 w-11" />
           {!mentor && <Button
             variant="outline"
             size="sm"
@@ -79,13 +79,13 @@ export function AdminTopbar({ canLeave }: { canLeave: () => boolean }) {
               <LayoutDashboard className="mr-2 h-4 w-4" /> Member Area
             </Link>
           </Button>}
-          <div className="hidden min-w-0 text-right lg:block">
+          <div className="hidden min-w-0 max-w-36 text-right xl:block">
             <p className="truncate text-sm font-semibold text-slate-900">
               {user?.name}
             </p>
             <p className="text-xs text-slate-500">{mentor ? "Mentor" : "Administrator"}</p>
           </div>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700 ring-1 ring-brand-100 sm:h-10 sm:w-10">
+          <div className="hidden h-9 w-9 shrink-0 sm:flex items-center justify-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700 ring-1 ring-brand-100 sm:h-10 sm:w-10">
             {parseNameInitials(user?.name)}
           </div>
           <Button
@@ -100,7 +100,7 @@ export function AdminTopbar({ canLeave }: { canLeave: () => boolean }) {
             variant="ghost"
             size="icon"
             onClick={() => { if (canLeave()) logout(); }}
-            className="h-10 w-10 text-slate-600 lg:hidden"
+            className="text-slate-600 lg:hidden"
             aria-label="Keluar"
           >
             <LogOut className="h-4 w-4" />

@@ -65,12 +65,12 @@ export function ResetPasswordDialog({ open, target, endpoint, onClose }: Props) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4">
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl [overflow-wrap:anywhere] sm:p-6">
         {result ? (
           <>
             <h3 className="text-xl font-semibold text-slate-900">Password baru siap</h3>
             <p className="mt-2 text-sm text-slate-600">
-              Bagikan email dan password berikut kepada siswa.
+              Bagikan email dan password berikut kepada pemilik akun.
             </p>
             <div className="mt-4 space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
               <div className="flex items-start justify-between gap-3">
@@ -86,7 +86,7 @@ export function ResetPasswordDialog({ open, target, endpoint, onClose }: Props) 
                 </span>
               </div>
             </div>
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row [&>button]:min-h-11">
               <Button
                 type="button"
                 variant="outline"
@@ -117,7 +117,7 @@ export function ResetPasswordDialog({ open, target, endpoint, onClose }: Props) 
           </>
         ) : (
           <>
-            <h3 className="text-xl font-semibold text-slate-900">Reset password siswa</h3>
+            <h3 className="text-xl font-semibold text-slate-900">Reset password akun</h3>
             <p className="mt-2 text-sm text-slate-600">
               Masukkan password baru untuk{' '}
               <span className="font-semibold text-slate-900">{target.name}</span> (
@@ -138,7 +138,7 @@ export function ResetPasswordDialog({ open, target, endpoint, onClose }: Props) 
               onChange={(event) => setPassword(event.target.value)}
             />
             <p className="mt-1 text-xs text-slate-500">Minimal 8 karakter.</p>
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row [&>button]:min-h-11">
               <button
                 type="button"
                 className="flex-1 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"

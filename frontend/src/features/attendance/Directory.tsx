@@ -5,12 +5,12 @@ import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api";
 import { toast } from "sonner";
 import {
   root,
-  Shell,
   useCatalog,
   useTask,
   type Meeting,
   type Person,
 } from "./shared";
+import { Shell } from "./Shell";
 
 export function DirectoryPage({ kind }: { kind: "subjects" | "teachers" }) {
   const catalog = useCatalog();
@@ -100,7 +100,8 @@ export function DirectoryPage({ kind }: { kind: "subjects" | "teachers" }) {
             <div className="att-tools">
               <Button
                 variant="outline"
-                onClick={() => {
+                onClick={(event) => {
+                  event.currentTarget.closest("main")?.scrollTo({ top: 0 });
                   setId(item.id);
                   setName(item.name);
                   setCombined(
@@ -363,17 +364,17 @@ export function AttendanceStudentsPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => {
+                  onClick={(event) => {
                     setId(s.id);
                     setName(s.name);
-                    window.scrollTo(0, 0);
+                    event.currentTarget.closest("main")?.scrollTo({ top: 0 });
                   }}
                 >
                   Edit nama
                 </Button>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="destructive"
                   disabled={busy}
                   onClick={() => {
                     if (

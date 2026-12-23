@@ -93,7 +93,7 @@ export function AdminRankingPage({ mentor = false }: { mentor?: boolean }) {
 
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             <div>
               <label className="admin-field-label" htmlFor="ranking-activity">Jenis ranking</label>
               <select id="ranking-activity" value={activity} onChange={(event) => { setActivity(event.target.value); setNameFilter(''); }}
@@ -139,7 +139,7 @@ export function AdminRankingPage({ mentor = false }: { mentor?: boolean }) {
                 ))}
               </select>
             </div>
-            <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4">
+            <div className="flex flex-wrap items-end gap-2 sm:col-span-2 2xl:col-span-4">
               <Button onClick={() => refetch()} disabled={isFetching}>
                 {isFetching ? 'Memuat...' : 'Terapkan Filter'}
               </Button>
@@ -185,15 +185,15 @@ export function AdminRankingPage({ mentor = false }: { mentor?: boolean }) {
                         <div className="text-xs text-slate-500">{item.user.email}</div>
                       </td>
                       {showTryout && <td><span className="text-xs font-semibold sm:hidden">Tryout</span>
-                        <div className="font-semibold text-accent-amber">{item.tryoutAvg.toFixed(1)}%</div>
+                        <div className="font-semibold text-amber-800">{item.tryoutAvg.toFixed(1)}%</div>
                         <div className="text-xs text-slate-500">{item.tryoutCount} sesi</div>
                       </td>}
                       {showPractice && <td><span className="text-xs font-semibold sm:hidden">Latihan</span>
-                        <div className="font-semibold text-accent-amber">{item.practiceAvg.toFixed(1)}%</div>
+                        <div className="font-semibold text-amber-800">{item.practiceAvg.toFixed(1)}%</div>
                         <div className="text-xs text-slate-500">{item.practiceCount} sesi</div>
                       </td>}
                       {showCermat && <td><span className="text-xs font-semibold sm:hidden">Kecermatan</span>
-                        <div className="font-semibold text-accent-amber">{item.cermatAvg.toFixed(1)}%</div>
+                        <div className="font-semibold text-amber-800">{item.cermatAvg.toFixed(1)}%</div>
                         <div className="text-xs text-slate-500">{item.cermatCount} sesi</div>
                       </td>}
                     </tr>

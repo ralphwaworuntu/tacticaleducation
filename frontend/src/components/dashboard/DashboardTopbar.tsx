@@ -36,16 +36,16 @@ export function DashboardTopbar() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-white"
       />
-      <div className="relative flex h-full items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+      <div className="relative flex h-full items-center justify-between gap-1.5 px-2 sm:gap-3 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
           <SidebarToggleButton
             onClick={toggleMobileSidebar}
-            className="lg:hidden"
+            className="h-11 w-11 lg:hidden"
             ariaLabel="Buka menu sidebar"
           />
           <SidebarToggleButton
             onClick={toggleSidebar}
-            className={cn("hidden", !sidebarOpen && "lg:inline-flex")}
+            className={cn("hidden h-11 w-11", !sidebarOpen && "lg:inline-flex")}
             ariaLabel="Tampilkan sidebar"
           />
 
@@ -54,7 +54,7 @@ export function DashboardTopbar() {
             size="sm"
             variant="icon"
             framed
-            className="shrink-0 lg:hidden [&_.brand-logo]:!h-8 [&_div]:!rounded-xl [&_div]:!p-1"
+            className="hidden shrink-0 min-[370px]:flex lg:hidden [&_.brand-logo]:!h-8 [&_div]:!rounded-xl [&_div]:!p-1"
           />
 
           {showBrandInTopbar ? (
@@ -78,9 +78,9 @@ export function DashboardTopbar() {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <ThemeToggle className="h-9 w-9 sm:h-10 sm:w-10" />
-          <div className="hidden min-w-0 text-right text-sm lg:block">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <ThemeToggle className="h-11 w-11" />
+          <div className="hidden min-w-0 max-w-[18vw] text-right text-sm lg:block">
             <p className="truncate font-semibold text-slate-900">
               {user?.name}
             </p>
@@ -91,7 +91,7 @@ export function DashboardTopbar() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-xs font-bold text-slate-600"
+            className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-sm font-bold text-slate-600"
             aria-label="Pengaturan akun"
           >
             {user?.avatarUrl ? (
@@ -108,7 +108,7 @@ export function DashboardTopbar() {
             variant="ghost"
             size="sm"
             onClick={logout}
-            className="hidden lg:inline-flex"
+            className="hidden min-h-11 lg:inline-flex"
           >
             <LogOut className="mr-2 h-4 w-4" /> Keluar
           </Button>
@@ -116,7 +116,7 @@ export function DashboardTopbar() {
             variant="ghost"
             size="icon"
             onClick={logout}
-            className="h-10 w-10 text-slate-600 lg:hidden"
+            className="h-11 w-11 text-slate-600 lg:hidden"
             aria-label="Keluar"
           >
             <LogOut className="h-4 w-4" />

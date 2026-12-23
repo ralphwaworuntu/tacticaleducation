@@ -34,74 +34,104 @@ export function TransactionsPage() {
       return <span className="text-xs text-slate-500">Aktif mengikuti membership</span>;
     }
 
-    return <span className="text-xs text-slate-400">Belum aktif</span>;
+    return <span className="text-xs text-slate-500">Belum aktif</span>;
+  };
+
+  const renderStatus = (trx: MemberTransaction) => {
+    const status = {
+      PAID: { style: 'status-chip-success', label: 'Lunas' },
+      REJECTED: { style: 'status-chip-danger', label: 'Ditolak' },
+      PENDING: { style: 'status-chip-warning', label: 'Menunggu' },
+    }[trx.status];
+    return <span className={`status-chip ${status.style}`}>{status.label}</span>;
+  };
+
+  const renderActions = (trx: MemberTransaction) => {
+    if (!trx.proofUrl && trx.status === 'PAID') return null;
+    return (
+      <div className="flex flex-wrap gap-2 xl:justify-end">
+        {trx.proofUrl && (
+          <Button asChild variant="outline" className="min-h-11 flex-1 px-3 xl:flex-none">
+            <a href={`${API_BASE_ORIGIN}${trx.proofUrl}`} target="_blank" rel="noreferrer">
+              Lihat Bukti
+            </a>
+          </Button>
+        )}
+        {trx.status !== 'PAID' && (
+          <Button asChild className="min-h-11 flex-1 px-3 xl:flex-none">
+            <Link to={`/app/konfirmasi-pembayaran?code=${encodeURIComponent(trx.code)}`}>Konfirmasi</Link>
+          </Button>
+        )}
+      </div>
+    );
   };
 
   return (
-    <section className="page-shell">
+    <section className="page-shell [overflow-wrap:anywhere]">
       <PageHeader title="Riwayat Transaksi" />
-      <div className="overflow-x-auto rounded-3xl border border-slate-100 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-100 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Kode</th>
-              <th className="px-4 py-3">Paket</th>
-              <th className="px-4 py-3">Metode</th>
-              <th className="px-4 py-3">Tanggal</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Aktivasi</th>
-              <th className="px-4 py-3">Jumlah</th>
-              <th className="px-4 py-3">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-50">
+      {data.length === 0 ? (
+        <p className="rounded-2xl bg-white p-5 text-sm text-slate-600">Belum ada transaksi.</p>
+      ) : (
+        <>
+          <ul className="grid gap-4 md:grid-cols-2 xl:hidden">
             {data.map((trx) => (
-              <tr key={trx.id}>
-                <td className="px-4 py-3 font-semibold text-slate-900">{trx.code}</td>
-                <td className="px-4 py-3 text-slate-600">
-                  <div className="flex flex-col">
-                    <span className="font-semibold text-slate-900">{formatPackageName(trx)}</span>
-                    <span className="text-xs uppercase tracking-wide text-slate-400">{trx.type === 'ADDON' ? 'Addon' : trx.package.category}</span>
+              <li key={trx.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium">{trx.code}</span>
+                  {renderStatus(trx)}
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">{formatPackageName(trx)}</h2>
+                  <p className="mt-1 text-xs">{trx.type === 'ADDON' ? 'Addon' : trx.package.category} · {formatDate(trx.createdAt)}</p>
+                </div>
+                <div className="flex flex-1 flex-wrap items-start justify-between gap-2 border-t border-slate-200 pt-3">
+                  <div>
+                    <p className="text-base font-bold tabular-nums text-slate-900">{formatCurrency(trx.amount)}</p>
+                    <p className="text-xs">{trx.method}</p>
                   </div>
-                </td>
-                <td className="px-4 py-3 text-slate-600">{trx.method}</td>
-                <td className="px-4 py-3 text-slate-600">{formatDate(trx.createdAt)}</td>
-                <td className="px-4 py-3">
-                  <span
-                    className={
-                      trx.status === 'PAID'
-                        ? 'status-chip status-chip-success'
-                        : trx.status === 'REJECTED'
-                          ? 'status-chip status-chip-danger'
-                          : 'status-chip status-chip-warning'
-                    }
-                  >
-                    {trx.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-slate-600">{renderActivation(trx)}</td>
-                <td className="px-4 py-3 font-bold text-slate-900">{formatCurrency(trx.amount)}</td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-2">
-                    {trx.proofUrl && (
-                      <Button asChild size="sm" variant="ghost">
-                        <a href={`${API_BASE_ORIGIN}${trx.proofUrl}`} target="_blank" rel="noreferrer">
-                          Lihat Bukti
-                        </a>
-                      </Button>
-                    )}
-                    {trx.status !== 'PAID' && (
-                      <Button asChild size="sm" variant="outline">
-                        <Link to={`/app/konfirmasi-pembayaran?code=${trx.code}`}>Konfirmasi</Link>
-                      </Button>
-                    )}
-                  </div>
-                </td>
-              </tr>
+                  {renderActivation(trx)}
+                </div>
+                {renderActions(trx)}
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+          <div className="hidden rounded-2xl border border-slate-100 bg-white shadow-sm xl:block">
+            <table className="w-full divide-y divide-slate-100 text-left text-sm text-slate-600">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="rounded-tl-2xl px-4 py-3">Kode / Tanggal</th>
+                  <th className="px-4 py-3">Paket</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Aktivasi</th>
+                  <th className="px-4 py-3">Jumlah / Metode</th>
+                  <th className="rounded-tr-2xl px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.map((trx) => (
+                  <tr key={trx.id}>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{trx.code}</p>
+                      <p className="text-xs">{formatDate(trx.createdAt)}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{formatPackageName(trx)}</p>
+                      <p className="text-xs uppercase tracking-wide">{trx.type === 'ADDON' ? 'Addon' : trx.package.category}</p>
+                    </td>
+                    <td className="px-4 py-3">{renderStatus(trx)}</td>
+                    <td className="px-4 py-3">{renderActivation(trx)}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-bold tabular-nums text-slate-900">{formatCurrency(trx.amount)}</p>
+                      <p className="text-xs">{trx.method}</p>
+                    </td>
+                    <td className="px-4 py-3">{renderActions(trx)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </section>
   );
 }

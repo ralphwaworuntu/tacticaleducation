@@ -90,7 +90,7 @@ function Toggle({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-5">
       <h3 className="text-[15px] font-semibold text-slate-900 sm:text-base">
         {title}
       </h3>

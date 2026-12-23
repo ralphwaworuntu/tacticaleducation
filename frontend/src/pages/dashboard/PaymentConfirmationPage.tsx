@@ -65,7 +65,7 @@ export function PaymentConfirmationPage() {
       />
 
       <form
-        className="space-y-4 rounded-3xl border border-slate-100 bg-white p-6 shadow-sm"
+        className="space-y-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6"
         onSubmit={form.handleSubmit((values) => {
           const file = values.proof.item(0);
           if (!file) {
@@ -81,9 +81,10 @@ export function PaymentConfirmationPage() {
         })}
       >
         <div>
-          <label className="text-xs font-semibold uppercase text-slate-500">Kode Transaksi</label>
+          <label htmlFor="transaction-code" className="text-sm font-semibold text-slate-700">Kode Transaksi</label>
           <select
-            className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm"
+            id="transaction-code"
+            className="mt-2 min-h-11 w-full min-w-0 max-w-full truncate rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
             {...form.register('code')}
           >
             <option value="">Pilih kode transaksi</option>
@@ -97,24 +98,25 @@ export function PaymentConfirmationPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold uppercase text-slate-500">File Bukti Pembayaran</label>
+          <label htmlFor="transaction-proof" className="text-sm font-semibold text-slate-700">File Bukti Pembayaran</label>
           <Input
+            id="transaction-proof"
             type="file"
             accept="image/*,application/pdf"
-            className="mt-2"
+            className="mt-2 h-auto min-h-11 min-w-0 max-w-full px-2 py-1"
             {...proofField}
             onChange={(event) => {
               proofField.onChange(event);
               setFileName(event.target.files?.[0]?.name ?? '');
             }}
           />
-          {fileName && <p className="mt-2 text-xs text-slate-500">File terpilih: {fileName}</p>}
+          {fileName && <p className="mt-2 text-sm text-slate-600 [overflow-wrap:anywhere]">File terpilih: {fileName}</p>}
           {form.formState.errors.proof && <p className="mt-1 text-xs text-red-500">{form.formState.errors.proof.message as string}</p>}
         </div>
 
         <div>
-          <label className="text-xs font-semibold uppercase text-slate-500">Catatan Tambahan</label>
-          <Textarea className="mt-2" rows={4} placeholder="Tulis nama pengirim / bank" {...form.register('description')} />
+          <label htmlFor="transaction-note" className="text-sm font-semibold text-slate-700">Catatan Tambahan</label>
+          <Textarea id="transaction-note" className="mt-2 text-base sm:text-sm" rows={4} placeholder="Tulis nama pengirim / bank" {...form.register('description')} />
         </div>
 
         <Button type="submit" className="w-full" disabled={mutation.isPending || list.length === 0}>

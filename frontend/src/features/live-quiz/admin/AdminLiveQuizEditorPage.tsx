@@ -278,13 +278,13 @@ function QuestionEditor({
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4">
         <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-3 text-left">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white">
             {index + 1}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-slate-900">
+            <span className="line-clamp-2 break-words text-sm font-semibold text-slate-900 sm:block sm:truncate">
               {question.prompt.trim() || (question.imageUrl ? '(soal bergambar)' : 'Soal belum diisi')}
             </span>
             <span className="block text-xs text-slate-500">
@@ -302,7 +302,7 @@ function QuestionEditor({
           )}
           {open ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </button>
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center justify-end gap-1 max-sm:[&>button]:size-11">
           <Button type="button" size="icon" variant="ghost" className="h-8 w-8" disabled={index === 0} onClick={() => onMove(-1)} title="Naik">
             <ArrowUp className="h-4 w-4" />
           </Button>
@@ -320,8 +320,8 @@ function QuestionEditor({
 
       {open && (
         <div className="space-y-5 border-t border-slate-100 px-4 py-5">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr]">
+            <div className="min-w-0 sm:col-span-2 xl:col-span-1">
               <span className="admin-field-label">Tipe soal</span>
               <select
                 className={selectClass}

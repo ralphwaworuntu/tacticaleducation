@@ -72,7 +72,7 @@ export function LiveJoinPage() {
     };
   }, [pin]);
 
-  const step1Ready = pin.length === 6 && name.trim().length > 0 && info?.joinable !== false;
+  const step1Ready = pin.length === 6 && name.trim().length > 0 && info?.joinable === true;
   const chosen = useMemo(() => AVATARS.find((a) => a.id === avatarId) ?? null, [avatarId]);
 
   const goNext = (event: FormEvent) => {
@@ -165,17 +165,30 @@ export function LiveJoinPage() {
                     pattern="\d{6}"
                     maxLength={6}
                     value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={(e) => {
+                      const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      if (pin === next) return;
+                      setInfo(null);
+                      setPinError(null);
+                      setPin(next);
+                    }}
+                    aria-invalid={Boolean(pinError || info?.joinable === false)}
+                    aria-describedby="live-pin-status"
                     placeholder="123456"
                     className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white text-center text-3xl font-black tracking-[0.4em] text-slate-900 focus:border-blue-500 focus:outline-none"
                   />
-                  {info && (
-                    <p className={`mt-2 text-sm font-semibold ${info.joinable ? 'text-emerald-600' : 'text-red-600'}`}>
-                      {info.title}
-                      {!info.joinable && info.reason ? ` — ${info.reason}` : ''}
-                    </p>
-                  )}
-                  {pinError && <p className="mt-2 text-sm font-semibold text-red-600">{pinError}</p>}
+                  <div id="live-pin-status" role="status" className="[overflow-wrap:anywhere]">
+                    {pin.length === 6 && !info && !pinError && (
+                      <p className="mt-2 text-sm text-slate-600">Memeriksa PIN…</p>
+                    )}
+                    {info && (
+                      <p className={`mt-2 text-sm font-semibold ${info.joinable ? 'text-emerald-700' : 'text-red-700'}`}>
+                        {info.title}
+                        {!info.joinable && info.reason ? ` — ${info.reason}` : ''}
+                      </p>
+                    )}
+                    {pinError && <p className="mt-2 text-sm font-semibold text-red-700">{pinError}</p>}
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="live-name" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">

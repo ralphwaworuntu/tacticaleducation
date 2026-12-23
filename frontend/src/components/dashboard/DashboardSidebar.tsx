@@ -90,7 +90,7 @@ function SidebarNavLink({ to, label, end, onNavigate }: SidebarNavLinkProps) {
           >
             <Icon className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
           </span>
-          <span className="truncate">{label}</span>
+          <span className="min-w-0 break-words">{label}</span>
         </>
       )}
     </NavLink>
@@ -147,14 +147,14 @@ export function DashboardSidebarPanel({
           {showDesktopToggle && onToggleDesktop ? (
             <SidebarToggleButton
               onClick={onToggleDesktop}
-              className="hidden shrink-0 lg:inline-flex"
+              className="hidden h-11 w-11 shrink-0 lg:inline-flex"
               ariaLabel="Sembunyikan sidebar"
             />
           ) : null}
           {showMobileToggle && onToggleMobile ? (
             <SidebarToggleButton
               onClick={onToggleMobile}
-              className="shrink-0 lg:hidden"
+              className="h-11 w-11 shrink-0 lg:hidden"
               ariaLabel="Tutup menu"
             />
           ) : null}
@@ -280,12 +280,19 @@ export function DashboardSidebar() {
 
   useEffect(() => {
     if (!isMobileOpen) return undefined;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileOpen(false);
+    };
+    closeOnDesktop();
+    desktop.addEventListener("change", closeOnDesktop);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
       document.body.style.overflow = prevOverflow;
     };
-  }, [isMobileOpen]);
+  }, [isMobileOpen, setMobileOpen]);
 
   return (
     <>

@@ -91,17 +91,17 @@ export function AdminLiveQuizListPage({ mentor = false }: { mentor?: boolean }) 
       ) : data?.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {data.map((quiz) => (
-            <Card key={quiz.id} className="min-h-[11.5rem]">
+            <Card key={quiz.id} className="min-h-[11.5rem] min-w-0">
               <CardContent className="flex h-full flex-col gap-4 py-5">
                 <div className="min-w-0">
-                  <h3 className="truncate text-lg font-semibold text-slate-900">{quiz.title}</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 [overflow-wrap:anywhere]">{quiz.title}</h3>
                   <p className="mt-1 text-xs text-slate-500">
                     {quiz.questionCount} soal · {quiz.sessionCount}x dimainkan
                     {quiz.subject ? ` · ${quiz.subject}` : ''}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">Diubah {formatDateTime(quiz.updatedAt)}</p>
+                  <p className="mt-1 text-xs text-slate-600">Diubah {formatDateTime(quiz.updatedAt)}</p>
                 </div>
-                <div className="mt-auto flex flex-wrap items-center gap-2">
+                <div className="mt-auto flex flex-wrap items-center gap-2 max-sm:[&>*]:min-h-11">
                   {!mentor && <Button asChild size="sm" variant="outline">
                     <Link to={`/admin/live-quiz/kuis/${quiz.id}`}>
                       <Pencil className="h-3.5 w-3.5" />
@@ -140,7 +140,8 @@ export function AdminLiveQuizListPage({ mentor = false }: { mentor?: boolean }) 
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-9 w-9"
+                    className="h-11 w-11"
+                    aria-label="Duplikat kuis"
                     title="Duplikat"
                     onClick={() => duplicate.mutate(quiz.id)}
                   >
