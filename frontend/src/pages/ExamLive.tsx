@@ -25,6 +25,7 @@ type Entry = {
   correct: number;
 };
 type Room = {
+  reviewBlocked: boolean;
   sessionNumber: number;
   releasedAt: string | null;
   id: string;
@@ -418,7 +419,11 @@ function Home({
               <h2>{sessionTitle(r)}</h2>
               {r.closed && r.started && (staff || r.entries[0]?.finished) && (
                 <small>
-                  {r.releasedAt ? "Pembahasan dibuka" : "Pembahasan terkunci"}
+                  {r.reviewBlocked
+                    ? "Pembahasan terkunci · Sesi lain masih terbuka"
+                    : r.releasedAt
+                      ? "Pembahasan dibuka"
+                      : "Pembahasan terkunci"}
                 </small>
               )}
               <p>{r.subject}</p>
@@ -583,7 +588,7 @@ function Session({
                       confirm(
                         "Buat sesi baru dengan soal dan durasi yang sama? Pendaftaran langsung dibuka. Peserta perlu mendaftar kembali." +
                           (r.releasedAt
-                            ? " Pembahasan sesi ini sudah dibuka."
+                            ? " Pembahasan yang sudah dibuka akan terkunci sementara selama sesi baru terbuka."
                             : ""),
                       ) && act("next")
                     }
@@ -597,10 +602,10 @@ function Session({
                 !r.releasedAt &&
                 r.ranking.length > 0 && (
                   <button
-                    disabled={action.isPending}
+                    disabled={action.isPending || r.reviewBlocked}
                     onClick={() =>
                       confirm(
-                        "Buka kunci jawaban dan pembahasan untuk peserta yang menyelesaikan sesi ini? Pastikan kelas lain sudah selesai menggunakan soal yang sama.",
+                        "Buka kunci jawaban dan pembahasan untuk peserta yang menyelesaikan sesi ini?",
                       ) && act("release")
                     }
                   >
@@ -624,9 +629,11 @@ function Session({
             <p>
               {r.closed && (
                 <strong className="block">
-                  {r.releasedAt
-                    ? "Pembahasan sudah dibuka Admin."
-                    : "Pembahasan terkunci. Hanya Admin yang dapat membukanya."}
+                  {r.reviewBlocked
+                    ? "Kunci jawaban dan pembahasan terkunci sampai semua sesi paket ini ditutup."
+                    : r.releasedAt
+                      ? "Pembahasan sudah dibuka Admin."
+                      : "Pembahasan terkunci. Hanya Admin yang dapat membukanya."}
                 </strong>
               )}
               {approved.length} disetujui · {pending.length} menunggu ·{" "}
@@ -748,7 +755,9 @@ function Session({
             )}
             {me?.finished && !r.releasedAt && (
               <p>
-                Jawaban terkunci. Pembahasan tersedia setelah Admin membukanya.
+                {r.reviewBlocked
+                  ? "Kunci jawaban dan pembahasan terkunci karena sesi lain pada paket ini masih terbuka."
+                  : "Jawaban terkunci. Pembahasan tersedia setelah Admin membukanya."}
               </p>
             )}
             {!open && !me?.finished && <p>Waktu pengerjaan telah berakhir.</p>}

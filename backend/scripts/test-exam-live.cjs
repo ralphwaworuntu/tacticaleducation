@@ -73,7 +73,7 @@ async function run() {
       !(await p.examLivePackage.findUnique({ where: { id } })),
       "Need unused fixture",
     );
-    let roomId, nextId;
+    let roomId, nextId, extraId;
     try {
       await call("host", "/packages", { id, enabled: true }, 403);
       await call("admin", "/packages", { id, enabled: true });
@@ -132,6 +132,10 @@ async function run() {
       assert.equal(next.total, r.total);
       assert.equal((await act("host", "next")).id, nextId);
       const path2 = "/rooms/" + nextId;
+      // The lobby already protects the package, even before the timer starts.
+      await act("admin", "release", {}, 409);
+      assert.equal((await call("admin", path)).reviewBlocked, true);
+      await call("student", qs, null, 403);
       assert.equal((await call("host", path2)).entries.length, 0);
       await call("student", path2, { action: "apply" });
       assert.deepEqual(
@@ -141,6 +145,8 @@ async function run() {
       await call("host", path2, { action: "approved", ids: ["student"] });
       await call("host", path2, { action: "start" });
       await call("student", path2, { action: "begin" });
+      await act("admin", "release", {}, 409);
+      await call("student", qs, null, 403);
       await call("host", path2, { action: "close" });
       assert.equal((await call("host", path2)).ranking.length, 1);
       await act("admin", "release");
@@ -150,9 +156,39 @@ async function run() {
       );
       await call("absent", qs, null, 403);
       await call("other", qs, null, 403);
+      // A new independent session by another mentor pauses existing reviews.
+      extraId = (
+        await call("otherHost", "/rooms", {
+          title: "Parallel QA",
+          packageId: id,
+          seconds: 300,
+          scheduled: new Date().toISOString(),
+        })
+      ).id;
+      await act("admin", "release", {}, 409);
+      await call("admin", path2, { action: "release" }, 409);
+      const paused = await call("student", path);
+      assert.equal(paused.releasedAt, null);
+      assert(!("correct" in paused.mine));
+      assert.equal(
+        (await call("host", "/rooms")).find((x) => x.id === roomId)
+          .reviewBlocked,
+        true,
+      );
+      await call("student", qs, null, 403);
+      await call("otherHost", "/rooms/" + extraId, { action: "close" });
+      assert(
+        "isCorrect" in (await call("student", qs)).questions[0].options[0],
+      );
+      await call("admin", path2, { action: "release" });
+      assert(
+        "isCorrect" in
+          (await call("student", path2 + "/questions")).questions[0].options[0],
+      );
       assert((await p.examLivePackage.findUnique({ where: { id } })).enabled);
       console.log(kind, "passed");
     } finally {
+      if (extraId) await p.examLiveRoom.delete({ where: { id: extraId } });
       if (nextId) {
         await p.examLiveEntry.deleteMany({ where: { roomId: nextId } });
         await p.examLiveRoom.delete({ where: { id: nextId } });

@@ -241,12 +241,27 @@ export async function expireRooms() {
     sweeping = false;
   }
 }
-// Package lock serializes numbering for both initial and follow-up sessions.
-async function nextNumber(db: DB, packageId: string) {
+// Session creation and review release must serialize on the same package.
+async function lockPackage(db: DB, packageId: string) {
   const flag = await db.$queryRaw<
     { enabled: number }[]
   >`SELECT enabled FROM ExamLivePackage WHERE id=${packageId} FOR UPDATE`;
-  check(flag[0]?.enabled, "Aktifkan Live pada paket terlebih dahulu.", 409);
+  return flag[0]?.enabled;
+}
+
+async function hasOpenSession(db: DB, packageId: string) {
+  return !!(await db.examLiveRoom.findFirst({
+    where: { packageId, closed: null },
+    select: { id: true },
+  }));
+}
+
+async function nextNumber(db: DB, packageId: string) {
+  check(
+    await lockPackage(db, packageId),
+    "Aktifkan Live pada paket terlebih dahulu.",
+    409,
+  );
 
   const last = await db.examLiveRoom.findFirst({
     where: { packageId },
@@ -353,7 +368,7 @@ examLive.get(
   "/rooms",
   route(async (req) => {
     const userId = req.user!.id;
-    return prisma.examLiveRoom.findMany({
+    const rooms = await prisma.examLiveRoom.findMany({
       where: admin(req)
         ? {}
         : staff(req)
@@ -366,6 +381,25 @@ examLive.get(
       },
       orderBy: { scheduled: "desc" },
     });
+    // A mentor may not see the open sessions owned by other mentors.
+    const packages = rooms
+      .filter((r) => r.closed && r.started)
+      .map((r) => r.packageId);
+    const blocked = new Set(
+      packages.length
+        ? (
+            await prisma.examLiveRoom.groupBy({
+              by: ["packageId"],
+              where: { packageId: { in: packages }, closed: null },
+            })
+          ).map((r) => r.packageId)
+        : [],
+    );
+    return rooms.map((r) => ({
+      ...r,
+      reviewBlocked: !!r.closed && blocked.has(r.packageId),
+      releasedAt: blocked.has(r.packageId) ? null : r.releasedAt,
+    }));
   }),
 );
 function manage(req: Request, r: { owner: string }) {
@@ -437,8 +471,13 @@ examLive.get(
           Number(a.finished) - Number(b.finished),
       )
       .map((e) => ({ name: e.name, score: e.score, me: e.userId === userId }));
+    const reviewBlocked =
+      !!r.closed && (await hasOpenSession(prisma, r.packageId));
+    const releasedAt = reviewBlocked ? null : r.releasedAt;
     return {
       ...r,
+      reviewBlocked,
+      releasedAt,
       entries,
       nextRoom,
       ranking,
@@ -449,7 +488,7 @@ examLive.get(
             finished: mine.finished,
             score: mine.score,
             answered: mine.answered,
-            ...(r.releasedAt ? { correct: mine.correct } : {}),
+            ...(releasedAt ? { correct: mine.correct } : {}),
           }
         : null,
       now: Date.now(),
@@ -465,8 +504,10 @@ examLive.get(
       include: { room: true },
     });
     check(e?.started && e.status === "approved");
-    const r = e.room,
-      review = !!(r.closed && r.releasedAt && e.finished);
+    const r = e.room;
+    const review =
+      !!(r.closed && r.releasedAt && e.finished) &&
+      !(await hasOpenSession(prisma, r.packageId));
     check(
       review ||
         (!r.closed && !e.finished && r.deadline && r.deadline > new Date()),
@@ -501,6 +542,12 @@ examLive.post(
           check(
             r.closed && r.started,
             "Selesaikan ujian terlebih dahulu.",
+            409,
+          );
+          await lockPackage(db, r.packageId);
+          check(
+            !(await hasOpenSession(db, r.packageId)),
+            "Selesaikan semua sesi pada paket ini sebelum membuka kunci jawaban dan pembahasan.",
             409,
           );
           if (!r.releasedAt)
