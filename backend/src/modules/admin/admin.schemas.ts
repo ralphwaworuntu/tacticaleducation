@@ -236,6 +236,8 @@ export const updateTryoutCategorySchema = z.object({ body: tryoutCategoryBase.pa
 export const createTryoutSubCategorySchema = z.object({ body: tryoutSubCategoryBase });
 export const updateTryoutSubCategorySchema = z.object({ body: tryoutSubCategoryBase.partial(), params: idParam.shape.params });
 
+const packageCheckbox = z.union([z.boolean(), z.enum(['true', 'false']).transform(value => value === 'true')]).optional();
+
 export const createTryoutSchema = z.object({
   body: z.object({
     name: z.string().min(3),
@@ -249,7 +251,8 @@ export const createTryoutSchema = z.object({
     openAt: z.string().optional(),
     closeAt: z.string().optional(),
     isPublished: z.boolean().optional(),
-    isFree: z.coerce.boolean().optional(),
+    isFree: packageCheckbox,
+    isLive: packageCheckbox,
   }),
 });
 
@@ -264,7 +267,8 @@ export const updateTryoutSchema = z.object({
         durationMinutes: z.coerce.number().int().positive().optional(),
         totalQuestions: z.coerce.number().int().positive().optional(),
         isPublished: z.coerce.boolean().optional(),
-        isFree: z.coerce.boolean().optional(),
+        isFree: packageCheckbox,
+        isLive: packageCheckbox,
         subCategoryId: z.string().min(1).optional(),
         sessionOrder: z.coerce.number().int().positive().optional(),
         openAt: z.string().optional(),
@@ -303,7 +307,8 @@ export const createPracticeSetSchema = z.object({
     totalQuestions: z.coerce.number().int().positive().optional(),
     openAt: z.string().optional(),
     closeAt: z.string().optional(),
-    isFree: z.coerce.boolean().optional(),
+    isFree: packageCheckbox,
+    isLive: packageCheckbox,
   }),
 });
 
@@ -320,7 +325,8 @@ export const updatePracticeSetSchema = z.object({
         totalQuestions: z.coerce.number().int().positive().optional(),
         openAt: z.string().optional(),
         closeAt: z.string().optional(),
-        isFree: z.coerce.boolean().optional(),
+        isFree: packageCheckbox,
+        isLive: packageCheckbox,
       })
     .refine((value) => Object.keys(value).length > 0, { message: 'No data provided' }),
 });

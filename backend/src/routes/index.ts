@@ -22,6 +22,8 @@ router.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+import { examLive } from '../modules/exams/examLive';
+router.use('/exam-live', authenticateAccount, examLive);
 router.use('/attendance', attendanceRouter);
 router.use('/auth', authRouter);
 router.use('/landing', contentRouter);

@@ -30,6 +30,7 @@ export const mentorMenu: NavSection[] = [{
     { label: 'Ranking Siswa', to: '/mentor/ranking' },
     { label: 'Kontrol Ujian', to: '/mentor/exam-control' },
     { label: 'Kode Buka Blokir', to: '/mentor/blokir' },
+    { label: 'Tactical Exam Live', to: '/mentor/exam-live' },
     { label: 'Mulai Quiz', to: '/mentor/live-quiz' },
     { label: 'Reset Password', to: '/mentor/reset-password' },
   ],
@@ -44,7 +45,8 @@ export const dashboardMenu: NavSection[] = [
     title: 'Pembelajaran',
     items: [
       { label: 'Tryout', to: '/app/latihan/tryout' },
-      { label: 'Latihan Soal', to: '/app/latihan-soal' },
+      { label: 'Tactical Exam Live', to: '/app/exam-live' },
+    { label: 'Latihan Soal', to: '/app/latihan-soal' },
       { label: 'Tes Kecermatan', to: '/app/tes-kecermatan' },
       { label: 'Modul & Materi', to: '/app/materi' },
     ],
@@ -107,6 +109,9 @@ export const adminMenu: NavSection[] = [
       { label: 'Kontrol Ujian', to: '/admin/exam-control' },
       { label: 'Kode Buka Blokir', to: '/admin/blokir' },
     ],
+  },
+  {
+    title: 'TACTICAL EXAM LIVE', items: [{ label: 'Tactical Exam Live', to: '/admin/exam-live' }],
   },
   {
     title: 'LIVE QUIZ',

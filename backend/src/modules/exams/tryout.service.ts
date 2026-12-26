@@ -1,4 +1,5 @@
 import { ExamBlockType } from '@prisma/client';
+import { liveIds, requireRegular } from './livePackages';
 import { prisma } from '../../config/prisma';
 import { HttpError } from '../../middlewares/errorHandler';
 import { assertMembershipFeature, assertActiveMembership, consumeTryoutQuota, getActiveMembership, isPremiumUser } from '../../utils/membership';
@@ -141,7 +142,7 @@ async function resolveTryoutStartTarget(
 
 export async function listTryouts() {
   return prisma.tryout.findMany({
-    where: { isPublished: true },
+    where: { isPublished: true, id: { notIn: await liveIds('tryout') } },
     orderBy: { createdAt: 'desc' },
     include: {
       subCategory: { include: { category: true } },
@@ -157,6 +158,7 @@ export async function getTryoutInfo(slug: string) {
     },
   });
 
+  if (tryout) await requireRegular('tryout:'+tryout.id);
   if (!tryout || !tryout.isPublished) {
     throw new HttpError('Tryout tidak ditemukan', 404);
   }
@@ -189,6 +191,7 @@ export async function getTryoutDetail(slug: string, userId: string) {
     },
   });
 
+  if (tryout) await requireRegular('tryout:'+tryout.id);
   if (!tryout || !tryout.isPublished) {
     throw new HttpError('Tryout tidak ditemukan', 404);
   }
@@ -247,6 +250,7 @@ export async function startTryout(slug: string, userId: string) {
     where: { slug },
     include: { subCategory: { include: { category: true } } },
   });
+  if (tryout) await requireRegular('tryout:'+tryout.id);
   if (!tryout || !tryout.isPublished) {
     throw new HttpError('Tryout tidak ditemukan', 404);
   }
@@ -254,6 +258,7 @@ export async function startTryout(slug: string, userId: string) {
   const targetTryout = await resolveTryoutStartTarget(userId, tryout);
 
   await ensureExamBlockAccess(userId, ExamBlockType.TRYOUT, 'STANDARD');
+  await requireRegular('tryout:'+targetTryout.id);
   const membership = await ensureTryoutAccess(userId, targetTryout);
 
   const recentWindowMs = 2 * 60 * 1000;
@@ -306,6 +311,7 @@ export async function startTryout(slug: string, userId: string) {
 
 export async function startExamTryout(slug: string, userId: string) {
   const tryout = await prisma.tryout.findUnique({ where: { slug } });
+  if (tryout) await requireRegular('tryout:'+tryout.id);
   if (!tryout || !tryout.isPublished) {
     throw new HttpError('Tryout tidak ditemukan', 404);
   }
@@ -343,6 +349,7 @@ export async function submitTryout(
       questions: { include: { options: true } },
     },
   });
+  if (tryout) await requireRegular('tryout:'+tryout.id);
   if (!tryout || !tryout.isPublished) {
     throw new HttpError('Tryout tidak ditemukan', 404);
   }
@@ -491,6 +498,7 @@ export async function getTryoutReview(resultId: string, userId: string) {
     });
   });
 
+  await requireRegular('tryout:'+result.tryout.id);
   const questions = result.tryout.questions.map((question) => {
     const answer = answerMap.get(question.id);
     const selectedOptionIds = answer?.selectedOptionIds ?? [];
@@ -670,6 +678,7 @@ export async function getTryoutPackageReview(resultId: string, userId: string) {
     },
   });
 
+  await Promise.all(packageResults.map(r=>requireRegular('tryout:'+r.tryoutId)));
   const resultMap = new Map(packageResults.map((item) => [item.id, item]));
 
   const sections = sequence

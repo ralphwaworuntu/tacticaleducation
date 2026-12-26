@@ -1,3 +1,5 @@
+import { useLivePackageIds } from "../useLivePackages";
+import { LiveBadge, LiveFlag, PackageLiveField } from "../LiveFlag";
 import {
   useCallback,
   useEffect,
@@ -108,10 +110,12 @@ const defaultTryoutValues = {
   openAt: "",
   closeAt: "",
   isFree: false,
+  isLive: undefined as boolean | undefined,
 };
 
 export function AdminTryoutsPage() {
   const queryClient = useQueryClient();
+  const liveIds = useLivePackageIds();
   const { accessToken } = useAuth();
   const { data: categoriesData, isLoading: categoriesLoading } = useQuery({
     queryKey: ["admin-tryout-categories"],
@@ -153,6 +157,7 @@ export function AdminTryoutsPage() {
   const tryoutForm = useForm<typeof defaultTryoutValues>({
     defaultValues: defaultTryoutValues,
   });
+  const liveDraft = useWatch({ control: tryoutForm.control, name: "isLive" });
 
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
@@ -302,6 +307,7 @@ export function AdminTryoutsPage() {
     mutationFn: (payload: FormData) => apiPostForm("/admin/tryouts", payload),
     onSuccess: () => {
       toast.success("Tryout berhasil dibuat");
+      void queryClient.invalidateQueries({ queryKey: ["live-packages"] });
       tryoutForm.reset(defaultTryoutValues);
       setCoverFile(null);
       setCoverPreview(null);
@@ -319,6 +325,7 @@ export function AdminTryoutsPage() {
     onSuccess: () => {
       toast.success("Tryout diperbarui");
       setEditingTryout(null);
+      void queryClient.invalidateQueries({ queryKey: ["live-packages"] });
       tryoutForm.reset(defaultTryoutValues);
       setCoverFile(null);
       setCoverPreview(null);
@@ -391,6 +398,7 @@ export function AdminTryoutsPage() {
     if (values.sessionOrder) {
       formData.append("sessionOrder", values.sessionOrder);
     }
+    if (values.isLive !== undefined) formData.append("isLive", String(values.isLive));
     formData.append("isFree", String(values.isFree ?? false));
     if (isEditing) {
       formData.append("openAt", values.openAt ?? "");
@@ -441,6 +449,7 @@ export function AdminTryoutsPage() {
       sessionOrder: tryout.sessionOrder ? String(tryout.sessionOrder) : "",
       openAt: toInputDateTime(tryout.openAt),
       closeAt: toInputDateTime(tryout.closeAt),
+      isLive: undefined,
       isFree: tryout.isFree ?? false,
     });
     setCoverPreview(tryout.coverImageUrl ?? null);
@@ -1076,6 +1085,11 @@ export function AdminTryoutsPage() {
               />
               Tryout gratis untuk member baru
             </label>
+            <PackageLiveField
+              id={editingTryout ? "tryout:" + editingTryout.id : undefined}
+              value={liveDraft}
+              onChange={(checked) => tryoutForm.setValue("isLive", checked, { shouldDirty: true })}
+            />
           </FormSection>
 
           <FormSection
@@ -1165,8 +1179,11 @@ export function AdminTryoutsPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        Sesi {tryout.sessionOrder ?? "-"} — {tryout.name}
+                      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
+                        <span className="min-w-0 break-words">
+                          Sesi {tryout.sessionOrder ?? "-"} — {tryout.name}
+                        </span>
+                        {liveIds.has("tryout:" + tryout.id) && <LiveBadge />}
                       </p>
                       <p className="text-xs text-slate-500">
                         {tryout.totalQuestions} soal · {tryout.durationMinutes}{" "}
@@ -1195,6 +1212,7 @@ export function AdminTryoutsPage() {
                       >
                         Gratis: {tryout.isFree ? "ON" : "OFF"}
                       </Button>
+                      <LiveFlag button id={"tryout:" + tryout.id} />
                       <Button
                         size="sm"
                         variant="outline"
@@ -1247,7 +1265,10 @@ export function AdminTryoutsPage() {
                   loading="lazy"
                 />
               )}
-              <p className="font-semibold text-slate-900">{tryout.name}</p>
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                <span className="min-w-0 break-words">{tryout.name}</span>
+                {liveIds.has("tryout:" + tryout.id) && <LiveBadge />}
+              </p>
               <p className="text-xs text-slate-500">
                 {tryout.subCategory.category.name} / {tryout.subCategory.name}
               </p>
@@ -1294,6 +1315,7 @@ export function AdminTryoutsPage() {
                 >
                   Gratis: {tryout.isFree ? "ON" : "OFF"}
                 </Button>
+                <LiveFlag button id={"tryout:" + tryout.id} />
                 <Button
                   size="sm"
                   variant="outline"

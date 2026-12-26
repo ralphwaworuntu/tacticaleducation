@@ -1,0 +1,265 @@
+.tel {
+  --ink: #122648;
+  --line: #dbe5f3;
+  --card: white;
+  --tint: #eff6ff;
+  color: var(--ink);
+  max-width: 1120px;
+  margin: auto;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.dark .tel {
+  --ink: #eef6ff;
+  --line: #334762;
+  --card: #16253b;
+  --tint: #243954;
+}
+.tel .hero,
+.tel .panel {
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 18px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tel .hero {
+  background: linear-gradient(115deg, #102750, #124bb4);
+  color: white;
+  border: none;
+}
+.tel h1 {
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: 800;
+  line-height: 1.12;
+}
+.tel h2 {
+  font-size: 1.18rem;
+  font-weight: 750;
+}
+.tel small {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.tel nav,
+.tel .row,
+.tel .counts,
+.tel .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tel .row {
+  justify-content: space-between;
+  padding: 12px;
+  border-radius: 10px;
+}
+.tel .row:nth-child(even),
+.tel .timer {
+  background: var(--tint);
+}
+.tel .timer {
+  position: sticky;
+  top: 66px;
+  z-index: 2;
+}
+.tel .tiles,
+.tel .people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+}
+.tel button,
+.tel a.on,
+.tel select,
+.tel input:not([type="checkbox"]) {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 14px;
+  min-height: 44px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  max-width: 100%;
+  white-space: normal;
+}
+.tel label {
+  font-weight: 600;
+}
+.tel select,
+.tel input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.tel input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+}
+.tel button.on,
+.tel a.on {
+  background: #1858d7;
+  color: white;
+  border-color: #1858d7;
+  text-align: center;
+}
+.tel button:hover {
+  border-color: #598df5;
+}
+.tel button.danger,
+.tel [role="alert"] {
+  color: #b21e35;
+  background: #fff1f1;
+  padding: 12px;
+  border-radius: 10px;
+}
+.tel button:disabled:not([aria-pressed]) {
+  opacity: 0.55;
+}
+.tel .options {
+  display: grid;
+  gap: 10px;
+}
+.tel .options button {
+  text-align: left;
+  white-space: pre-wrap;
+}
+.tel .symbols {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.tel .symbols button {
+  padding: 4px;
+  font-size: 1.2rem;
+}
+.tel .podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2%;
+  align-items: end;
+  padding-top: 12px;
+}
+.tel .podium > div,
+.tel .people > * {
+  display: grid;
+  border-radius: 14px;
+  gap: 6px;
+  padding: 1em 0.35em;
+  text-align: center;
+  background: #e5ecf6;
+  color: #142848;
+  animation: tel-in 0.45s ease-out;
+}
+.tel .podium > div:nth-child(2) {
+  background: linear-gradient(125deg, #fff1be, #ffc34a);
+  padding-block: 1.5em;
+}
+.tel .podium > div:last-child {
+  background: #ffd1ac;
+}
+.tel .podium b {
+  font-size: 1.35em;
+}
+.tel.screen {
+  --ink: white;
+  --card: #142c50;
+  --line: #355580;
+  --tint: #112646;
+  max-width: none;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at top right, #113f72, transparent 60%), #07152d;
+  padding: 2vh 5vw;
+  align-content: start;
+  font-size: clamp(16px, min(1.5vw, 2.5vh), 44px);
+  line-height: 1.25;
+  gap: 1.1vh;
+  font-variant-numeric: tabular-nums;
+}
+.tel.screen .top {
+  gap: 1em;
+  font-size: 0.8em;
+}
+.tel.screen .top img {
+  width: 2.6em;
+  background: white;
+  border-radius: 10px;
+}
+.tel.screen .top span {
+  margin-left: auto;
+}
+.tel.screen small,
+.tel.screen .row b {
+  color: #76ecff;
+}
+.tel.screen .podium strong,
+.tel.screen .row strong {
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.tel.screen .row strong {
+  flex: 1;
+  min-width: 0;
+}
+.tel.screen .podium small {
+  color: inherit;
+}
+.tel.screen h1 {
+  font-size: 2em;
+}
+.tel.screen .row {
+  padding: 0.5em 0.8em;
+}
+.tel.screen .counts span {
+  background: #183862;
+  padding: 0.5em;
+  border-radius: 10px;
+  flex: auto;
+  text-align: center;
+}
+.tel.screen .people {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tel.screen .people strong {
+  background: #183862;
+  color: white;
+  border: 1px solid #387cb0;
+}
+@media (max-width: 600px) {
+  .tel .podium {
+    font-size: 13px;
+  }
+  .tel.screen .people {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tel nav button {
+    flex: auto;
+  }
+  .tel .panel {
+    gap: 10px;
+  }
+  .tel .row {
+    padding: 9px;
+  }
+}
+@keyframes tel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

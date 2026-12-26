@@ -1,3 +1,5 @@
+import { useLivePackageIds } from "../useLivePackages";
+import { LiveBadge, LiveFlag, PackageLiveField } from "../LiveFlag";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -110,10 +112,12 @@ const defaultSetValues = {
   openAt: "",
   closeAt: "",
   isFree: false,
+  isLive: undefined as boolean | undefined,
 };
 
 export function AdminPracticePage() {
   const queryClient = useQueryClient();
+  const liveIds = useLivePackageIds();
   const { accessToken } = useAuth();
   const { data: categoriesData, isLoading: categoriesLoading } = useQuery({
     queryKey: ["admin-practice-categories"],
@@ -169,6 +173,7 @@ export function AdminPracticePage() {
   const setForm = useForm<typeof defaultSetValues>({
     defaultValues: defaultSetValues,
   });
+  const liveDraft = useWatch({ control: setForm.control, name: "isLive" });
 
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
@@ -393,6 +398,7 @@ export function AdminPracticePage() {
       apiPostForm("/admin/practice/sets", payload),
     onSuccess: () => {
       toast.success("Latihan baru tersimpan");
+      void queryClient.invalidateQueries({ queryKey: ["live-packages"] });
       setForm.reset(defaultSetValues);
       setCoverFile(null);
       setCoverPreview(null);
@@ -410,6 +416,7 @@ export function AdminPracticePage() {
     onSuccess: () => {
       toast.success("Latihan diperbarui");
       setEditingSet(null);
+      void queryClient.invalidateQueries({ queryKey: ["live-packages"] });
       setForm.reset(defaultSetValues);
       setCoverFile(null);
       setCoverPreview(null);
@@ -484,6 +491,7 @@ export function AdminPracticePage() {
     if (values.totalQuestions) {
       formData.append("totalQuestions", String(values.totalQuestions));
     }
+    if (values.isLive !== undefined) formData.append("isLive", String(values.isLive));
     formData.append("isFree", String(values.isFree ?? false));
     if (values.openAt) {
       formData.append("openAt", values.openAt);
@@ -529,6 +537,7 @@ export function AdminPracticePage() {
       totalQuestions: set.totalQuestions,
       openAt: toInputDateTime(set.openAt),
       closeAt: toInputDateTime(set.closeAt),
+      isLive: undefined,
       isFree: set.isFree ?? false,
     });
     setCoverPreview(set.coverImageUrl ?? null);
@@ -1209,6 +1218,11 @@ export function AdminPracticePage() {
               />
               Latihan gratis untuk member baru
             </label>
+            <PackageLiveField
+              id={editingSet ? "practice:" + editingSet.id : undefined}
+              value={liveDraft}
+              onChange={(checked) => setForm.setValue("isLive", checked, { shouldDirty: true })}
+            />
           </FormSection>
 
           <FormSection
@@ -1286,7 +1300,10 @@ export function AdminPracticePage() {
                   loading="lazy"
                 />
               )}
-              <p className="font-semibold text-slate-900">{set.title}</p>
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                <span className="min-w-0 break-words">{set.title}</span>
+                {liveIds.has("practice:" + set.id) && <LiveBadge />}
+              </p>
               <p className="text-xs text-slate-500">
                 {set.subSubCategory.subCategory.category.name} /{" "}
                 {set.subSubCategory.subCategory.name} /{" "}
@@ -1319,6 +1336,7 @@ export function AdminPracticePage() {
                 >
                   Gratis: {set.isFree ? "ON" : "OFF"}
                 </Button>
+                <LiveFlag button id={"practice:" + set.id} />
                 <Button
                   size="sm"
                   variant="outline"

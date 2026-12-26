@@ -5,6 +5,9 @@ import app from './app';
 import { attachLiveGateway } from './modules/live-quiz/liveGateway';
 import { liveEngine } from './modules/live-quiz/liveEngine';
 
+import {expireRooms} from './modules/exams/examLive';
+setInterval(()=>void expireRooms().catch(error=>console.error('Gagal mengumpulkan ujian live',error)),2000).unref();
+
 const port = env.PORT;
 
 // Express dibungkus http.Server agar Socket.IO (Live Quiz) berbagi port yang sama.

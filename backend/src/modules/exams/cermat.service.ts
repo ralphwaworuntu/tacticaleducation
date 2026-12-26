@@ -1,3 +1,4 @@
+import {requireRegular} from './livePackages';
 import { prisma } from '../../config/prisma';
 import { HttpError } from '../../middlewares/errorHandler';
 import { ExamBlockType } from '@prisma/client';
@@ -92,6 +93,7 @@ async function createSession({
 
 export async function startCermatSession(userId: string, mode: CermatMode) {
   await ensureExamBlockAccess(userId, ExamBlockType.CERMAT, 'STANDARD');
+  await requireRegular('cermat:'+mode);
   const config = await getCermatConfig();
   const attempt = await prisma.cermatAttempt.create({
     data: {

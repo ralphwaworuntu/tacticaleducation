@@ -88,6 +88,7 @@ import { AdminRankingDetailPage } from "@/pages/admin/AdminRankingDetailPage";
 import { AdminAccountPasswordPage } from "@/pages/admin/AdminAccountPasswordPage";
 import { AdminWordConverterPage } from "@/pages/admin/AdminWordConverterPage";
 import { AdminKecermatanPage } from "@/pages/admin/AdminKecermatanPage";
+const ExamLive = lazy(()=>import('@/pages/ExamLive'));
 const AdminLiveQuizDashboardPage = lazy(() =>
   import("@/features/live-quiz/admin/AdminLiveQuizDashboardPage").then((m) => ({
     default: m.AdminLiveQuizDashboardPage,
@@ -192,6 +193,7 @@ export default function App() {
                 path="latihan/tryout/review/:resultId"
                 element={<TryoutReviewPage />}
               />
+              <Route path="exam-live/:id?" element={<ExamLive />} />
               <Route path="latihan-soal" element={<PracticeCategoriesPage />} />
               <Route
                 path="latihan-soal/kategori/:categorySlug"
@@ -292,6 +294,7 @@ export default function App() {
           </Route>
 
           <Route path="/mentor" element={<ProtectedRoute roles={["MENTOR"]} />}>
+            <Route path="exam-monitor/:id" element={<ExamLive monitor />} />
             <Route path="live-quiz/host/:sessionId" element={<LiveHostPage mentor />} />
             <Route element={<AdminLayout />}>
               <Route index element={<Navigate to={portalHome("MENTOR")} replace />} />
@@ -301,6 +304,7 @@ export default function App() {
               <Route path="absensi" element={<AttendancePage />} />
               <Route path="absensi/edit/:id" element={<EditAttendancePage />} />
               <Route path="absensi/harian" element={<DailyAttendancePage />} />
+              <Route path="exam-live/:id?" element={<ExamLive />} />
               <Route path="exam-control" element={<MentorExamControlPage />} />
               <Route path="blokir" element={<ExamBlocksPage portal="mentor" />} />
               <Route path="live-quiz" element={<AdminLiveQuizListPage mentor />} />
@@ -309,6 +313,7 @@ export default function App() {
             </Route>
           </Route>
           <Route path="/admin" element={<ProtectedRoute roles={["ADMIN"]} />}>
+            <Route path="exam-monitor/:id" element={<ExamLive monitor />} />
             <Route element={<AdminLayout />}>
               <Route index element={<Navigate to={portalHome("ADMIN")} replace />} />
               <Route path="dashboard" element={<PortalSummaryPage />} />
@@ -325,6 +330,7 @@ export default function App() {
               <Route path="absensi/pelajaran" element={<DirectoryPage key="subjects" kind="subjects" />} />
               <Route path="absensi/mentor" element={<DirectoryPage key="teachers" kind="teachers" />} />
               <Route path="absensi/rekap" element={<AttendanceReportPage />} />
+              <Route path="exam-live/:id?" element={<ExamLive />} />
               <Route path="exam-control" element={<AdminExamControlPage />} />
               <Route
                 path="live-quiz"

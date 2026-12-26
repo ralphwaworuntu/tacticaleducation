@@ -1,4 +1,5 @@
 import { ExamBlockType } from '@prisma/client';
+import { liveIds, requireRegular } from './livePackages';
 import { prisma } from '../../config/prisma';
 import { HttpError } from '../../middlewares/errorHandler';
 import { ensureExamAccess as ensureExamBlockAccess } from './exam-block.service';
@@ -12,7 +13,7 @@ import {
   questionHasMultipleCorrect,
 } from '../../utils/examGrading';
 
-export function listPracticeCategories() {
+export async function listPracticeCategories() {
   return prisma.practiceCategory.findMany({
     include: {
       subCategories: {
@@ -22,6 +23,7 @@ export function listPracticeCategories() {
             orderBy: { createdAt: 'asc' },
             include: {
               sets: {
+                where: { id: { notIn: await liveIds('practice') } },
                 orderBy: { createdAt: 'asc' },
               },
             },
@@ -52,6 +54,7 @@ export async function getPracticeInfo(slug: string) {
       },
     },
   });
+  if (set) await requireRegular('practice:'+set.id);
   if (!set) {
     throw new HttpError('Latihan soal tidak ditemukan', 404);
   }
@@ -80,6 +83,7 @@ export async function getPracticeSet(slug: string, userId: string) {
       },
     },
   });
+  if (set) await requireRegular('practice:'+set.id);
   if (!set) {
     throw new HttpError('Latihan soal tidak ditemukan', 404);
   }
@@ -130,6 +134,7 @@ export async function getExamPracticeSet(slug: string, userId: string) {
       },
     },
   });
+  if (set) await requireRegular('practice:'+set.id);
   if (!set) {
     throw new HttpError('Latihan soal tidak ditemukan', 404);
   }
@@ -168,6 +173,7 @@ export async function submitPractice(
     where: { slug },
     include: { questions: { include: { options: true } } },
   });
+  if (set) await requireRegular('practice:'+set.id);
   if (!set) {
     throw new HttpError('Latihan soal tidak ditemukan', 404);
   }
@@ -302,6 +308,7 @@ export async function getPracticeReview(resultId: string, userId: string) {
     });
   });
 
+  await requireRegular('practice:'+result.set.id);
   const questions = result.set.questions.map((question, index) => {
     const answer = answerMap.get(question.id);
     const selectedOptionIds = answer?.selectedOptionIds ?? [];

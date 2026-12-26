@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import {LiveFlag} from '../LiveFlag';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiGet, apiPut, apiPatch } from '@/lib/api';
@@ -286,6 +287,7 @@ export function AdminExamControlPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="text-sm font-semibold text-slate-900">{set.title}</p>
+                          <LiveFlag id={"practice:"+set.id} />
                           <p className="text-[11px] text-slate-500">{buildPracticeLocation(set)}</p>
                         </div>
                         <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
@@ -380,6 +382,7 @@ export function AdminExamControlPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="text-sm font-semibold text-slate-900">{item.name}</p>
+                          <LiveFlag id={"tryout:"+item.id} />
                           <p className="text-[11px] text-slate-500">{buildTryoutLocation(item)}</p>
                         </div>
                         <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">

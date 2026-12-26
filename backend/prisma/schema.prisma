@@ -922,3 +922,48 @@ model AttendanceChange {
   @@index([meetingId, createdAt])
 }
 
+
+model ExamLivePackage {
+  id String @id
+  enabled Boolean @default(false)
+}
+
+model ExamLiveRoom {
+  id String @id @default(cuid())
+  owner String
+  tutor String
+  title String
+  packageId String
+  subject String
+  scheduled DateTime
+  seconds Int
+  total Int
+  questions Json
+  started DateTime?
+  deadline DateTime?
+  closed DateTime?
+  sessionNumber Int
+  previousId String? @unique
+  releasedAt DateTime?
+  entries ExamLiveEntry[]
+  @@unique([packageId, sessionNumber])
+  @@index([packageId, closed])
+  @@index([deadline, closed])
+}
+
+model ExamLiveEntry {
+  roomId String
+  userId String
+  room ExamLiveRoom @relation(fields:[roomId], references:[id])
+  name String
+  status String @default("pending")
+  started DateTime?
+  finished DateTime?
+  answers Json @default("{}")
+  answered Int @default(0)
+  correct Int?
+  score Float?
+  version Int @default(0)
+  @@id([roomId,userId])
+  @@index([userId])
+}

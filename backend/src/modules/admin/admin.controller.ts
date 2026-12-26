@@ -1,3 +1,4 @@
+import { setLivePackage } from '../exams/livePackages';
 import type { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -1031,6 +1032,7 @@ export async function createTryoutController(req: Request, res: Response, next: 
         subCategoryId: string;
         isPublished?: boolean;
         isFree?: boolean;
+        isLive?: boolean;
         openAt?: string;
         closeAt?: string;
         sessionOrder?: number;
@@ -1076,40 +1078,44 @@ export async function createTryoutController(req: Request, res: Response, next: 
     if (!isPolriPsiko && payload.sessionOrder !== undefined) {
       throw new HttpError('Urutan sesi hanya berlaku untuk kategori POLRI / sub kategori PSIKO.', 400);
     }
-    const data = await prisma.tryout.create({
-      data: {
-        name: payload.name,
-        slug: payload.slug,
-        summary: safeSummary,
-        description: safeDescription,
-        coverImageUrl,
-          durationMinutes: payload.durationMinutes,
-          totalQuestions,
-          isPublished: payload.isPublished ?? true,
-          isFree: payload.isFree ?? false,
-          sessionOrder: isPolriPsiko ? payload.sessionOrder ?? null : null,
-          openAt: payload.openAt ? new Date(payload.openAt) : null,
-          closeAt: payload.closeAt ? new Date(payload.closeAt) : null,
-          subCategoryId: payload.subCategoryId,
-        questions: {
-            create: questions.map((question, index) => ({
-              prompt: question.prompt,
-              imageUrl: question.imageUrl ?? null,
-              explanation: question.explanation ?? null,
-              explanationImageUrl: question.explanationImageUrl ?? null,
-              order: question.order ?? index + 1,
-              multipleCorrect: questionHasMultipleCorrect(question.options),
-              options: {
-                create: question.options.map((option) => ({
-                  label: option.label,
-                  imageUrl: option.imageUrl ?? null,
-                isCorrect: option.isCorrect ?? false,
-              })),
-            },
-          })),
+    const data = await prisma.$transaction(async (tx) => {
+      const saved = await tx.tryout.create({
+        data: {
+          name: payload.name,
+          slug: payload.slug,
+          summary: safeSummary,
+          description: safeDescription,
+          coverImageUrl,
+            durationMinutes: payload.durationMinutes,
+            totalQuestions,
+            isPublished: payload.isPublished ?? true,
+            isFree: payload.isFree ?? false,
+            sessionOrder: isPolriPsiko ? payload.sessionOrder ?? null : null,
+            openAt: payload.openAt ? new Date(payload.openAt) : null,
+            closeAt: payload.closeAt ? new Date(payload.closeAt) : null,
+            subCategoryId: payload.subCategoryId,
+          questions: {
+              create: questions.map((question, index) => ({
+                prompt: question.prompt,
+                imageUrl: question.imageUrl ?? null,
+                explanation: question.explanation ?? null,
+                explanationImageUrl: question.explanationImageUrl ?? null,
+                order: question.order ?? index + 1,
+                multipleCorrect: questionHasMultipleCorrect(question.options),
+                options: {
+                  create: question.options.map((option) => ({
+                    label: option.label,
+                    imageUrl: option.imageUrl ?? null,
+                  isCorrect: option.isCorrect ?? false,
+                })),
+              },
+            })),
+          },
         },
-      },
-      include: { subCategory: { include: { category: true } }, questions: { include: { options: true } } },
+        include: { subCategory: { include: { category: true } }, questions: { include: { options: true } } },
+      });
+      await setLivePackage(tx, 'tryout:' + saved.id, payload.isLive);
+      return saved;
     });
 
     res.status(201).json({ status: 'success', data });
@@ -1143,6 +1149,7 @@ export async function updateTryoutController(req: Request, res: Response, next: 
         totalQuestions?: number;
         isPublished?: boolean;
         isFree?: boolean;
+        isLive?: boolean;
         subCategoryId?: string;
         openAt?: string | null;
         closeAt?: string | null;
@@ -1220,6 +1227,7 @@ export async function updateTryoutController(req: Request, res: Response, next: 
       const data = await prisma.$transaction(async (tx) => {
         await tx.tryoutAnswer.deleteMany({ where: { question: { tryoutId: id } } });
         await tx.tryoutQuestion.deleteMany({ where: { tryoutId: id } });
+        await setLivePackage(tx, 'tryout:' + id, payload.isLive);
         return tx.tryout.update({
           where: { id },
           data: {
@@ -1250,10 +1258,14 @@ export async function updateTryoutController(req: Request, res: Response, next: 
       return;
     }
 
-    const data = await prisma.tryout.update({
-      where: { id },
-      data: updateData,
-      include: { subCategory: { include: { category: true } }, questions: { include: { options: true }, orderBy: { order: 'asc' } } },
+    const data = await prisma.$transaction(async (tx) => {
+      const saved = await tx.tryout.update({
+        where: { id },
+        data: updateData,
+        include: { subCategory: { include: { category: true } }, questions: { include: { options: true }, orderBy: { order: 'asc' } } },
+      });
+      await setLivePackage(tx, 'tryout:' + saved.id, payload.isLive);
+      return saved;
     });
     res.json({ status: 'success', data });
   } catch (error) {
@@ -1744,6 +1756,7 @@ export async function createPracticeSetController(req: Request, res: Response, n
         openAt?: string;
         closeAt?: string;
         isFree?: boolean;
+        isLive?: boolean;
       };
     const levelValue = payload.level && payload.level.trim() ? payload.level.trim() : null;
     const questionsFile = getFile(req, 'questionsCsv');
@@ -1769,38 +1782,42 @@ export async function createPracticeSetController(req: Request, res: Response, n
         ? trimmedDescription
         : `${payload.title} - Latihan Soal dengan ${questions.length} soal`;
     const totalQuestions = payload.totalQuestions ?? questions.length;
-    const data = await prisma.practiceSet.create({
-        data: {
-          title: payload.title,
-          slug: payload.slug,
-          description: safeDescription,
-          coverImageUrl,
-          level: levelValue,
-          durationMinutes: payload.durationMinutes ?? 30,
-          totalQuestions,
-          isFree: payload.isFree ?? false,
-          openAt: payload.openAt ? new Date(payload.openAt) : null,
-          closeAt: payload.closeAt ? new Date(payload.closeAt) : null,
-          subSubCategoryId: payload.subSubCategoryId,
-        questions: {
-            create: questions.map((question, index) => ({
-              prompt: question.prompt,
-              imageUrl: question.imageUrl ?? null,
-              explanation: question.explanation ?? null,
-              explanationImageUrl: question.explanationImageUrl ?? null,
-              order: question.order ?? index + 1,
-              multipleCorrect: questionHasMultipleCorrect(question.options),
-              options: {
-                create: question.options.map((option) => ({
-                  label: option.label,
-                  imageUrl: option.imageUrl ?? null,
-                isCorrect: option.isCorrect ?? false,
-              })),
-            },
-          })),
+    const data = await prisma.$transaction(async (tx) => {
+      const saved = await tx.practiceSet.create({
+          data: {
+            title: payload.title,
+            slug: payload.slug,
+            description: safeDescription,
+            coverImageUrl,
+            level: levelValue,
+            durationMinutes: payload.durationMinutes ?? 30,
+            totalQuestions,
+            isFree: payload.isFree ?? false,
+            openAt: payload.openAt ? new Date(payload.openAt) : null,
+            closeAt: payload.closeAt ? new Date(payload.closeAt) : null,
+            subSubCategoryId: payload.subSubCategoryId,
+          questions: {
+              create: questions.map((question, index) => ({
+                prompt: question.prompt,
+                imageUrl: question.imageUrl ?? null,
+                explanation: question.explanation ?? null,
+                explanationImageUrl: question.explanationImageUrl ?? null,
+                order: question.order ?? index + 1,
+                multipleCorrect: questionHasMultipleCorrect(question.options),
+                options: {
+                  create: question.options.map((option) => ({
+                    label: option.label,
+                    imageUrl: option.imageUrl ?? null,
+                  isCorrect: option.isCorrect ?? false,
+                })),
+              },
+            })),
+          },
         },
-      },
-      include: { subSubCategory: { include: { subCategory: { include: { category: true } } } }, questions: { include: { options: true } } },
+        include: { subSubCategory: { include: { subCategory: { include: { category: true } } } }, questions: { include: { options: true } } },
+      });
+      await setLivePackage(tx, 'practice:' + saved.id, payload.isLive);
+      return saved;
     });
 
     res.status(201).json({ status: 'success', data });
@@ -1827,6 +1844,7 @@ export async function updatePracticeSetController(req: Request, res: Response, n
         openAt?: string | null;
         closeAt?: string | null;
         isFree?: boolean;
+        isLive?: boolean;
       };
 
     const coverFile = getFile(req, 'coverImage');
@@ -1874,6 +1892,7 @@ export async function updatePracticeSetController(req: Request, res: Response, n
       const data = await prisma.$transaction(async (tx) => {
         await tx.practiceAnswer.deleteMany({ where: { question: { setId: id } } });
         await tx.practiceQuestion.deleteMany({ where: { setId: id } });
+        await setLivePackage(tx, 'practice:' + id, payload.isLive);
         return tx.practiceSet.update({
           where: { id },
           data: {
@@ -1904,10 +1923,14 @@ export async function updatePracticeSetController(req: Request, res: Response, n
       return;
     }
 
-    const data = await prisma.practiceSet.update({
-      where: { id },
-      data: updateData,
-      include: { subSubCategory: { include: { subCategory: { include: { category: true } } } }, questions: { include: { options: true }, orderBy: { order: 'asc' } } },
+    const data = await prisma.$transaction(async (tx) => {
+      const saved = await tx.practiceSet.update({
+        where: { id },
+        data: updateData,
+        include: { subSubCategory: { include: { subCategory: { include: { category: true } } } }, questions: { include: { options: true }, orderBy: { order: 'asc' } } },
+      });
+      await setLivePackage(tx, 'practice:' + saved.id, payload.isLive);
+      return saved;
     });
     res.json({ status: 'success', data });
   } catch (error) {
